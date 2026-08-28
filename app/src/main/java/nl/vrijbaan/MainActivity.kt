@@ -26,7 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import nl.vrijbaan.core.model.Carriageway
 import nl.vrijbaan.core.model.ClosedLane
+import nl.vrijbaan.core.model.JamWithClosures
 import nl.vrijbaan.core.model.SignalAspect
 
 class MainActivity : ComponentActivity() {
@@ -72,7 +74,7 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
 
             when (val state = viewModel.uiState) {
                 ClosuresUiState.Idle -> Text(
-                    "Druk op ‘${stringResource(R.string.refresh)}’ om de actuele matrixborden op te halen.",
+                    "Druk op ‘${stringResource(R.string.refresh)}’ om de actuele verkeersdata op te halen.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 ClosuresUiState.Loading -> Row(
@@ -86,25 +88,94 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
                     state.message,
                     color = MaterialTheme.colorScheme.error,
                 )
-                is ClosuresUiState.Success -> ClosureList(state)
+                is ClosuresUiState.Success -> ResultList(state)
             }
         }
     }
 }
 
 @Composable
-private fun ClosureList(state: ClosuresUiState.Success) {
+private fun ResultList(state: ClosuresUiState.Success) {
     Text(
-        "${state.closures.size} afsluitingen op ${state.totalSignals} borden",
+        "${state.jams.size} files · ${state.closures.size} afsluitingen · " +
+            "${state.totalMeasurements} meetpunten · ${state.totalSignals} borden",
         style = MaterialTheme.typography.labelMedium,
     )
-    if (state.closures.isEmpty()) {
-        Text(stringResource(R.string.no_closures))
-        return
-    }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(state.closures, key = { it.signal.unitId }) { closure ->
-            ClosureCard(closure)
+        item { SectionHeader(stringResource(R.string.jams_header)) }
+        if (state.jams.isEmpty()) {
+            item { Text(stringResource(R.string.no_jams)) }
+        } else {
+            items(state.jams, key = { "jam-${it.jam.road}-${it.jam.carriageway}-${it.jam.kmFrom}" }) { jam ->
+                JamCard(jam)
+            }
+        }
+
+        item { SectionHeader(stringResource(R.string.closures_header)) }
+        if (state.closures.isEmpty()) {
+            item { Text(stringResource(R.string.no_closures)) }
+        } else {
+            items(state.closures, key = { it.signal.unitId }) { closure ->
+                ClosureCard(closure)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+}
+
+@Composable
+private fun JamCard(jamWithClosures: JamWithClosures) {
+    val jam = jamWithClosures.jam
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val side = when (jam.carriageway) {
+                Carriageway.RIGHT -> "rechts"
+                Carriageway.LEFT -> "links"
+                Carriageway.UNKNOWN -> ""
+            }
+            Text(
+                "${jam.road} $side  km %.1f–%.1f".format(jam.kmFrom, jam.kmTo),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                "%.0f km/u gemiddeld, minimaal %.0f km/u, over %.1f km (%d meetpunten)"
+                    .format(jam.averageSpeedKmh, jam.minSpeedKmh, jam.lengthKm, jam.measurementCount),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (jamWithClosures.closuresAhead.isEmpty()) {
+                Text(
+                    stringResource(R.string.no_closure_in_jam),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    stringResource(R.string.closure_ahead),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                jamWithClosures.closuresAhead.forEach { closure ->
+                    Text(
+                        "• km ${closure.location.kilometer ?: "?"}" +
+                            (closure.location.lane?.let { "  strook $it" } ?: "") +
+                            "  —  ${aspectLabel(closure)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (closure.isHardClosure) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -121,12 +192,7 @@ private fun ClosureCard(closure: ClosedLane) {
             }
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(
-                when (closure.signal.aspect) {
-                    SignalAspect.RED_CROSS -> stringResource(R.string.red_cross)
-                    SignalAspect.MERGE_LEFT -> stringResource(R.string.merge_left)
-                    SignalAspect.MERGE_RIGHT -> stringResource(R.string.merge_right)
-                    else -> closure.signal.rawDescriptions.joinToString()
-                },
+                aspectLabel(closure),
                 color = if (closure.isHardClosure) {
                     MaterialTheme.colorScheme.error
                 } else {
@@ -140,4 +206,12 @@ private fun ClosureCard(closure: ClosedLane) {
             )
         }
     }
+}
+
+@Composable
+private fun aspectLabel(closure: ClosedLane): String = when (closure.signal.aspect) {
+    SignalAspect.RED_CROSS -> stringResource(R.string.red_cross)
+    SignalAspect.MERGE_LEFT -> stringResource(R.string.merge_left)
+    SignalAspect.MERGE_RIGHT -> stringResource(R.string.merge_right)
+    else -> closure.signal.rawDescriptions.joinToString()
 }

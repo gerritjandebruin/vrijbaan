@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Synthetisch voorbeeld van de NDW-feed trafficspeed (DATEX II v2,
+  MeasuredDataPublication), qua structuur gemodelleerd naar de echte feed.
+  Vier meetlocaties op de A2 links (hrl) rond km 8.8-10.2 met filesnelheden,
+  één met vrije doorstroming, één zonder geldige meting (-1) en één met een
+  niet-herkenbaar id.
+-->
+<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/">
+  <SOAP-ENV:Body>
+    <d2LogicalModel xmlns="http://datex2.eu/schema/2/2_0"
+                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                    modelBaseVersion="2">
+      <payloadPublication xsi:type="MeasuredDataPublication" lang="nl">
+        <publicationTime>2026-08-28T07:01:00Z</publicationTime>
+        <siteMeasurements>
+          <measurementSiteReference targetClass="MeasurementSiteRecord" id="RWS01_MONIBAS_0021hrl0088ra" version="1"/>
+          <measurementTimeDefault>2026-08-28T07:00:00Z</measurementTimeDefault>
+          <measuredValue index="1">
+            <measuredValue>
+              <basicData xsi:type="TrafficSpeed">
+                <averageVehicleSpeed numberOfInputValuesUsed="12">
+                  <speed>23.0</speed>
+                </averageVehicleSpeed>
+              </basicData>
+            </measuredValue>
+          </measuredValue>
+          <measuredValue index="2">
+            <measuredValue>
+              <basicData xsi:type="TrafficSpeed">
+                <averageVehicleSpeed numberOfInputValuesUsed="8">
+                  <speed>27.0</speed>
+                </averageVehicleSpeed>
+              </basicData>
+            </measuredValue>
+          </measuredValue>
+          <measuredValue index="3">
+            <measuredValue>
+              <basicData xsi:type="TrafficFlow">
+                <vehicleFlow>
+                  <vehicleFlowRate>1080</vehicleFlowRate>
+                </vehicleFlow>
+              </basicData>
+            </measuredValue>
+          </measuredValue>
+        </siteMeasurements>
+        <siteMeasurements>
+          <measurementSiteReference targetClass="MeasurementSiteRecord" id="RWS01_MONIBAS_0021hrl0095ra" version="1"/>
+          <measurementTimeDefault>2026-08-28T07:00:00Z</measurementTimeDefault>
+          <measuredValue index="1">
+            <measuredValue>
+              <basicData xsi:type="TrafficSpeed">
+                <averageVehicleSpeed numberOfInputValuesUsed="10">
+                  <speed>31.0</speed>
+                </averageVehicleSpeed>
+              </basicData>
+            </measuredValue>
+          </measuredValue>
+        </siteMeasurements>
+        <siteMeasurements>
+          <measurementSiteReference targetClass="MeasurementSiteRecord" id="RWS01_MONIBAS_0021hrl0102ra" version="1"/>
+          <measurementTimeDefault>2026-08-28T07:00:00Z</measurementTimeDefault>
+          <measuredValue index="1">
+            <measuredValue>
+              <basicData xsi:type="TrafficSpeed">
+                <averageVehicleSpeed numberOfInputValuesUsed="9">
+                  <speed>42.0</speed>
+                </averageVehicleSpeed>
+              </basicData>
+            </measuredValue>
+          </measuredValue>
+        </siteMeasurements>
+        <siteMeasurements>
+          <measurementSiteReference targetClass="MeasurementSiteRecord" id="RWS01_MONIBAS_0021hrl0150ra" version="1"/>
+          <measurementTimeDefault>2026-08-28T07:00:00Z</measurementTimeDefault>
+          <measuredValue index="1">
+            <measuredValue>
+              <basicData xsi:type="TrafficSpeed">
+                <averageVehicleSpeed numberOfInputValuesUsed="14">
+                  <speed>112.0</speed>
+                </averageVehicleSpeed>
+              </basicData>
+            </measuredValue>
+          </measuredValue>
+        </siteMeasurements>
+        <siteMeasurements>
+          <measurementSiteReference targetClass="MeasurementSiteRecord" id="RWS01_MONIBAS_0091hrr0139ra" version="1"/>
+          <measurementTimeDefault>2026-08-28T07:00:00Z</measurementTimeDefault>
+          <measuredValue index="1">
+            <measuredValue>
+              <basicData xsi:type="TrafficSpeed">
+                <averageVehicleSpeed numberOfInputValuesUsed="0">
+                  <speed>-1.0</speed>
+                </averageVehicleSpeed>
+              </basicData>
+            </measuredValue>
+          </measuredValue>
+        </siteMeasurements>
+        <siteMeasurements>
+          <measurementSiteReference targetClass="MeasurementSiteRecord" id="GEO01_EXOTISCH_ID" version="1"/>
+          <measurementTimeDefault>2026-08-28T07:00:00Z</measurementTimeDefault>
+          <measuredValue index="1">
+            <measuredValue>
+              <basicData xsi:type="TrafficSpeed">
+                <averageVehicleSpeed numberOfInputValuesUsed="5">
+                  <speed>35.0</speed>
+                </averageVehicleSpeed>
+              </basicData>
+            </measuredValue>
+          </measuredValue>
+        </siteMeasurements>
+      </payloadPublication>
+    </d2LogicalModel>
+  </SOAP-ENV:Body>
+</SOAP-ENV:Envelope>

@@ -5,6 +5,7 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.util.zip.GZIPInputStream
 import nl.vrijbaan.core.model.MatrixSignal
+import nl.vrijbaan.core.model.SpeedMeasurement
 
 /**
  * Open-databestanden van NDW (Nationaal Dataportaal Wegverkeer),
@@ -18,7 +19,7 @@ object NdwFeeds {
     /** Actuele stand van alle matrixborden (rood kruis, pijlen, snelheden). */
     const val MATRIX_SIGNALS = "$BASE_URL/Matrixsignaalinformatie.xml.gz"
 
-    /** Actuele snelheden en intensiteiten per meetlocatie (voor filedetectie, latere iteratie). */
+    /** Actuele snelheden en intensiteiten per meetlocatie (filedetectie). */
     const val TRAFFIC_SPEED = "$BASE_URL/trafficspeed.xml.gz"
 
     /** Actuele incidenten (voor context bij een afsluiting, latere iteratie). */
@@ -40,6 +41,10 @@ class NdwClient(
     /** Haalt de matrixbordfeed op en parseert die streamend naar [MatrixSignal]s. */
     fun fetchMatrixSignals(url: String = NdwFeeds.MATRIX_SIGNALS): List<MatrixSignal> =
         openStream(url).use(MsiParser::parse)
+
+    /** Haalt de trafficspeed-feed op en parseert die streamend naar [SpeedMeasurement]s. */
+    fun fetchSpeedMeasurements(url: String = NdwFeeds.TRAFFIC_SPEED): List<SpeedMeasurement> =
+        openStream(url).use(TrafficSpeedParser::parse)
 
     private fun openStream(url: String): InputStream {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection

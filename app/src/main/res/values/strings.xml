@@ -3,8 +3,13 @@
     <string name="app_name">Vrijbaan</string>
     <string name="road_filter_label">Weg (bijv. A2, leeg = alle wegen)</string>
     <string name="refresh">Ververs</string>
-    <string name="loading">Matrixborden ophalen bij NDW…</string>
+    <string name="loading">NDW-data ophalen (matrixborden + snelheden)…</string>
     <string name="no_closures">Geen afgesloten rijstroken gevonden 🎉</string>
+    <string name="no_jams">Geen files gedetecteerd 🎉</string>
+    <string name="jams_header">Files</string>
+    <string name="closures_header">Alle afsluitingen</string>
+    <string name="closure_ahead">Verderop afgesloten:</string>
+    <string name="no_closure_in_jam">Geen rijstrookafsluiting in of vlak na deze file</string>
     <string name="red_cross">Rood kruis</string>
     <string name="merge_left">Pijl: invoegen naar links</string>
     <string name="merge_right">Pijl: invoegen naar rechts</string>

@@ -13,21 +13,29 @@ gzip-gecomprimeerde DATEX II-XML-feeds. Deze app gebruikt:
 | Feed | Inhoud | Status |
 |---|---|---|
 | `Matrixsignaalinformatie.xml.gz` | Actuele stand van alle matrixborden (rood kruis = strook dicht) | ✅ in gebruik |
-| `trafficspeed.xml.gz` | Snelheden/intensiteiten per meetlocatie (filedetectie) | 🔜 gepland |
+| `trafficspeed.xml.gz` | Snelheden/intensiteiten per meetlocatie (filedetectie) | ✅ in gebruik |
 | `incidents.xml.gz` | Actuele incidenten (context bij een afsluiting) | 🔜 gepland |
 
-De app haalt de matrixbordfeed op, parseert die streamend (SAX, want het
-bestand is groot), en filtert op borden die een rood kruis of invoegpijl
-tonen. Optioneel gefilterd op één weg (bijv. "A2").
+De app haalt beide feeds parallel op en parseert ze streamend (SAX, want de
+bestanden zijn groot). Uit de matrixborden komen de afsluitingen (rood kruis,
+invoegpijl); uit de snelheidsmetingen komen de files: meetpunten onder de
+50 km/u worden per weg en rijbaan geclusterd tot aaneengesloten wegvakken.
+Vervolgens koppelt de app beide: per file toont hij de afsluitingen ín de
+file of tot 5 km verderop, waarbij "verderop" de rijrichting volgt (op de
+rechterrijbaan loopt de hectometrering op, op de linkerrijbaan af).
+Optioneel gefilterd op één weg (bijv. "A2").
 
 ## Projectstructuur
 
 ```
 core/   Pure Kotlin/JVM-module, geen Android-dependencies:
-        - ndw/NdwClient.kt      HTTP-client (gzip) voor de NDW-feeds
-        - ndw/MsiParser.kt      SAX-parser voor Matrixsignaalinformatie (DATEX II)
-        - model/MatrixSignal.kt Bord-aspecten (rood kruis, pijl, snelheid, …)
-        - model/ClosedLane.kt   LaneClosureDetector + locatie-parsing uit unit-id's
+        - ndw/NdwClient.kt           HTTP-client (gzip) voor de NDW-feeds
+        - ndw/MsiParser.kt           SAX-parser voor Matrixsignaalinformatie (DATEX II)
+        - ndw/TrafficSpeedParser.kt  SAX-parser voor trafficspeed (MeasuredDataPublication)
+        - model/MatrixSignal.kt      Bord-aspecten (rood kruis, pijl, snelheid, …)
+        - model/ClosedLane.kt        LaneClosureDetector + locatie-parsing uit unit-id's
+        - model/SpeedMeasurement.kt  Meetpunt + MONIBAS-locatieheuristiek (weg/km/rijbaan)
+        - model/TrafficJam.kt        JamDetector (clustering) + ClosureCorrelator (koppeling)
 app/    Dunne Android-module (Jetpack Compose, Material 3):
         - ClosuresViewModel.kt  Ophalen op Dispatchers.IO, UI-state
         - MainActivity.kt       Wegfilter, verversknop, lijst met afsluitingen
@@ -63,13 +71,17 @@ curl -s https://opendata.ndw.nu/Matrixsignaalinformatie.xml.gz | zcat | head -c 
 Wijkt de live feed af, dan zijn `MsiParser.kt` en
 `SignalAspect.fromPictogramDescription` de plekken om aan te passen.
 
+De filedetectie leunt op de MONIBAS-naamconventie van meetlocatie-id's
+(`RWS01_MONIBAS_0021hrl0088ra` → A2, hoofdrijbaan links, km 8,8). Ook dat is
+een heuristiek — zie `MeasurementLocation.parse` — die op de roadmap wordt
+vervangen door een echte koppeling met de NDW-configuratietabel.
+
 ## Roadmap
 
-1. **Filedetectie**: `trafficspeed.xml.gz` koppelen aan locaties, zodat de app
-   weet wáár de file staat en alleen afsluitingen "verderop" toont.
-2. **Locatiekoppeling**: VMS-unit-id's koppelen aan de NDW-configuratietabel
-   voor exacte wegvak/hectometer-informatie in plaats van best-effort parsing.
-3. **Voorspellen**: historische patronen (spitsstroken, wegwerkzaamheden uit
+1. **Locatiekoppeling**: VMS-unit-id's en meetlocaties koppelen aan de
+   NDW-configuratietabel voor exacte wegvak/hectometer-informatie in plaats
+   van best-effort parsing.
+2. **Voorspellen**: historische patronen (spitsstroken, wegwerkzaamheden uit
    `incidents.xml.gz`) gebruiken om afsluitingen te voorspellen vóór je in de
    file staat.
-4. **Kaartweergave** en notificaties op je route.
+3. **Kaartweergave** en notificaties op je route.
