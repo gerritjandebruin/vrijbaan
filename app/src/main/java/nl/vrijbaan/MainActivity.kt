@@ -96,9 +96,14 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
 
 @Composable
 private fun ResultList(state: ClosuresUiState.Success) {
+    val locationSource = if (state.locationTableSize > 0) {
+        "locaties via NDW-tabel (${state.locationTableSize})"
+    } else {
+        "locaties via heuristiek"
+    }
     Text(
         "${state.jams.size} files · ${state.closures.size} afsluitingen · " +
-            "${state.totalMeasurements} meetpunten · ${state.totalSignals} borden",
+            "${state.totalMeasurements} meetpunten · ${state.totalSignals} borden · $locationSource",
         style = MaterialTheme.typography.labelMedium,
     )
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {

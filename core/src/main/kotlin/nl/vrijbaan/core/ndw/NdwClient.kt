@@ -4,6 +4,7 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.util.zip.GZIPInputStream
+import nl.vrijbaan.core.model.LocationTable
 import nl.vrijbaan.core.model.MatrixSignal
 import nl.vrijbaan.core.model.SpeedMeasurement
 
@@ -21,6 +22,9 @@ object NdwFeeds {
 
     /** Actuele snelheden en intensiteiten per meetlocatie (filedetectie). */
     const val TRAFFIC_SPEED = "$BASE_URL/trafficspeed.xml.gz"
+
+    /** Configuratietabel: statische locatiebeschrijving van alle meetlocaties. */
+    const val MEASUREMENT_SITES = "$BASE_URL/measurement.xml.gz"
 
     /** Actuele incidenten (voor context bij een afsluiting, latere iteratie). */
     const val INCIDENTS = "$BASE_URL/incidents.xml.gz"
@@ -45,6 +49,13 @@ class NdwClient(
     /** Haalt de trafficspeed-feed op en parseert die streamend naar [SpeedMeasurement]s. */
     fun fetchSpeedMeasurements(url: String = NdwFeeds.TRAFFIC_SPEED): List<SpeedMeasurement> =
         openStream(url).use(TrafficSpeedParser::parse)
+
+    /**
+     * Haalt de configuratietabel met meetlocaties op. Groot bestand dat zelden
+     * wijzigt: één keer laden per proces-leven volstaat (zie ClosuresViewModel).
+     */
+    fun fetchLocationTable(url: String = NdwFeeds.MEASUREMENT_SITES): LocationTable =
+        openStream(url).use(MeasurementSiteTableParser::parse)
 
     private fun openStream(url: String): InputStream {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection

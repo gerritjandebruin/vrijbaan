@@ -52,6 +52,26 @@ class JamDetectorTest {
     }
 
     @Test
+    fun `locatietabel maakt meetpunten bruikbaar die de heuristiek niet kent`() {
+        val table = LocationTable(
+            mapOf(
+                "PZH01_LUS_A4_R_412" to SiteLocation(road = "A4", carriageway = Carriageway.RIGHT, kilometer = 41.2),
+                "PZH01_LUS_A4_R_418" to SiteLocation(road = "A4", carriageway = Carriageway.RIGHT, kilometer = 41.8),
+            ),
+        )
+        val slowUnknownIds = listOf(
+            measurement("PZH01_LUS_A4_R_412", 18.0),
+            measurement("PZH01_LUS_A4_R_418", 22.0),
+        )
+        // Zonder tabel onherleidbaar, dus geen file; met tabel wel.
+        assertTrue(JamDetector().detect(slowUnknownIds).isEmpty())
+        val jam = JamDetector().detect(slowUnknownIds, table).single()
+        assertEquals("A4", jam.road)
+        assertEquals(41.2, jam.kmFrom)
+        assertEquals(41.8, jam.kmTo)
+    }
+
+    @Test
     fun `snelle punten vormen nooit een file`() {
         val jams = JamDetector().detect(
             listOf(

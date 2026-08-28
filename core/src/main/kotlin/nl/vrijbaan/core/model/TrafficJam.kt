@@ -35,13 +35,21 @@ class JamDetector(
     private val minMeasurements: Int = 2,
 ) {
 
-    fun detect(measurements: List<SpeedMeasurement>): List<TrafficJam> {
+    /**
+     * @param locationTable Locaties uit de NDW-configuratietabel; bij
+     *   [LocationTable.EMPTY] (default) valt alles terug op de
+     *   MONIBAS-heuristiek uit de meetpunt-id's.
+     */
+    fun detect(
+        measurements: List<SpeedMeasurement>,
+        locationTable: LocationTable = LocationTable.EMPTY,
+    ): List<TrafficJam> {
         data class Point(val km: Double, val speed: Double)
 
         return measurements.asSequence()
             .mapNotNull { m ->
                 val speed = m.averageSpeedKmh ?: return@mapNotNull null
-                val location = m.location ?: return@mapNotNull null
+                val location = locationTable.resolve(m.siteId) ?: return@mapNotNull null
                 if (speed >= slowSpeedThresholdKmh) return@mapNotNull null
                 Triple(location.road, location.carriageway, Point(location.kilometer, speed))
             }

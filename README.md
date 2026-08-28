@@ -14,6 +14,7 @@ gzip-gecomprimeerde DATEX II-XML-feeds. Deze app gebruikt:
 |---|---|---|
 | `Matrixsignaalinformatie.xml.gz` | Actuele stand van alle matrixborden (rood kruis = strook dicht) | ✅ in gebruik |
 | `trafficspeed.xml.gz` | Snelheden/intensiteiten per meetlocatie (filedetectie) | ✅ in gebruik |
+| `measurement.xml.gz` | Configuratietabel: locaties (weg, rijbaan, km, lat/lon) van alle meetlocaties | ✅ in gebruik |
 | `incidents.xml.gz` | Actuele incidenten (context bij een afsluiting) | 🔜 gepland |
 
 De app haalt beide feeds parallel op en parseert ze streamend (SAX, want de
@@ -32,9 +33,12 @@ core/   Pure Kotlin/JVM-module, geen Android-dependencies:
         - ndw/NdwClient.kt           HTTP-client (gzip) voor de NDW-feeds
         - ndw/MsiParser.kt           SAX-parser voor Matrixsignaalinformatie (DATEX II)
         - ndw/TrafficSpeedParser.kt  SAX-parser voor trafficspeed (MeasuredDataPublication)
+        - ndw/MeasurementSiteTableParser.kt  SAX-parser voor de configuratietabel
+        - tools/ValidateFeeds.kt     CLI om parsers tegen de live feeds te valideren
         - model/MatrixSignal.kt      Bord-aspecten (rood kruis, pijl, snelheid, …)
         - model/ClosedLane.kt        LaneClosureDetector + locatie-parsing uit unit-id's
         - model/SpeedMeasurement.kt  Meetpunt + MONIBAS-locatieheuristiek (weg/km/rijbaan)
+        - model/SiteLocation.kt      LocationTable: configuratietabel + heuristiek-fallback
         - model/TrafficJam.kt        JamDetector (clustering) + ClosureCorrelator (koppeling)
 app/    Dunne Android-module (Jetpack Compose, Material 3):
         - ClosuresViewModel.kt  Ophalen op Dispatchers.IO, UI-state
@@ -71,17 +75,25 @@ curl -s https://opendata.ndw.nu/Matrixsignaalinformatie.xml.gz | zcat | head -c 
 Wijkt de live feed af, dan zijn `MsiParser.kt` en
 `SignalAspect.fromPictogramDescription` de plekken om aan te passen.
 
-De filedetectie leunt op de MONIBAS-naamconventie van meetlocatie-id's
-(`RWS01_MONIBAS_0021hrl0088ra` → A2, hoofdrijbaan links, km 8,8). Ook dat is
-een heuristiek — zie `MeasurementLocation.parse` — die op de roadmap wordt
-vervangen door een echte koppeling met de NDW-configuratietabel.
+Meetlocaties worden primair gekoppeld via de NDW-configuratietabel
+(`measurement.xml.gz`); per veld vult de MONIBAS-naamconventie van het
+meetpunt-id (`RWS01_MONIBAS_0021hrl0088ra` → A2, hoofdrijbaan links, km 8,8)
+de gaten — zie `LocationTable.resolve`. Kon de tabel niet geladen worden, dan
+draait alles volledig op die heuristiek. De matrixborden (VMS-units) hebben
+geen vergelijkbare open configuratietabel in deze feedset en blijven dus op
+unit-id-parsing. Valideer het geheel tegen de live feeds met:
+
+```bash
+./gradlew :core:validateFeeds
+```
+
+Dat print o.a. de dekkingsgraad van de tabelkoppeling en de
+pictogram-omschrijvingen die de MSI-mapping nog niet kent.
 
 ## Roadmap
 
-1. **Locatiekoppeling**: VMS-unit-id's en meetlocaties koppelen aan de
-   NDW-configuratietabel voor exacte wegvak/hectometer-informatie in plaats
-   van best-effort parsing.
-2. **Voorspellen**: historische patronen (spitsstroken, wegwerkzaamheden uit
+1. **Voorspellen**: historische patronen (spitsstroken, wegwerkzaamheden uit
    `incidents.xml.gz`) gebruiken om afsluitingen te voorspellen vóór je in de
    file staat.
-3. **Kaartweergave** en notificaties op je route.
+2. **Kaartweergave** (coördinaten zitten al in `LocationTable`) en
+   notificaties op je route.

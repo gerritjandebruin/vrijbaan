@@ -18,3 +18,11 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
 }
+
+// Valideert de parsers tegen de live NDW-feeds; zie tools/ValidateFeeds.kt.
+tasks.register<JavaExec>("validateFeeds") {
+    group = "verification"
+    description = "Valideert de NDW-parsers tegen de live open-datafeeds."
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("nl.vrijbaan.core.tools.ValidateFeedsKt")
+}
