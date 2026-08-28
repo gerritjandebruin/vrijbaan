@@ -1,0 +1,59 @@
+package nl.vrijbaan.core.ndw
+
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URI
+import java.util.zip.GZIPInputStream
+import nl.vrijbaan.core.model.MatrixSignal
+
+/**
+ * Open-databestanden van NDW (Nationaal Dataportaal Wegverkeer),
+ * zie https://docs.ndw.nu/ en https://opendata.ndw.nu/.
+ *
+ * Alle feeds zijn gzip-gecomprimeerde DATEX II-XML zonder authenticatie.
+ */
+object NdwFeeds {
+    const val BASE_URL = "https://opendata.ndw.nu"
+
+    /** Actuele stand van alle matrixborden (rood kruis, pijlen, snelheden). */
+    const val MATRIX_SIGNALS = "$BASE_URL/Matrixsignaalinformatie.xml.gz"
+
+    /** Actuele snelheden en intensiteiten per meetlocatie (voor filedetectie, latere iteratie). */
+    const val TRAFFIC_SPEED = "$BASE_URL/trafficspeed.xml.gz"
+
+    /** Actuele incidenten (voor context bij een afsluiting, latere iteratie). */
+    const val INCIDENTS = "$BASE_URL/incidents.xml.gz"
+}
+
+/**
+ * Minimale HTTP-client op basis van HttpURLConnection, zodat :core geen
+ * externe dependencies nodig heeft en op zowel Android als de JVM draait.
+ *
+ * Aanroepen doet blocking I/O; op Android dus altijd via Dispatchers.IO
+ * (zie ClosuresViewModel in :app).
+ */
+class NdwClient(
+    private val connectTimeoutMs: Int = 15_000,
+    private val readTimeoutMs: Int = 60_000,
+) {
+
+    /** Haalt de matrixbordfeed op en parseert die streamend naar [MatrixSignal]s. */
+    fun fetchMatrixSignals(url: String = NdwFeeds.MATRIX_SIGNALS): List<MatrixSignal> =
+        openStream(url).use(MsiParser::parse)
+
+    private fun openStream(url: String): InputStream {
+        val connection = URI(url).toURL().openConnection() as HttpURLConnection
+        connection.connectTimeout = connectTimeoutMs
+        connection.readTimeout = readTimeoutMs
+        connection.setRequestProperty("Accept-Encoding", "identity")
+        val code = connection.responseCode
+        if (code !in 200..299) {
+            connection.disconnect()
+            throw NdwException("NDW-feed gaf HTTP $code voor $url")
+        }
+        val raw = connection.inputStream
+        return if (url.endsWith(".gz")) GZIPInputStream(raw) else raw
+    }
+}
+
+class NdwException(message: String, cause: Throwable? = null) : Exception(message, cause)

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vrijbaan</string>
+    <string name="road_filter_label">Weg (bijv. A2, leeg = alle wegen)</string>
+    <string name="refresh">Ververs</string>
+    <string name="loading">Matrixborden ophalen bij NDW…</string>
+    <string name="no_closures">Geen afgesloten rijstroken gevonden 🎉</string>
+    <string name="red_cross">Rood kruis</string>
+    <string name="merge_left">Pijl: invoegen naar links</string>
+    <string name="merge_right">Pijl: invoegen naar rechts</string>
+</resources>
