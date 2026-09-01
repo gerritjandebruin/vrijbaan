@@ -29,11 +29,13 @@ import org.xml.sax.helpers.DefaultHandler
  */
 object MsiParser {
 
-    fun parse(input: InputStream): List<MatrixSignal> {
+    /** @param observer Optionele extra handler (diagnostiek) die meeluistert. */
+    fun parse(input: InputStream, observer: DefaultHandler? = null): List<MatrixSignal> {
         val handler = MsiHandler()
         val factory = SAXParserFactory.newInstance()
         factory.isNamespaceAware = true
-        factory.newSAXParser().parse(input, handler)
+        val root = if (observer == null) handler else MultiplexHandler(handler, observer)
+        factory.newSAXParser().parse(input, root)
         return handler.signals
     }
 

@@ -37,11 +37,13 @@ import org.xml.sax.helpers.DefaultHandler
  */
 object MeasurementSiteTableParser {
 
-    fun parse(input: InputStream): LocationTable {
+    /** @param observer Optionele extra handler (diagnostiek) die meeluistert. */
+    fun parse(input: InputStream, observer: DefaultHandler? = null): LocationTable {
         val handler = SiteTableHandler()
         val factory = SAXParserFactory.newInstance()
         factory.isNamespaceAware = true
-        factory.newSAXParser().parse(input, handler)
+        val root = if (observer == null) handler else MultiplexHandler(handler, observer)
+        factory.newSAXParser().parse(input, root)
         return LocationTable(handler.sites)
     }
 

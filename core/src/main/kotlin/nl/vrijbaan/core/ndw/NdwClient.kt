@@ -57,7 +57,8 @@ class NdwClient(
     fun fetchLocationTable(url: String = NdwFeeds.MEASUREMENT_SITES): LocationTable =
         openStream(url).use(MeasurementSiteTableParser::parse)
 
-    private fun openStream(url: String): InputStream {
+    /** Opent de (gedecomprimeerde) stream van een feed; caller sluit hem. */
+    fun openStream(url: String): InputStream {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
         connection.connectTimeout = connectTimeoutMs
         connection.readTimeout = readTimeoutMs

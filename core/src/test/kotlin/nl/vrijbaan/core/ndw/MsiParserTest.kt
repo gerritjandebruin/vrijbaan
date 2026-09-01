@@ -38,6 +38,14 @@ class MsiParserTest {
     }
 
     @Test
+    fun `observer luistert mee tijdens het parsen`() {
+        val histogram = ElementHistogram()
+        requireNotNull(javaClass.getResourceAsStream("/msi-sample.xml"))
+            .use { MsiParser.parse(it, histogram) }
+        assertEquals("vmsUnit" to 5, histogram.top(30).first { it.first == "vmsUnit" })
+    }
+
+    @Test
     fun `neemt publicatietijd en ruwe omschrijvingen mee`() {
         val signal = parseSample().first()
         assertEquals("2026-08-28T07:00:00Z", signal.publicationTime)

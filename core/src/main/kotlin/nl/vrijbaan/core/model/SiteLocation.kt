@@ -25,7 +25,7 @@ data class SiteLocation(
  * zonder meetpunten te verliezen waar hij dat niet is — en blijft alles
  * werken met [EMPTY] wanneer de tabel (nog) niet geladen kon worden.
  */
-class LocationTable(private val bySiteId: Map<String, SiteLocation>) {
+class LocationTable(val bySiteId: Map<String, SiteLocation>) {
 
     val size: Int get() = bySiteId.size
 
