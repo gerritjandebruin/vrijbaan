@@ -106,7 +106,10 @@ private fun ResultList(state: ClosuresUiState.Success) {
             "${state.totalMeasurements} meetpunten · ${state.totalSignals} borden · $locationSource",
         style = MaterialTheme.typography.labelMedium,
     )
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
         item { SectionHeader(stringResource(R.string.jams_header)) }
         if (state.jams.isEmpty()) {
             item { Text(stringResource(R.string.no_jams)) }
