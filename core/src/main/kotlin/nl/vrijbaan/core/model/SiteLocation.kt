@@ -18,27 +18,67 @@ data class SiteLocation(
 )
 
 /**
- * Haalt weg, kilometer en rijbaan uit de méns-leesbare naam van een
- * meetlocatie. In de live configuratietabel blijkt de naam (99,8% gevuld)
- * de betrouwbaarste bron: waargenomen vormen zijn o.a. "N470 km 15.391 Re"
- * en "N457 hmp 4.75 Li"; het suffix Re/Li (of rechts/links) geeft de rijbaan.
+ * Haalt weg, kilometer en rijbaan uit de naam van een meetlocatie. In de
+ * live configuratietabel blijkt de naam (99,8% gevuld) de betrouwbaarste
+ * bron. Waargenomen vormen (validatieruns 2026-08-28):
+ *
+ * - "N470 km 15.391 Re" en "N 207 hmp 33.5 Re" — km/hmp-notatie, wegnummer
+ *   soms met spatie, suffix Re/Li (of rechts/links) voor de rijbaan;
+ * - "058hrr074898" / "028HRL083312" — MONIBAS-achtige code als naam
+ *   (GEO-meetpunten): 3 cijfers wegnummer (rijksweg, A58), 3 letters
+ *   rijbaan (hrr/hrl = hoofdrijbaan rechts/links, vw* = verbindingsweg),
+ *   6 cijfers hectometrering in meters (74,898 km);
+ * - "N11 18.8Li tot N11 18.4Li" — trajectnamen met kale kilometers direct
+ *   na het wegnummer en Re/Li vastgeplakt aan het getal.
+ *
+ * Namen als straatnamen ("Hillelaan") of MONICA-hexcodes leveren niets op;
+ * die locaties zijn alleen via coördinaten te koppelen (roadmap).
  */
 object SiteNameParser {
-    private val roadRegex = Regex("""\b([AN]\d{1,3})\b""", RegexOption.IGNORE_CASE)
+    private val codeRegex = Regex("""^(\d{3})(hrr|hrl|[a-z]{3})(\d{6})$""", RegexOption.IGNORE_CASE)
+    private val roadRegex = Regex("""\b([AN])\s?(\d{1,3})\b""", RegexOption.IGNORE_CASE)
     private val kmRegex = Regex("""(?:km|hmp)\.?\s*(\d{1,4}(?:[.,]\d{1,3})?)""", RegexOption.IGNORE_CASE)
-    private val rightRegex = Regex("""\b(Re|Rechts)\b""", RegexOption.IGNORE_CASE)
-    private val leftRegex = Regex("""\b(Li|Links)\b""", RegexOption.IGNORE_CASE)
 
-    fun parse(name: String): SiteLocation = SiteLocation(
-        road = roadRegex.find(name)?.groupValues?.get(1)?.uppercase(),
-        kilometer = kmRegex.find(name)?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull(),
-        carriageway = when {
-            rightRegex.containsMatchIn(name) -> Carriageway.RIGHT
-            leftRegex.containsMatchIn(name) -> Carriageway.LEFT
-            else -> Carriageway.UNKNOWN
-        },
-        name = name,
-    )
+    // Kale kilometer direct na het wegnummer ("N446 4.8 tm ..."); vereist een
+    // decimaal getal binnen enkele tekens, zodat "N343 | Twenteweg ..." niet
+    // per ongeluk een kruisend wegnummer als kilometrering leest.
+    private val kmAfterRoadRegex =
+        Regex("""\b[AN]\s?\d{1,3}\b\D{0,4}?(\d{1,3}[.,]\d{1,3})""", RegexOption.IGNORE_CASE)
+
+    // Re/Li mag aan een getal vastzitten ("18.8Li") maar niet middenin een woord.
+    private val rightRegex = Regex("""(?<![A-Za-z])(Re|Rechts)(?![A-Za-z])""", RegexOption.IGNORE_CASE)
+    private val leftRegex = Regex("""(?<![A-Za-z])(Li|Links)(?![A-Za-z])""", RegexOption.IGNORE_CASE)
+
+    fun parse(name: String): SiteLocation {
+        codeRegex.matchEntire(name.trim())?.let { match ->
+            val (roadDigits, carriagewayCode, hectometer) = match.destructured
+            val roadNumber = roadDigits.toIntOrNull()?.takeIf { it > 0 } ?: return@let
+            return SiteLocation(
+                road = "A$roadNumber",
+                kilometer = hectometer.toInt() / 1000.0,
+                carriageway = when (carriagewayCode.lowercase()) {
+                    "hrr" -> Carriageway.RIGHT
+                    "hrl" -> Carriageway.LEFT
+                    else -> Carriageway.UNKNOWN
+                },
+                name = name,
+            )
+        }
+
+        val road = roadRegex.find(name)?.let { it.groupValues[1].uppercase() + it.groupValues[2] }
+        val kilometer = (kmRegex.find(name) ?: kmAfterRoadRegex.find(name))
+            ?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()
+        return SiteLocation(
+            road = road,
+            kilometer = kilometer,
+            carriageway = when {
+                rightRegex.containsMatchIn(name) -> Carriageway.RIGHT
+                leftRegex.containsMatchIn(name) -> Carriageway.LEFT
+                else -> Carriageway.UNKNOWN
+            },
+            name = name,
+        )
+    }
 }
 
 /**
