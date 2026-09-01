@@ -51,6 +51,10 @@ class JamDetector(
                 val speed = m.averageSpeedKmh ?: return@mapNotNull null
                 val location = locationTable.resolve(m.siteId) ?: return@mapNotNull null
                 if (speed >= slowSpeedThresholdKmh) return@mapNotNull null
+                // Lage snelheid zonder passerend verkeer (intensiteit 0) is geen
+                // file maar een leeg of afgesloten wegvak; in de live feed
+                // leverde dit anders kilometerslange schijnfiles van ~0 km/u op.
+                if (m.flowVehiclesPerHour == 0) return@mapNotNull null
                 Triple(location.road, location.carriageway, Point(location.kilometer, speed))
             }
             .groupBy({ it.first to it.second }, { it.third })

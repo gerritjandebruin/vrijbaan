@@ -72,6 +72,22 @@ class JamDetectorTest {
     }
 
     @Test
+    fun `lage snelheid zonder verkeer is een leeg wegvak, geen file`() {
+        val emptyRoad = listOf(
+            SpeedMeasurement("RWS01_MONIBAS_0021hrl0088ra", averageSpeedKmh = 0.0, flowVehiclesPerHour = 0),
+            SpeedMeasurement("RWS01_MONIBAS_0021hrl0095ra", averageSpeedKmh = 1.0, flowVehiclesPerHour = 0),
+        )
+        assertTrue(JamDetector().detect(emptyRoad).isEmpty())
+
+        // Met passerend verkeer telt dezelfde snelheid wél als file.
+        val queue = listOf(
+            SpeedMeasurement("RWS01_MONIBAS_0021hrl0088ra", averageSpeedKmh = 0.0, flowVehiclesPerHour = 120),
+            SpeedMeasurement("RWS01_MONIBAS_0021hrl0095ra", averageSpeedKmh = 1.0, flowVehiclesPerHour = 80),
+        )
+        assertEquals(1, JamDetector().detect(queue).size)
+    }
+
+    @Test
     fun `snelle punten vormen nooit een file`() {
         val jams = JamDetector().detect(
             listOf(

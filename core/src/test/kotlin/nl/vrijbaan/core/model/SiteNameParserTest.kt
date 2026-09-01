@@ -34,6 +34,10 @@ class SiteNameParserTest {
             SiteLocation("N446", Carriageway.UNKNOWN, 4.8, name = "N446 4.8 tm N446 4.4"),
             parsed("N446 4.8 tm N446 4.4"),
         )
+        assertEquals(
+            SiteLocation("N207", Carriageway.UNKNOWN, 23.6, name = "N207 tussen 23.6 en 23.2"),
+            parsed("N207 tussen 23.6 en 23.2"),
+        )
     }
 
     @Test

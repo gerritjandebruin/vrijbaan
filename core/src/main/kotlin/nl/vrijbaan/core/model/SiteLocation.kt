@@ -39,11 +39,12 @@ object SiteNameParser {
     private val roadRegex = Regex("""\b([AN])\s?(\d{1,3})\b""", RegexOption.IGNORE_CASE)
     private val kmRegex = Regex("""(?:km|hmp)\.?\s*(\d{1,4}(?:[.,]\d{1,3})?)""", RegexOption.IGNORE_CASE)
 
-    // Kale kilometer direct na het wegnummer ("N446 4.8 tm ..."); vereist een
-    // decimaal getal binnen enkele tekens, zodat "N343 | Twenteweg ..." niet
-    // per ongeluk een kruisend wegnummer als kilometrering leest.
+    // Kale kilometer kort na het wegnummer ("N446 4.8 tm ...",
+    // "N207 tussen 23.6 en 23.2"); vereist een decimaal getal binnen twaalf
+    // niet-cijfertekens, zodat een kruisend wegnummer ("N343 | Twenteweg
+    // (N341 ...)") niet per ongeluk als kilometrering wordt gelezen.
     private val kmAfterRoadRegex =
-        Regex("""\b[AN]\s?\d{1,3}\b\D{0,4}?(\d{1,3}[.,]\d{1,3})""", RegexOption.IGNORE_CASE)
+        Regex("""\b[AN]\s?\d{1,3}\b\D{0,12}?(\d{1,3}[.,]\d{1,3})""", RegexOption.IGNORE_CASE)
 
     // Re/Li mag aan een getal vastzitten ("18.8Li") maar niet middenin een woord.
     private val rightRegex = Regex("""(?<![A-Za-z])(Re|Rechts)(?![A-Za-z])""", RegexOption.IGNORE_CASE)
