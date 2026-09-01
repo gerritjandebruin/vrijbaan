@@ -2,30 +2,40 @@ package nl.vrijbaan.core.ndw
 
 import java.io.InputStream
 import javax.xml.parsers.SAXParserFactory
+import nl.vrijbaan.core.model.Carriageway
 import nl.vrijbaan.core.model.MatrixSignal
 import nl.vrijbaan.core.model.SignalAspect
+import nl.vrijbaan.core.model.SignalLocation
 import org.xml.sax.Attributes
 import org.xml.sax.helpers.DefaultHandler
 
 /**
- * Parser voor de NDW-feed "Matrixsignaalinformatie" (DATEX II v2, VmsPublication).
+ * Parser voor de NDW-feed "Matrixsignaalinformatie".
  *
- * De feed is een groot XML-document met per matrixbord een `vmsUnit`-element:
+ * De live feed (waargenomen 2026-08) is géén DATEX II maar een eigen
+ * NDW-formaat (`NdwVms`): een lijst `event`-elementen die elk één
+ * bordwijziging beschrijven, mét locatie:
  *
  * ```xml
- * <vmsUnit>
- *   <vmsUnitReference targetClass="VmsUnitTable" id="...unit-id..."/>
- *   <vms index="0">
- *     ... <pictogramDescription>lane_closed</pictogramDescription> ...
- *   </vms>
- * </vmsUnit>
+ * <event>
+ *   <ts_state>2026-08-28T10:38:12Z</ts_state>
+ *   <sign_id>...</sign_id>
+ *   <lanelocation>
+ *     <road>A2</road><carriageway>R</carriageway><lane>1</lane><km>57.435</km>
+ *   </lanelocation>
+ *   <display><lane_closed/></display>   <!-- of <speedlimit>50</speedlimit> -->
+ * </event>
  * ```
  *
- * De parser is bewust tolerant: hij leunt alleen op elementnamen
- * (namespace-onafhankelijk, via localName) en niet op de exacte nesting,
- * omdat NDW-schemaversies daarin kunnen verschillen. SAX is gekozen omdat de
- * feed te groot is om als DOM in het geheugen van een telefoon te laden, en
- * omdat org.xml.sax zowel op Android als op de JVM beschikbaar is.
+ * Waargenomen displaywaarden: blank, speedlimit, lane_closed, lane_open,
+ * restriction_end, lane_closed_ahead, merge_left, merge_right. Events zonder
+ * display (ca. de helft) worden overgeslagen; meerdere events voor hetzelfde
+ * bord worden gededupliceerd op sign_id, laatste wint (de feed is
+ * chronologisch).
+ *
+ * De oudere DATEX II-vorm (VmsPublication met `vmsUnit`/`pictogramDescription`)
+ * wordt door dezelfde handler nog herkend, zodat de parser blijft werken als
+ * NDW ooit teruggaat naar het gedocumenteerde formaat.
  */
 object MsiParser {
 
@@ -36,14 +46,29 @@ object MsiParser {
         factory.isNamespaceAware = true
         val root = if (observer == null) handler else MultiplexHandler(handler, observer)
         factory.newSAXParser().parse(input, root)
-        return handler.signals
+        return handler.result()
     }
 
     private class MsiHandler : DefaultHandler() {
-        val signals = mutableListOf<MatrixSignal>()
+        private val datexSignals = mutableListOf<MatrixSignal>()
+        private val eventSignals = LinkedHashMap<String, MatrixSignal>()
 
+        fun result(): List<MatrixSignal> = datexSignals + eventSignals.values
+
+        // -- NdwVms-eventformaat --
+        private var inEvent = false
+        private var signId: String? = null
+        private var tsState: String? = null
+        private var road: String? = null
+        private var carriageway = Carriageway.UNKNOWN
+        private var lane: Int? = null
+        private var km: Double? = null
+        private var inDisplay = false
+        private var displayName: String? = null
+        private var displayText: String? = null
+
+        // -- DATEX II-formaat (fallback) --
         private var publicationTime: String? = null
-
         private var inUnit = false
         private var unitId: String? = null
         private var descriptions = mutableListOf<String>()
@@ -55,25 +80,44 @@ object MsiParser {
         private fun name(localName: String, qName: String): String =
             localName.ifEmpty { qName.substringAfter(':') }
 
+        private fun startCapture() {
+            captureText = true
+            currentText = StringBuilder()
+        }
+
         override fun startElement(uri: String, localName: String, qName: String, attributes: Attributes) {
-            when (val n = name(localName, qName)) {
-                "vmsUnit" -> {
+            val n = name(localName, qName)
+            when {
+                n == "event" -> {
+                    inEvent = true
+                    signId = null
+                    tsState = null
+                    road = null
+                    carriageway = Carriageway.UNKNOWN
+                    lane = null
+                    km = null
+                    inDisplay = false
+                    displayName = null
+                    displayText = null
+                }
+                n == "display" && inEvent -> inDisplay = true
+                inDisplay -> {
+                    // Het kindelement ván <display> ís de displaywaarde
+                    // (bijv. <lane_closed/>); speedlimit heeft de snelheid als tekst.
+                    displayName = n
+                    startCapture()
+                }
+                inEvent && n in setOf("sign_id", "ts_state", "road", "carriageway", "lane", "km") -> startCapture()
+
+                n == "vmsUnit" -> {
                     inUnit = true
                     unitId = null
                     descriptions = mutableListOf()
                     speedKmh = null
                 }
-                "vmsUnitReference" -> if (inUnit) {
-                    unitId = attributes.getValue("id") ?: unitId
-                }
-                "publicationTime", "pictogramDescription" -> {
-                    captureText = true
-                    currentText = StringBuilder()
-                }
-                else -> if (inUnit && n.contains("speed", ignoreCase = true)) {
-                    captureText = true
-                    currentText = StringBuilder()
-                }
+                n == "vmsUnitReference" && inUnit -> unitId = attributes.getValue("id") ?: unitId
+                n == "publicationTime" || n == "pictogramDescription" -> startCapture()
+                inUnit && n.contains("speed", ignoreCase = true) -> startCapture()
             }
         }
 
@@ -85,15 +129,47 @@ object MsiParser {
             val n = name(localName, qName)
             val text = currentText.toString().trim()
             when {
+                inEvent && n == "sign_id" -> signId = text.ifEmpty { null }
+                inEvent && n == "ts_state" -> tsState = text.ifEmpty { null }
+                inEvent && n == "road" -> road = text.ifEmpty { null }
+                inEvent && n == "carriageway" -> carriageway = when {
+                    text.startsWith("r", ignoreCase = true) -> Carriageway.RIGHT
+                    text.startsWith("l", ignoreCase = true) -> Carriageway.LEFT
+                    else -> Carriageway.UNKNOWN
+                }
+                inEvent && n == "lane" -> lane = Regex("""\d+""").find(text)?.value?.toIntOrNull()
+                inEvent && n == "km" -> km = text.replace(',', '.').toDoubleOrNull()
+                n == "display" -> inDisplay = false
+                inDisplay && n == displayName -> displayText = text.ifEmpty { null }
+                n == "event" -> {
+                    val id = signId
+                    val display = displayName
+                    if (id != null && display != null) {
+                        eventSignals[id] = MatrixSignal(
+                            unitId = id,
+                            aspect = SignalAspect.fromPictogramDescription(display),
+                            speedLimitKmh = displayText?.toDoubleOrNull()?.toInt(),
+                            rawDescriptions = listOf(display),
+                            publicationTime = tsState,
+                            location = SignalLocation(
+                                road = road,
+                                kilometer = km,
+                                lane = lane,
+                                carriageway = carriageway,
+                            ),
+                        )
+                    }
+                    inEvent = false
+                }
+
                 n == "publicationTime" -> publicationTime = text.ifEmpty { publicationTime }
                 n == "pictogramDescription" && inUnit -> if (text.isNotEmpty()) descriptions.add(text)
                 inUnit && n.contains("speed", ignoreCase = true) -> {
                     text.toDoubleOrNull()?.let { speedKmh = it.toInt() }
                 }
                 n == "vmsUnit" -> {
-                    val id = unitId
-                    if (id != null) {
-                        signals.add(
+                    unitId?.let { id ->
+                        datexSignals.add(
                             MatrixSignal(
                                 unitId = id,
                                 aspect = dominantAspect(descriptions),
@@ -110,21 +186,13 @@ object MsiParser {
         }
 
         /**
-         * Eén bord kan meerdere pictogrammen melden; de meest restrictieve wint.
+         * Eén DATEX II-bord kan meerdere pictogrammen melden; de meest
+         * restrictieve wint.
          */
         private fun dominantAspect(descriptions: List<String>): SignalAspect {
             if (descriptions.isEmpty()) return SignalAspect.BLANK
             val aspects = descriptions.map(SignalAspect.Companion::fromPictogramDescription)
-            val priority = listOf(
-                SignalAspect.RED_CROSS,
-                SignalAspect.MERGE_LEFT,
-                SignalAspect.MERGE_RIGHT,
-                SignalAspect.SPEED_LIMIT,
-                SignalAspect.END_OF_RESTRICTIONS,
-                SignalAspect.BLANK,
-                SignalAspect.UNKNOWN,
-            )
-            return priority.first { it in aspects }
+            return SignalAspect.entries.first { it in aspects }
         }
     }
 }

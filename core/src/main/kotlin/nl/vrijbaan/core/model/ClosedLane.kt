@@ -11,6 +11,7 @@ data class SignalLocation(
     val road: String? = null,
     val kilometer: Double? = null,
     val lane: Int? = null,
+    val carriageway: Carriageway = Carriageway.UNKNOWN,
 ) {
     companion object {
         private val roadRegex = Regex("""\b([ANan]\d{1,3})\b""")
@@ -46,12 +47,13 @@ object LaneClosureDetector {
         SignalAspect.RED_CROSS,
         SignalAspect.MERGE_LEFT,
         SignalAspect.MERGE_RIGHT,
+        SignalAspect.CLOSED_AHEAD,
     )
 
     fun detect(signals: List<MatrixSignal>, roadFilter: String? = null): List<ClosedLane> =
         signals.asSequence()
             .filter { it.aspect in closureAspects }
-            .map { ClosedLane(it, SignalLocation.parse(it.unitId)) }
+            .map { ClosedLane(it, it.location ?: SignalLocation.parse(it.unitId)) }
             .filter { roadFilter == null || it.location.road.equals(roadFilter.trim(), ignoreCase = true) }
             .sortedWith(
                 compareBy(

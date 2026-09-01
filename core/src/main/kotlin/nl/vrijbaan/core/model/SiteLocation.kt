@@ -18,6 +18,30 @@ data class SiteLocation(
 )
 
 /**
+ * Haalt weg, kilometer en rijbaan uit de méns-leesbare naam van een
+ * meetlocatie. In de live configuratietabel blijkt de naam (99,8% gevuld)
+ * de betrouwbaarste bron: waargenomen vormen zijn o.a. "N470 km 15.391 Re"
+ * en "N457 hmp 4.75 Li"; het suffix Re/Li (of rechts/links) geeft de rijbaan.
+ */
+object SiteNameParser {
+    private val roadRegex = Regex("""\b([AN]\d{1,3})\b""", RegexOption.IGNORE_CASE)
+    private val kmRegex = Regex("""(?:km|hmp)\.?\s*(\d{1,4}(?:[.,]\d{1,3})?)""", RegexOption.IGNORE_CASE)
+    private val rightRegex = Regex("""\b(Re|Rechts)\b""", RegexOption.IGNORE_CASE)
+    private val leftRegex = Regex("""\b(Li|Links)\b""", RegexOption.IGNORE_CASE)
+
+    fun parse(name: String): SiteLocation = SiteLocation(
+        road = roadRegex.find(name)?.groupValues?.get(1)?.uppercase(),
+        kilometer = kmRegex.find(name)?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull(),
+        carriageway = when {
+            rightRegex.containsMatchIn(name) -> Carriageway.RIGHT
+            leftRegex.containsMatchIn(name) -> Carriageway.LEFT
+            else -> Carriageway.UNKNOWN
+        },
+        name = name,
+    )
+}
+
+/**
  * Opzoektabel meetlocatie-id → locatie, gevoed door de NDW-configuratietabel.
  *
  * [resolve] combineert tabel en heuristiek: de tabel wint per veld, de

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Voorbeeld van het échte formaat van de NDW-feed Matrixsignaalinformatie,
+  gemodelleerd naar de elementnamen die in de live feed zijn waargenomen
+  (2026-08): NdwVms > variable_message_sign_events > event, met per event
+  sign_id, lanelocation (road/carriageway/lane/km) en display waarvan het
+  kindelement de bordstand is.
+-->
+<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/">
+  <SOAP-ENV:Body>
+    <NdwVms>
+      <exchange>
+        <subscription>
+          <subscriptionState>active</subscriptionState>
+          <updateMethod>snapshot</updateMethod>
+        </subscription>
+      </exchange>
+      <meta>
+        <msg_id>0af3</msg_id>
+      </meta>
+      <variable_message_sign_events>
+        <event>
+          <uuid>u-1</uuid>
+          <ts_event>2026-08-28T10:38:12.1Z</ts_event>
+          <ts_state>2026-08-28T10:38:11.9Z</ts_state>
+          <sign_id>RWS-A2-R-57.435-L1</sign_id>
+          <lanelocation>
+            <road>A2</road>
+            <carriageway>R</carriageway>
+            <lane>1</lane>
+            <km>57.435</km>
+          </lanelocation>
+          <display>
+            <lane_closed/>
+          </display>
+        </event>
+        <event>
+          <uuid>u-2</uuid>
+          <ts_event>2026-08-28T10:38:12.2Z</ts_event>
+          <ts_state>2026-08-28T10:38:11.9Z</ts_state>
+          <sign_id>RWS-A2-R-57.435-L2</sign_id>
+          <lanelocation>
+            <road>A2</road>
+            <carriageway>R</carriageway>
+            <lane>2</lane>
+            <km>57.435</km>
+          </lanelocation>
+          <display>
+            <merge_left/>
+          </display>
+        </event>
+        <event>
+          <uuid>u-3</uuid>
+          <ts_event>2026-08-28T10:38:12.3Z</ts_event>
+          <ts_state>2026-08-28T10:38:11.9Z</ts_state>
+          <sign_id>RWS-A2-R-57.435-L3</sign_id>
+          <lanelocation>
+            <road>A2</road>
+            <carriageway>R</carriageway>
+            <lane>3</lane>
+            <km>57.435</km>
+          </lanelocation>
+          <display>
+            <speedlimit>50</speedlimit>
+          </display>
+        </event>
+        <event>
+          <uuid>u-4</uuid>
+          <ts_event>2026-08-28T10:38:12.4Z</ts_event>
+          <ts_state>2026-08-28T10:38:11.9Z</ts_state>
+          <sign_id>RWS-A13-L-12.100-L1</sign_id>
+          <lanelocation>
+            <road>A13</road>
+            <carriageway>L</carriageway>
+            <lane>1</lane>
+            <km>12.100</km>
+          </lanelocation>
+          <display>
+            <blank/>
+          </display>
+        </event>
+        <!-- Event zonder lanelocation en display (komt veel voor): overslaan. -->
+        <event>
+          <uuid>u-5</uuid>
+          <ts_event>2026-08-28T10:38:12.5Z</ts_event>
+          <ts_state>2026-08-28T10:38:11.9Z</ts_state>
+          <sign_id>RWS-A4-R-41.200-L1</sign_id>
+        </event>
+        <!-- Later event voor hetzelfde bord als u-1: laatste stand wint. -->
+        <event>
+          <uuid>u-6</uuid>
+          <ts_event>2026-08-28T10:39:02.0Z</ts_event>
+          <ts_state>2026-08-28T10:39:01.8Z</ts_state>
+          <sign_id>RWS-A2-R-57.435-L1</sign_id>
+          <lanelocation>
+            <road>A2</road>
+            <carriageway>R</carriageway>
+            <lane>1</lane>
+            <km>57.435</km>
+          </lanelocation>
+          <display>
+            <lane_closed_ahead/>
+          </display>
+        </event>
+      </variable_message_sign_events>
+    </NdwVms>
+  </SOAP-ENV:Body>
+</SOAP-ENV:Envelope>

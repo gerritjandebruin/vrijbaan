@@ -5,6 +5,7 @@ import javax.xml.parsers.SAXParserFactory
 import nl.vrijbaan.core.model.Carriageway
 import nl.vrijbaan.core.model.LocationTable
 import nl.vrijbaan.core.model.SiteLocation
+import nl.vrijbaan.core.model.SiteNameParser
 import org.xml.sax.Attributes
 import org.xml.sax.helpers.DefaultHandler
 
@@ -87,7 +88,6 @@ object MeasurementSiteTableParser {
                 "measurementSiteName" -> inSiteName = inRecord
                 "value" -> if (inSiteName && name == null) startCapture()
                 "roadNumber", "roadName", "carriageway", "latitude", "longitude" -> if (inRecord) startCapture()
-                else -> if (inRecord && n.contains("distance", ignoreCase = true)) startCapture()
             }
         }
 
@@ -112,20 +112,21 @@ object MeasurementSiteTableParser {
                 }
                 n == "latitude" -> text.toDoubleOrNull()?.let { latitude = it }
                 n == "longitude" -> text.toDoubleOrNull()?.let { longitude = it }
-                n.contains("distance", ignoreCase = true) -> {
-                    // Afstanden staan afhankelijk van het locatietype in meters of
-                    // kilometers; waarden boven de 1000 interpreteren we als meters
-                    // (geen Nederlandse weg is langer dan 1000 km).
-                    text.toDoubleOrNull()?.let { value ->
-                        if (kilometer == null) kilometer = if (value > 1000) value / 1000.0 else value
-                    }
-                }
                 n == "measurementSiteRecord" -> {
                     siteId?.let { id ->
+                        // In de live tabel blijkt de naam de betrouwbaarste bron
+                        // voor weg/kilometer/rijbaan; expliciete elementen (zoals
+                        // roadNumber) winnen waar aanwezig. De afstandselementen
+                        // (offsetDistance e.d.) zijn bewust genegeerd: die
+                        // beschrijven de offset t.o.v. een AlertC-punt, niet de
+                        // hectometrering.
+                        val fromName = name?.let(SiteNameParser::parse)
                         sites[id] = SiteLocation(
-                            road = road,
-                            carriageway = carriageway,
-                            kilometer = kilometer,
+                            road = road ?: fromName?.road,
+                            carriageway = carriageway.takeIf { it != Carriageway.UNKNOWN }
+                                ?: fromName?.carriageway
+                                ?: Carriageway.UNKNOWN,
+                            kilometer = kilometer ?: fromName?.kilometer,
                             latitude = latitude,
                             longitude = longitude,
                             name = name,

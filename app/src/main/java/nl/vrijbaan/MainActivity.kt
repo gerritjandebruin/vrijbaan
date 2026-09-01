@@ -218,5 +218,6 @@ private fun aspectLabel(closure: ClosedLane): String = when (closure.signal.aspe
     SignalAspect.RED_CROSS -> stringResource(R.string.red_cross)
     SignalAspect.MERGE_LEFT -> stringResource(R.string.merge_left)
     SignalAspect.MERGE_RIGHT -> stringResource(R.string.merge_right)
+    SignalAspect.CLOSED_AHEAD -> stringResource(R.string.closed_ahead)
     else -> closure.signal.rawDescriptions.joinToString()
 }

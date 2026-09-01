@@ -101,9 +101,9 @@ data class JamWithClosures(
  *
  * "Verderop" hangt af van de rijrichting: op de rechterrijbaan loopt de
  * hectometrering op, op de linkerrijbaan af. Bij een onbekende rijbaan kijken
- * we naar beide kanten. De afsluitingen uit de MSI-feed dragen zelf geen
- * rijbaaninformatie (best-effort locatie uit de unit-id), dus de koppeling op
- * wegnummer + kilometrering is bewust ruim.
+ * we naar beide kanten. Kennen zowel de file als de afsluiting hun rijbaan
+ * (de live MSI-feed geeft die mee), dan moeten die overeenkomen; is één van
+ * beide onbekend, dan blijft de koppeling bewust ruim.
  *
  * @param lookaheadKm Hoe ver voorbij de kop van de file we nog afsluitingen
  *   meenemen.
@@ -121,8 +121,10 @@ class ClosureCorrelator(private val lookaheadKm: Double = 5.0) {
             JamWithClosures(
                 jam = jam,
                 closuresAhead = closures.filter { closure ->
+                    val side = closure.location.carriageway
                     closure.location.road.equals(jam.road, ignoreCase = true) &&
-                        closure.location.kilometer?.let { it in range } == true
+                        closure.location.kilometer?.let { it in range } == true &&
+                        (side == Carriageway.UNKNOWN || jam.carriageway == Carriageway.UNKNOWN || side == jam.carriageway)
                 },
             )
         }

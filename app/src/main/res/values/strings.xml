@@ -13,4 +13,5 @@
     <string name="red_cross">Rood kruis</string>
     <string name="merge_left">Pijl: invoegen naar links</string>
     <string name="merge_right">Pijl: invoegen naar rechts</string>
+    <string name="closed_ahead">Strook verderop afgesloten</string>
 </resources>

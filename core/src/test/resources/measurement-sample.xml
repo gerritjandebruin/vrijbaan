@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Synthetisch voorbeeld van de NDW-configuratietabel measurement.xml
-  (DATEX II v2, MeasurementSiteTablePublication). Vier records:
-  1. volledig gevuld (weg, rijbaan, afstand in meters, coördinaten, naam);
-  2. zonder afstand (kilometer moet uit de MONIBAS-heuristiek komen);
-  3. afstand al in kilometers (waarde < 1000);
+  (DATEX II v2, MeasurementSiteTablePublication), gemodelleerd naar de live
+  feed: weg/kilometer/rijbaan staan in de mens-leesbare naam (bijv.
+  "N457 hmp 4.75 Li"), coördinaten in locationForDisplay. Vier records:
+  1. MONIBAS-id met volledige naam en coördinaten;
+  2. naam zonder kilometer (km moet uit de MONIBAS-heuristiek komen);
+  3. niet-MONIBAS-id (PZH) dat volledig op de naam leunt;
   4. kaal record met alleen een id.
 -->
 <SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/">
@@ -18,59 +20,46 @@
           <measurementSiteRecord id="RWS01_MONIBAS_0021hrl0088ra" version="1">
             <measurementSiteName>
               <values>
-                <value lang="nl">A2 links t.h.v. km 8,8</value>
+                <value lang="nl">A2 km 8.800 Li</value>
               </values>
             </measurementSiteName>
             <measurementSiteNumberOfLanes>3</measurementSiteNumberOfLanes>
             <measurementSiteLocation xsi:type="Point">
               <supplementaryPositionalDescription>
                 <affectedCarriagewayAndLanes>
-                  <carriageway>mainCarriagewayLeft</carriageway>
+                  <carriageway>mainCarriageway</carriageway>
                 </affectedCarriagewayAndLanes>
               </supplementaryPositionalDescription>
               <locationForDisplay>
                 <latitude>52.2215</latitude>
                 <longitude>4.9662</longitude>
               </locationForDisplay>
-              <alertCPoint xsi:type="AlertCMethod4Point">
-                <alertCLocationCountryCode>8</alertCLocationCountryCode>
-                <roadNumber>A2</roadNumber>
-                <alertCMethod4PrimaryPointLocation>
-                  <offsetDistance>
-                    <offsetDistance>8800</offsetDistance>
-                  </offsetDistance>
-                </alertCMethod4PrimaryPointLocation>
-              </alertCPoint>
             </measurementSiteLocation>
           </measurementSiteRecord>
           <measurementSiteRecord id="RWS01_MONIBAS_0091hrr0139ra" version="1">
             <measurementSiteName>
               <values>
-                <value lang="nl">A9 rechts</value>
+                <value lang="nl">A9 Re</value>
               </values>
             </measurementSiteName>
             <measurementSiteLocation xsi:type="Point">
-              <supplementaryPositionalDescription>
-                <affectedCarriagewayAndLanes>
-                  <carriageway>mainCarriagewayRight</carriageway>
-                </affectedCarriagewayAndLanes>
-              </supplementaryPositionalDescription>
               <locationForDisplay>
                 <latitude>52.3011</latitude>
                 <longitude>4.7405</longitude>
               </locationForDisplay>
             </measurementSiteLocation>
           </measurementSiteRecord>
-          <measurementSiteRecord id="RWS01_MONIBAS_0131hrr0021ra" version="1">
+          <measurementSiteRecord id="PZH01_MST_0629_01" version="1">
+            <measurementSiteName>
+              <values>
+                <value lang="nl">N457 hmp 4.75 Li</value>
+              </values>
+            </measurementSiteName>
             <measurementSiteLocation xsi:type="Point">
-              <alertCPoint xsi:type="AlertCMethod4Point">
-                <roadNumber>A13</roadNumber>
-                <alertCMethod4PrimaryPointLocation>
-                  <offsetDistance>
-                    <offsetDistance>2.1</offsetDistance>
-                  </offsetDistance>
-                </alertCMethod4PrimaryPointLocation>
-              </alertCPoint>
+              <locationForDisplay>
+                <latitude>52.0221977</latitude>
+                <longitude>4.64079952</longitude>
+              </locationForDisplay>
             </measurementSiteLocation>
           </measurementSiteRecord>
           <measurementSiteRecord id="PZH01_LUS_KAAL" version="1"/>

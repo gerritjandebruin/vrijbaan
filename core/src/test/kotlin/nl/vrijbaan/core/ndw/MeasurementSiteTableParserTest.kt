@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import nl.vrijbaan.core.model.Carriageway
+import nl.vrijbaan.core.model.MeasurementLocation
 
 class MeasurementSiteTableParserTest {
 
@@ -20,27 +21,34 @@ class MeasurementSiteTableParserTest {
     }
 
     @Test
-    fun `leest weg, rijbaan, naam en coordinaten uit een volledig record`() {
+    fun `haalt weg, kilometer en rijbaan uit de naam van het record`() {
         val site = requireNotNull(parseSample()["RWS01_MONIBAS_0021hrl0088ra"])
         assertEquals("A2", site.road)
+        assertEquals(8.8, site.kilometer)
         assertEquals(Carriageway.LEFT, site.carriageway)
-        assertEquals("A2 links t.h.v. km 8,8", site.name)
+        assertEquals("A2 km 8.800 Li", site.name)
         assertEquals(52.2215, site.latitude)
         assertEquals(4.9662, site.longitude)
     }
 
     @Test
-    fun `interpreteert afstanden boven 1000 als meters`() {
-        val table = parseSample()
-        assertEquals(8.8, requireNotNull(table["RWS01_MONIBAS_0021hrl0088ra"]).kilometer)
-        assertEquals(2.1, requireNotNull(table["RWS01_MONIBAS_0131hrr0021ra"]).kilometer)
+    fun `begrijpt ook hmp-notatie in namen van niet-MONIBAS-locaties`() {
+        val site = requireNotNull(parseSample()["PZH01_MST_0629_01"])
+        assertEquals("N457", site.road)
+        assertEquals(4.75, site.kilometer)
+        assertEquals(Carriageway.LEFT, site.carriageway)
     }
 
     @Test
-    fun `laat ontbrekende velden null`() {
-        val site = requireNotNull(parseSample()["RWS01_MONIBAS_0091hrr0139ra"])
+    fun `naam zonder kilometer laat het veld null, resolve vult aan uit heuristiek`() {
+        val table = parseSample()
+        val site = requireNotNull(table["RWS01_MONIBAS_0091hrr0139ra"])
+        assertEquals("A9", site.road)
         assertNull(site.kilometer)
-        assertNull(site.road)
         assertEquals(Carriageway.RIGHT, site.carriageway)
+        assertEquals(
+            MeasurementLocation("A9", 13.9, Carriageway.RIGHT),
+            table.resolve("RWS01_MONIBAS_0091hrr0139ra"),
+        )
     }
 }

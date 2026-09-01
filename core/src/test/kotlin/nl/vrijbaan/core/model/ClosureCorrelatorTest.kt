@@ -41,6 +41,21 @@ class ClosureCorrelatorTest {
     }
 
     @Test
+    fun `afsluiting op de andere rijbaan telt niet mee`() {
+        val jam = TrafficJam("A2", Carriageway.RIGHT, kmFrom = 50.0, kmTo = 54.0, minSpeedKmh = 20.0, averageSpeedKmh = 30.0, measurementCount = 4)
+        val ownSide = ClosedLane(
+            MatrixSignal("bord-rechts", SignalAspect.RED_CROSS),
+            SignalLocation(road = "A2", kilometer = 52.0, lane = 1, carriageway = Carriageway.RIGHT),
+        )
+        val otherSide = ClosedLane(
+            MatrixSignal("bord-links", SignalAspect.RED_CROSS),
+            SignalLocation(road = "A2", kilometer = 52.0, lane = 1, carriageway = Carriageway.LEFT),
+        )
+        val result = ClosureCorrelator().correlate(listOf(jam), listOf(ownSide, otherSide))
+        assertEquals(listOf("bord-rechts"), result.single().closuresAhead.map { it.signal.unitId })
+    }
+
+    @Test
     fun `file zonder afsluiting geeft lege lijst`() {
         val jam = TrafficJam("A9", Carriageway.RIGHT, kmFrom = 10.0, kmTo = 12.0, minSpeedKmh = 25.0, averageSpeedKmh = 35.0, measurementCount = 3)
         val result = ClosureCorrelator().correlate(listOf(jam), emptyList())
