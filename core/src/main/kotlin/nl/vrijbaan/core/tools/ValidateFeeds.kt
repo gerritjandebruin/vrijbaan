@@ -52,6 +52,16 @@ fun main() {
         fill("met naam:", sites.count { it.name != null })
         println("  3 voorbeeldrecords:")
         table.bySiteId.entries.take(3).forEach { (id, s) -> println("    $id -> $s") }
+
+        // Welke naamformaten mist SiteNameParser nog? Voorbeelden zijn de
+        // grondstof om de regexes uit te breiden.
+        val named = sites.filter { it.name != null }
+        val roadNoKm = named.filter { it.road != null && it.kilometer == null }
+        val noRoad = named.filter { it.road == null }
+        println("  namen mét weg maar zónder kilometer: %,d; 15 voorbeelden:".format(roadNoKm.size))
+        roadNoKm.mapNotNull { it.name }.distinct().take(15).forEach { println("    $it") }
+        println("  namen zónder herkende weg: %,d; 15 voorbeelden:".format(noRoad.size))
+        noRoad.mapNotNull { it.name }.distinct().take(15).forEach { println("    $it") }
     }
     println("  elementnamen in de feed (top 30):")
     println(histogramLines(tableHistogram))
@@ -77,12 +87,15 @@ fun main() {
 
     val unresolved = measurements.filter { table.resolve(it.siteId) == null }
     if (unresolved.isNotEmpty()) {
-        println("  onherleidbare id's per patroon (top 10):")
-        unresolved.groupingBy { it.siteId.split("_").take(2).joinToString("_") }
-            .eachCount().entries.sortedByDescending { it.value }.take(10)
-            .forEach { (prefix, count) -> println("    %-30s %,d".format(prefix, count)) }
-        println("  5 voorbeelden van onherleidbare id's:")
-        unresolved.take(5).forEach { println("    ${it.siteId}") }
+        println("  onherleidbare id's per patroon, elk met 3 voorbeelden (id -> tabelnaam):")
+        unresolved.groupBy { it.siteId.split("_").take(2).joinToString("_") }
+            .entries.sortedByDescending { it.value.size }.take(10)
+            .forEach { (prefix, group) ->
+                println("    %-30s %,d".format(prefix, group.size))
+                group.take(3).forEach { m ->
+                    println("      ${m.siteId} -> ${table[m.siteId]?.name ?: "(niet in tabel)"}")
+                }
+            }
     }
 
     val jams = JamDetector().detect(measurements, table)
