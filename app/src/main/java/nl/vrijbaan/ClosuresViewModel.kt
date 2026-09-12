@@ -86,6 +86,8 @@ class ClosuresViewModel : ViewModel() {
     /** Ruwe laatste meting, zodat een nieuwe GPS-fix geen netwerkverkeer kost. */
     private var lastClosures: List<ClosedLane> = emptyList()
     private var lastJams: List<TrafficJam> = emptyList()
+    private var lastSignalCount: Int = 0
+    private var lastMeasurementCount: Int = 0
 
     private var lastFix: Triple<Double, Double, Double?>? = null
     private var matchJob: Job? = null
@@ -107,6 +109,25 @@ class ClosuresViewModel : ViewModel() {
 
     /** Of de gebruiker locatievolgen heeft aangezet; overleeft schermrotatie. */
     var trackingRequested: Boolean by mutableStateOf(false)
+
+    /** Verversinterval in seconden; 0 betekent alleen handmatig. */
+    var refreshIntervalSeconds: Int by mutableStateOf(0)
+
+    /** Wanneer de gegevens voor het laatst zijn opgehaald (epoch-ms). */
+    var lastUpdatedAt: Long? by mutableStateOf(null)
+        private set
+
+    /**
+     * Fout van de laatste stille verversing. Bewust géén [ClosuresUiState.Error]:
+     * onderweg door een tunnel mag een mislukte ronde de weergave niet wissen —
+     * verouderde gegevens met een waarschuwing zijn bruikbaarder dan niets.
+     */
+    var lastRefreshError: String? by mutableStateOf(null)
+        private set
+
+    /** Netwerkverkeer sinds het starten van de app, voor de 4G-rekening. */
+    var bytesThisSession: Long by mutableStateOf(0L)
+        private set
 
     private suspend fun locationTableOrEmpty(): LocationTable {
         if (locationTable.size == 0) {
@@ -164,42 +185,65 @@ class ClosuresViewModel : ViewModel() {
         }
     }
 
-    fun refresh() {
-        uiState = ClosuresUiState.Loading
+    /**
+     * @param silent Voor automatisch verversen: toont geen laadindicator en
+     *   laat bij een fout de bestaande gegevens staan.
+     */
+    fun refresh(silent: Boolean = false) {
+        if (!silent) uiState = ClosuresUiState.Loading
         viewModelScope.launch {
-            uiState = try {
-                val filter = roadFilter.trim().ifEmpty { null }
+            try {
                 withContext(Dispatchers.IO) {
                     coroutineScope {
-                        val signalsDeferred = async { client.fetchMatrixSignals() }
-                        val measurementsDeferred = async { client.fetchSpeedMeasurements() }
+                        val signalsDeferred = async { client.fetchMatrixSignalsIfChanged() }
+                        val measurementsDeferred = async { client.fetchSpeedMeasurementsIfChanged() }
                         val tableDeferred = async { locationTableOrEmpty() }
                         val signals = signalsDeferred.await()
                         val measurements = measurementsDeferred.await()
                         val table = tableDeferred.await()
 
-                        // Ongefilterd bewaren: de "voor je"-weergave filtert zelf
-                        // op de weg waar je rijdt, los van het tekstfilter.
-                        lastClosures = LaneClosureDetector.detect(signals)
-                        lastJams = jamDetector.detect(measurements, table)
-
-                        val closures = LaneClosureDetector.detect(signals, filter)
-                        val jams = lastJams
-                            .filter { filter == null || it.road.equals(filter, ignoreCase = true) }
-                        ClosuresUiState.Success(
-                            jams = correlator.correlate(jams, closures),
-                            closures = closures,
-                            totalSignals = signals.size,
-                            totalMeasurements = measurements.size,
-                            locationTableSize = table.size,
-                        )
+                        // Onveranderde feeds (HTTP 304) leveren niets nieuws op;
+                        // dan blijft staan wat we al hadden.
+                        signals.valueOrNull()?.let {
+                            lastClosures = LaneClosureDetector.detect(it)
+                            lastSignalCount = it.size
+                        }
+                        measurements.valueOrNull()?.let {
+                            lastJams = jamDetector.detect(it, table)
+                            lastMeasurementCount = it.size
+                        }
                     }
                 }
+                uiState = buildSuccessState()
+                lastUpdatedAt = System.currentTimeMillis()
+                lastRefreshError = null
             } catch (e: Exception) {
-                ClosuresUiState.Error(e.message ?: "Onbekende fout bij ophalen NDW-data")
+                val message = e.message ?: "Onbekende fout bij ophalen NDW-data"
+                if (silent && uiState is ClosuresUiState.Success) {
+                    lastRefreshError = message
+                } else {
+                    uiState = ClosuresUiState.Error(message)
+                }
             }
+            bytesThisSession = client.bytesDownloaded
             // Verse gegevens: de "voor je"-weergave meteen bijwerken.
             if (locationStatus != LocationStatus.Disabled) recomputeAhead()
         }
+    }
+
+    /** Herbouwt de lijstweergave uit de laatst opgehaalde gegevens. */
+    private fun buildSuccessState(): ClosuresUiState.Success {
+        val filter = roadFilter.trim().ifEmpty { null }
+        val closures = lastClosures.filter {
+            filter == null || it.location.road.equals(filter, ignoreCase = true)
+        }
+        val jams = lastJams.filter { filter == null || it.road.equals(filter, ignoreCase = true) }
+        return ClosuresUiState.Success(
+            jams = correlator.correlate(jams, closures),
+            closures = closures,
+            totalSignals = lastSignalCount,
+            totalMeasurements = lastMeasurementCount,
+            locationTableSize = locationTable.size,
+        )
     }
 }

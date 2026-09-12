@@ -24,4 +24,14 @@
     <string name="nothing_ahead">Geen afsluiting binnen 10 km vóór je 🎉</string>
     <string name="in_jam">Je staat in deze file</string>
     <string name="jam_ahead">File</string>
+
+    <string name="auto_refresh">Verversen</string>
+    <string name="interval_off">Uit</string>
+    <string name="interval_1min">1 min</string>
+    <string name="interval_2min">2 min</string>
+    <string name="interval_5min">5 min</string>
+    <string name="never_updated">Nog niet opgehaald</string>
+    <string name="updated_at">Bijgewerkt %1$s (%2$s)</string>
+    <string name="just_now">zojuist</string>
+    <string name="refresh_failed">Verversen mislukt, gegevens hieronder zijn ouder: %1$s</string>
 </resources>

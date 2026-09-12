@@ -19,6 +19,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -27,13 +28,23 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.delay
 import nl.vrijbaan.core.model.Carriageway
 import nl.vrijbaan.core.model.ClosedLane
 import nl.vrijbaan.core.model.JamWithClosures
@@ -81,6 +92,36 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
             }
         } else if (!viewModel.trackingRequested) {
             viewModel.onLocationTrackingStopped()
+        }
+    }
+
+    // Laat "… geleden" meelopen zonder dat er iets ververst hoeft te worden.
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(10_000)
+            now = System.currentTimeMillis()
+        }
+    }
+
+    // Automatisch verversen loopt alleen zolang het scherm zichtbaar is;
+    // in je zak hoeft de app geen data te verbruiken.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel.refreshIntervalSeconds) {
+        val seconds = viewModel.refreshIntervalSeconds
+        if (seconds <= 0) return@LaunchedEffect
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                // Meteen verversen bij inschakelen en bij terugkeren uit de
+                // achtergrond, maar alleen als wat er staat al verlopen is —
+                // anders kijk je na het wisselen van app naar oude borden.
+                val updatedAt = viewModel.lastUpdatedAt
+                val age = updatedAt?.let { System.currentTimeMillis() - it }
+                if (age == null || age >= seconds * 1_000L) {
+                    viewModel.refresh(silent = updatedAt != null)
+                }
+                delay(seconds * 1_000L)
+            }
         }
     }
 
@@ -132,6 +173,40 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
                     },
                 )
                 Text(stringResource(R.string.use_location))
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.auto_refresh), style = MaterialTheme.typography.bodyMedium)
+                listOf(
+                    0 to R.string.interval_off,
+                    60 to R.string.interval_1min,
+                    120 to R.string.interval_2min,
+                    300 to R.string.interval_5min,
+                ).forEach { (seconds, label) ->
+                    FilterChip(
+                        selected = viewModel.refreshIntervalSeconds == seconds,
+                        onClick = { viewModel.refreshIntervalSeconds = seconds },
+                        label = { Text(stringResource(label)) },
+                    )
+                }
+            }
+
+            Text(
+                freshnessLabel(viewModel.lastUpdatedAt, now, viewModel.bytesThisSession),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            viewModel.lastRefreshError?.let { error ->
+                Text(
+                    stringResource(R.string.refresh_failed, error),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
 
             if (viewModel.trackingRequested) {
@@ -365,4 +440,31 @@ private fun aspectLabel(closure: ClosedLane): String = when (closure.signal.aspe
     SignalAspect.MERGE_RIGHT -> stringResource(R.string.merge_right)
     SignalAspect.CLOSED_AHEAD -> stringResource(R.string.closed_ahead)
     else -> closure.signal.rawDescriptions.joinToString()
+}
+
+private val clockFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
+
+@Composable
+private fun freshnessLabel(updatedAt: Long?, now: Long, bytes: Long): String {
+    if (updatedAt == null) return stringResource(R.string.never_updated)
+    val clock = clockFormatter.format(Instant.ofEpochMilli(updatedAt))
+    val age = formatAge(updatedAt, now)
+    return stringResource(R.string.updated_at, clock, age) + " · " + formatBytes(bytes)
+}
+
+@Composable
+private fun formatAge(updatedAt: Long, now: Long): String {
+    val seconds = ((now - updatedAt) / 1000).coerceAtLeast(0)
+    return when {
+        seconds < 60 -> stringResource(R.string.just_now)
+        seconds < 3600 -> "${seconds / 60} min geleden"
+        else -> "${seconds / 3600} uur geleden"
+    }
+}
+
+private fun formatBytes(bytes: Long): String = when {
+    bytes >= 1_000_000 -> "%.1f MB".format(bytes / 1_000_000.0)
+    bytes >= 1_000 -> "%.0f kB".format(bytes / 1_000.0)
+    else -> "$bytes B"
 }

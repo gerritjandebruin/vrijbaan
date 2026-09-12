@@ -6,6 +6,7 @@ import nl.vrijbaan.core.model.LaneClosureDetector
 import nl.vrijbaan.core.model.LocationTable
 import nl.vrijbaan.core.model.SignalAspect
 import nl.vrijbaan.core.ndw.ElementHistogram
+import nl.vrijbaan.core.ndw.FeedResult
 import nl.vrijbaan.core.ndw.MeasurementSiteTableParser
 import nl.vrijbaan.core.ndw.MsiParser
 import nl.vrijbaan.core.ndw.NdwClient
@@ -128,7 +129,74 @@ fun main() {
     println("  elementnamen in de feed (top 30):")
     println(histogramLines(msiHistogram))
 
+    reportRefreshCost(client)
+
     println()
     println("Klaar. Deel de volledige output; wijkt de structuur af, deel dan ook")
     println("de kop van de sample-bestanden uit $sampleDir")
+}
+
+/**
+ * Meet wat automatisch verversen kost: hoeveel bytes een ronde vraagt, en of
+ * NDW voorwaardelijke aanvragen ondersteunt (dan levert een ronde zonder
+ * wijzigingen een 304 op en vrijwel geen verkeer).
+ */
+private fun reportRefreshCost(client: NdwClient) {
+    println()
+    println("== Kosten van automatisch verversen ==")
+
+    val feeds = listOf(
+        "matrixborden" to NdwFeeds.MATRIX_SIGNALS,
+        "snelheden" to NdwFeeds.TRAFFIC_SPEED,
+    )
+
+    var firstRoundBytes = 0L
+    feeds.forEach { (label, url) ->
+        val result = client.fetchIfChanged(url, ::drain)
+        when (result) {
+            is FeedResult.Updated -> {
+                firstRoundBytes += result.bytes
+                println("  $label, ronde 1: ${formatBytes(result.bytes)} over de lijn")
+            }
+            FeedResult.NotModified -> println("  $label, ronde 1: 304 (onverwacht bij de eerste ronde)")
+        }
+        println("    validatie-headers ontvangen: ${if (client.conditionalCache.knows(url)) "ja" else "nee"}")
+    }
+
+    // Direct nog een ronde: verandert er niets, dan hoort hier 304 te komen.
+    var secondRoundBytes = 0L
+    feeds.forEach { (label, url) ->
+        when (val result = client.fetchIfChanged(url, ::drain)) {
+            is FeedResult.Updated -> {
+                secondRoundBytes += result.bytes
+                println("  $label, ronde 2: opnieuw ${formatBytes(result.bytes)} (geen 304)")
+            }
+            FeedResult.NotModified -> println("  $label, ronde 2: 304, niets opnieuw gedownload")
+        }
+    }
+
+    println("  een volle ronde kost ${formatBytes(firstRoundBytes)}; direct herhaald ${formatBytes(secondRoundBytes)}")
+    listOf(60, 120, 300).forEach { seconds ->
+        val perHour = firstRoundBytes * (3600 / seconds)
+        println("    bij elke ${seconds}s verversen: ruwweg ${formatBytes(perHour)} per uur rijden")
+    }
+    println("  totaal verbruik van deze validatierun: ${formatBytes(client.bytesDownloaded)}")
+}
+
+/** Leest een feed door zonder hem in het geheugen te houden. */
+private fun drain(stream: java.io.InputStream): Long {
+    val buffer = ByteArray(64 * 1024)
+    var total = 0L
+    while (true) {
+        val read = stream.read(buffer)
+        if (read < 0) break
+        total += read
+    }
+    return total
+}
+
+private fun formatBytes(bytes: Long): String = when {
+    bytes >= 1_000_000 -> "%.1f MB".format(bytes / 1_000_000.0)
+    bytes >= 1_000 -> "%.0f kB".format(bytes / 1_000.0)
+    else -> "$bytes B"
 }

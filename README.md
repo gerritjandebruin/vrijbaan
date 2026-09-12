@@ -43,6 +43,26 @@ Sta je stil in de file, dan geeft GPS geen richting meer; de app houdt dan de
 laatste bruikbare richting vast. Locatie is optioneel — zonder toestemming
 werkt het handmatige wegfilter gewoon.
 
+## Automatisch verversen
+
+Matrixborden wisselen per minuut, dus data die je bij vertrek ophaalde is
+onderweg waardeloos. Met de keuze **Uit · 1 min · 2 min · 5 min** houdt de app
+zichzelf bij zolang het scherm aan staat (`repeatOnLifecycle(RESUMED)` — in je
+zak verbruikt hij niets). Bovenin staat altijd hoe vers de weergave is:
+"Bijgewerkt 14:32 (2 min geleden)".
+
+Twee keuzes die het onderweg bruikbaar houden:
+
+- **Een mislukte ronde wist niets.** Rijd je door een tunnel, dan blijven de
+  vorige gegevens staan met een waarschuwingsregel erboven. Verouderd met
+  vermelding is bruikbaarder dan een leeg scherm.
+- **Voorwaardelijke aanvragen.** De client onthoudt `ETag` en `Last-Modified`
+  per feed en stuurt ze mee; antwoordt NDW met 304, dan wordt er niets
+  gedownload en niets herparsed. Hoeveel dat scheelt meet
+  `./gradlew :core:validateFeeds` onderaan zijn rapport, inclusief een
+  schatting van het dataverbruik per uur rijden bij elk interval. De app toont
+  zelf ook het verbruik van de sessie.
+
 ## Projectstructuur
 
 ```
