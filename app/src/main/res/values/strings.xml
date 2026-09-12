@@ -14,4 +14,14 @@
     <string name="merge_left">Pijl: invoegen naar links</string>
     <string name="merge_right">Pijl: invoegen naar rechts</string>
     <string name="closed_ahead">Strook verderop afgesloten</string>
+
+    <string name="use_location">Gebruik mijn locatie</string>
+    <string name="ahead_header">Vóór je</string>
+    <string name="location_searching">Positie bepalen…</string>
+    <string name="location_awaiting_data">Positie bekend. Druk op ‘Ververs’ om de weggegevens te laden.</string>
+    <string name="location_off_road">Geen weg met meetpunten in de buurt.</string>
+    <string name="location_denied">Zonder locatietoestemming kun je hieronder handmatig een weg filteren.</string>
+    <string name="nothing_ahead">Geen afsluiting binnen 10 km vóór je 🎉</string>
+    <string name="in_jam">Je staat in deze file</string>
+    <string name="jam_ahead">File</string>
 </resources>

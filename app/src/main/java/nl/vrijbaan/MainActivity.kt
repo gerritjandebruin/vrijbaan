@@ -1,10 +1,14 @@
 package nl.vrijbaan
 
+import android.Manifest
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,17 +22,22 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import nl.vrijbaan.core.model.Carriageway
 import nl.vrijbaan.core.model.ClosedLane
 import nl.vrijbaan.core.model.JamWithClosures
+import nl.vrijbaan.core.model.RoadPosition
 import nl.vrijbaan.core.model.SignalAspect
 
 class MainActivity : ComponentActivity() {
@@ -45,6 +54,36 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
+    val context = LocalContext.current
+    val locationProvider = remember(context) { DeviceLocationProvider(context) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { granted ->
+        viewModel.trackingRequested = granted.values.any { it }
+    }
+
+    LaunchedEffect(viewModel.trackingRequested) {
+        if (viewModel.trackingRequested && locationProvider.hasPermission()) {
+            viewModel.onLocationTrackingStarted()
+            locationProvider.locationUpdates().collect { location ->
+                viewModel.onLocation(
+                    latitude = location.latitude,
+                    longitude = location.longitude,
+                    // Een kompasrichting bij (bijna) stilstand is ruis; de
+                    // ViewModel houdt dan de laatste bruikbare richting vast.
+                    bearingDegrees = if (location.hasBearing() && location.speed > 1f) {
+                        location.bearing.toDouble()
+                    } else {
+                        null
+                    },
+                )
+            }
+        } else if (!viewModel.trackingRequested) {
+            viewModel.onLocationTrackingStopped()
+        }
+    }
+
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
     ) { padding ->
@@ -72,6 +111,33 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
                 }
             }
 
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Switch(
+                    checked = viewModel.trackingRequested,
+                    onCheckedChange = { wanted ->
+                        if (wanted && !locationProvider.hasPermission()) {
+                            permissionLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                                ),
+                            )
+                        } else {
+                            viewModel.trackingRequested = wanted
+                        }
+                    },
+                )
+                Text(stringResource(R.string.use_location))
+            }
+
+            if (viewModel.trackingRequested) {
+                AheadSection(viewModel.locationStatus)
+            }
+
             when (val state = viewModel.uiState) {
                 ClosuresUiState.Idle -> Text(
                     "Druk op ‘${stringResource(R.string.refresh)}’ om de actuele verkeersdata op te halen.",
@@ -94,8 +160,84 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
     }
 }
 
+/** De kernvraag: wat ligt er vóór mij op deze weg? */
 @Composable
-private fun ResultList(state: ClosuresUiState.Success) {
+private fun AheadSection(status: LocationStatus) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(stringResource(R.string.ahead_header), style = MaterialTheme.typography.titleMedium)
+            when (status) {
+                LocationStatus.Disabled -> Text(stringResource(R.string.location_denied))
+                LocationStatus.Searching -> Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator()
+                    Text(stringResource(R.string.location_searching))
+                }
+                LocationStatus.AwaitingData -> Text(stringResource(R.string.location_awaiting_data))
+                LocationStatus.OffRoad -> Text(stringResource(R.string.location_off_road))
+                is LocationStatus.OnRoad -> AheadDetails(status.ahead)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AheadDetails(ahead: AheadState) {
+    Text(positionLabel(ahead.position), style = MaterialTheme.typography.headlineSmall)
+
+    ahead.jams.take(2).forEach { aheadJam ->
+        val jam = aheadJam.jam
+        val prefix = if (aheadJam.isAlreadyInJam) {
+            stringResource(R.string.in_jam)
+        } else {
+            "${stringResource(R.string.jam_ahead)} over ${formatDistance(aheadJam.distanceKm)}"
+        }
+        Text(
+            "$prefix — ${"%.0f".format(jam.averageSpeedKmh)} km/u over ${formatDistance(jam.lengthKm)}",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+
+    if (ahead.closures.isEmpty()) {
+        Text(stringResource(R.string.nothing_ahead), style = MaterialTheme.typography.bodyLarge)
+    } else {
+        ahead.closures.take(3).forEach { aheadClosure ->
+            val lane = aheadClosure.closure.location.lane
+            Text(
+                "${aspectLabel(aheadClosure.closure)} over ${formatDistance(aheadClosure.distanceKm)}" +
+                    (lane?.let { " — rijstrook $it" } ?: ""),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (aheadClosure.closure.isHardClosure) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            )
+        }
+    }
+}
+
+private fun positionLabel(position: RoadPosition): String = buildString {
+    append(position.road)
+    when (position.carriageway) {
+        Carriageway.RIGHT -> append(" rechts")
+        Carriageway.LEFT -> append(" links")
+        Carriageway.UNKNOWN -> Unit
+    }
+    append(" · km ")
+    append("%.1f".format(position.kilometer))
+}
+
+private fun formatDistance(km: Double): String =
+    if (km < 1.0) "%.0f m".format(km * 1000) else "%.1f km".format(km)
+
+@Composable
+private fun ColumnScope.ResultList(state: ClosuresUiState.Success) {
     val locationSource = if (state.locationTableSize > 0) {
         "locaties via NDW-tabel (${state.locationTableSize})"
     } else {
@@ -108,7 +250,7 @@ private fun ResultList(state: ClosuresUiState.Success) {
     )
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.weight(1f),
     ) {
         item { SectionHeader(stringResource(R.string.jams_header)) }
         if (state.jams.isEmpty()) {

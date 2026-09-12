@@ -26,10 +26,30 @@ file of tot 5 km verderop, waarbij "verderop" de rijrichting volgt (op de
 rechterrijbaan loopt de hectometrering op, op de linkerrijbaan af).
 Optioneel gefilterd op één weg (bijv. "A2").
 
+## Rijden met GPS
+
+Zet je "Gebruik mijn locatie" aan, dan beantwoordt de app de vraag waarvoor
+hij bedacht is: *wat ligt er vóór mij?* De koppeling loopt via de coördinaten
+uit de configuratietabel — de enige kolom die daar 100% gevuld is:
+
+1. het dichtstbijzijnde meetpunt binnen 1 km bepaalt weg en hectometrering;
+2. de kompasrichting van je toestel wordt vergeleken met de richting waarin
+   de hectometrering van die weg oploopt: mee is de rechterrijbaan, tegen is
+   de linkerrijbaan;
+3. vervolgens toont de app files en afsluitingen tot 10 km vóór je, in
+   rijrichting, met de afstand erbij.
+
+Sta je stil in de file, dan geeft GPS geen richting meer; de app houdt dan de
+laatste bruikbare richting vast. Locatie is optioneel — zonder toestemming
+werkt het handmatige wegfilter gewoon.
+
 ## Projectstructuur
 
 ```
 core/   Pure Kotlin/JVM-module, geen Android-dependencies:
+        - geo/Geo.kt                 Afstand en kompasrichting (haversine)
+        - model/RoadPosition.kt      RoadMatcher: GPS-positie -> weg/rijbaan/km
+        - model/AheadFinder.kt       Wat ligt er vóór je op deze weg?
         - ndw/NdwClient.kt           HTTP-client (gzip) voor de NDW-feeds
         - ndw/MsiParser.kt           SAX-parser voor Matrixsignaalinformatie (DATEX II)
         - ndw/TrafficSpeedParser.kt  SAX-parser voor trafficspeed (MeasuredDataPublication)
@@ -41,8 +61,9 @@ core/   Pure Kotlin/JVM-module, geen Android-dependencies:
         - model/SiteLocation.kt      LocationTable: configuratietabel + heuristiek-fallback
         - model/TrafficJam.kt        JamDetector (clustering) + ClosureCorrelator (koppeling)
 app/    Dunne Android-module (Jetpack Compose, Material 3):
-        - ClosuresViewModel.kt  Ophalen op Dispatchers.IO, UI-state
-        - MainActivity.kt       Wegfilter, verversknop, lijst met afsluitingen
+        - ClosuresViewModel.kt       Ophalen op Dispatchers.IO, UI-state, GPS-matching
+        - DeviceLocationProvider.kt  Locatie-updates via de platform-LocationManager
+        - MainActivity.kt            Wegfilter, "vóór je"-sectie, lijsten
 ```
 
 Alle domeinlogica zit in `core`, zodat die zonder Android SDK of emulator
