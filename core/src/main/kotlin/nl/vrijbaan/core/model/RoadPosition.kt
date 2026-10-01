@@ -54,9 +54,18 @@ class RoadMatcher(
      */
     fun match(latitude: Double, longitude: Double, bearingDegrees: Double? = null): RoadPosition? {
         val candidates = candidatesNear(latitude, longitude)
-        val nearest = candidates.minByOrNull { it.distanceMeters } ?: return null
+        val nearestAny = candidates.minByOrNull { it.distanceMeters } ?: return null
+        // Meetpunten zonder bekende rijbaan liggen vaak op toe- en afritten,
+        // met een eigen kilometrering. Ligt er een hoofdrijbaanpunt bijna even
+        // dichtbij, dan is dat de betere referentie.
+        val nearest = candidates
+            .filter { it.site.carriageway != Carriageway.UNKNOWN }
+            .minByOrNull { it.distanceMeters }
+            ?.takeIf { it.distanceMeters <= nearestAny.distanceMeters + MAIN_CARRIAGEWAY_PREFERENCE_METERS }
+            ?: nearestAny
         val road = nearest.site.road ?: return null
         val onSameRoad = candidates.filter { it.site.road == road }
+            .let { all -> all.filter { it.site.carriageway != Carriageway.UNKNOWN }.takeIf { it.size >= 2 } ?: all }
         return RoadPosition(
             road = road,
             carriageway = carriagewayFor(onSameRoad, nearest, bearingDegrees),
@@ -104,5 +113,9 @@ class RoadMatcher(
         } else {
             Carriageway.LEFT
         }
+    }
+
+    private companion object {
+        const val MAIN_CARRIAGEWAY_PREFERENCE_METERS = 75.0
     }
 }

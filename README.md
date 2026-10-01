@@ -26,22 +26,37 @@ file of tot 5 km verderop, waarbij "verderop" de rijrichting volgt (op de
 rechterrijbaan loopt de hectometrering op, op de linkerrijbaan af).
 Optioneel gefilterd op één weg (bijv. "A2").
 
-## Rijden met GPS
+## Onderweg
 
-Zet je "Gebruik mijn locatie" aan, dan beantwoordt de app de vraag waarvoor
-hij bedacht is: *wat ligt er vóór mij?* De koppeling loopt via de coördinaten
-uit de configuratietabel — de enige kolom die daar 100% gevuld is:
+De app opent op het tabblad **Onderweg**: locatie staat standaard aan, het
+scherm blijft aan en de gegevens verversen elke minuut. Je ziet, net als de
+lijst in Flitsmeister, alleen wat er op jouw weg in jouw rijrichting aankomt:
 
-1. het dichtstbijzijnde meetpunt binnen 1 km bepaalt weg en hectometrering;
-2. de kompasrichting van je toestel wordt vergeleken met de richting waarin
-   de hectometrering van die weg oploopt: mee is de rechterrijbaan, tegen is
-   de linkerrijbaan;
-3. vervolgens toont de app files en afsluitingen tot 10 km vóór je, in
-   rijrichting, met de afstand erbij.
+- bovenaan je weg en hectometrering, het bord van het laatste portaal dat je
+  passeerde en de gemeten snelheid bij het dichtstbijzijnde meetpunt;
+- een snelheidsbalk over 10, 20 of 30 km vooruit (gemiddelde gemeten
+  snelheid per stuk weg, groen/oranje/rood);
+- een lijst op afstand: portalen met matrixborden (per strook getekend, gelijke
+  opeenvolgende portalen samengevoegd tot één regel) en wegvakken met langzaam
+  verkeer (< 80 km/u) of file (< 50 km/u).
 
-Sta je stil in de file, dan geeft GPS geen richting meer; de app houdt dan de
-laatste bruikbare richting vast. Locatie is optioneel — zonder toestemming
-werkt het handmatige wegfilter gewoon.
+Hoe de positie wordt bepaald:
+
+1. het dichtstbijzijnde meetpunt binnen 1 km bepaalt weg en hectometrering
+   (meetpunten op de hoofdrijbaan krijgen voorrang op die van toe- en afritten);
+2. de rijrichting volgt uit het verloop van de hectometrering terwijl je rijdt
+   (oplopend = rechterrijbaan, aflopend = linker). Tot je daarvoor ver genoeg
+   gereden hebt, geldt de kompasrichting van het toestel;
+3. alleen borden en meetpunten van jouw rijbaan tellen mee. Meetpunten zonder
+   bekende rijbaan worden genegeerd, zodat een file aan de overkant nooit als
+   "vóór je" verschijnt.
+
+Het tabblad **Overzicht** bevat de landelijke lijst met files en afsluitingen,
+met wegfilter, en de instellingen (locatie, verversinterval).
+
+De configuratietabel met meetlocaties wordt op de telefoon bewaard en hooguit
+eens per week opnieuw gedownload; mislukt dat, dan blijft de oude kopie in
+gebruik.
 
 ## Automatisch verversen
 
@@ -70,6 +85,8 @@ core/   Pure Kotlin/JVM-module, geen Android-dependencies:
         - geo/Geo.kt                 Afstand en kompasrichting (haversine)
         - model/RoadPosition.kt      RoadMatcher: GPS-positie -> weg/rijbaan/km
         - model/AheadFinder.kt       Wat ligt er vóór je op deze weg?
+        - model/RoadAhead.kt         Onderweg-lijst: portalen, langzame wegvakken,
+                                     snelheidsprofiel; DirectionTracker
         - ndw/NdwClient.kt           HTTP-client (gzip) voor de NDW-feeds
         - ndw/MsiParser.kt           SAX-parser voor Matrixsignaalinformatie (DATEX II)
         - ndw/TrafficSpeedParser.kt  SAX-parser voor trafficspeed (MeasuredDataPublication)
@@ -105,6 +122,12 @@ draait — ook in CI.
 
 De parsers zijn gekalibreerd op de live feeds (validatierun 2026-08-28):
 
+- **Snelheden**: NDW publiceert per meetlocatie een snelheid per rijstrook
+  én per voertuigklasse. Die worden gemiddeld gewogen naar het aantal
+  voertuigen (`numberOfInputValuesUsed`); waarden zonder voertuigen tellen
+  niet mee. Een ongewogen gemiddelde liet één vrachtwagen op een lege strook
+  even zwaar wegen als de hele middenstrook en zat daardoor structureel te
+  laag.
 - **Matrixborden**: de live feed is geen DATEX II maar een eigen
   NDW-formaat (`NdwVms` met `event`-elementen). Elk bord geeft zijn locatie
   (weg, rijbaan, strook, km) direct mee; waargenomen displaywaarden zijn

@@ -15,15 +15,29 @@
     <string name="merge_right">Pijl: invoegen naar rechts</string>
     <string name="closed_ahead">Strook verderop afgesloten</string>
 
+    <string name="tab_driving">Onderweg</string>
+    <string name="tab_overview">Overzicht</string>
     <string name="use_location">Gebruik mijn locatie</string>
-    <string name="ahead_header">Vóór je</string>
+    <string name="location_off">Locatie staat uit. Zonder locatie weet Vrijbaan niet wat er vóór je ligt; in ‘Overzicht’ kun je wel per weg kijken.</string>
+    <string name="enable_location">Locatie aanzetten</string>
     <string name="location_searching">Positie bepalen…</string>
-    <string name="location_awaiting_data">Positie bekend. Druk op ‘Ververs’ om de weggegevens te laden.</string>
+    <string name="location_awaiting_data">Verkeersgegevens laden…</string>
     <string name="location_off_road">Geen weg met meetpunten in de buurt.</string>
-    <string name="location_denied">Zonder locatietoestemming kun je hieronder handmatig een weg filteren.</string>
-    <string name="nothing_ahead">Geen afsluiting binnen 10 km vóór je 🎉</string>
-    <string name="in_jam">Je staat in deze file</string>
-    <string name="jam_ahead">File</string>
+    <string name="direction_unknown">Rijrichting nog onbekend. Na een paar honderd meter rijden verschijnt hier wat er vóór je ligt.</string>
+    <string name="direction_right">Rechterrijbaan (km oplopend)</string>
+    <string name="direction_left">Linkerrijbaan (km aflopend)</string>
+    <string name="direction_pending">Rijrichting bepalen…</string>
+    <string name="lookahead">Vooruit</string>
+    <string name="here">Hier</string>
+    <string name="measured_kmh">gemeten km/u</string>
+    <string name="nothing_ahead">Geen borden of langzaam verkeer binnen %1$s km 🎉</string>
+    <string name="lanes_closed">Strook %1$s dicht</string>
+    <string name="merge">Invoegen</string>
+    <string name="gantry_run">t/m %1$s (%2$d portalen)</string>
+    <string name="gantry_other">Matrixbord</string>
+    <string name="stretch_jam">File: %1$s km/u</string>
+    <string name="stretch_slow">Langzaam: %1$s km/u</string>
+    <string name="stretch_detail">over %1$s, laagste meting %2$s km/u</string>
 
     <string name="auto_refresh">Verversen</string>
     <string name="interval_off">Uit</string>

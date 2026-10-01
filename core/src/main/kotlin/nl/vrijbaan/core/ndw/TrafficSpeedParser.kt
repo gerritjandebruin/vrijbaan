@@ -27,7 +27,15 @@ import org.xml.sax.helpers.DefaultHandler
  * Net als [MsiParser] leunt deze parser alleen op elementnamen, niet op de
  * exacte nesting, en streamt hij (SAX) omdat de feed vele duizenden locaties
  * bevat. Snelheden kleiner dan 0 (NDW gebruikt -1 voor "geen meting") worden
- * genegeerd; per locatie wordt het gemiddelde over de rijstroken genomen.
+ * genegeerd.
+ *
+ * Per locatie publiceert NDW een snelheid per rijstrook én per voertuigklasse
+ * (lengtecategorie). Een kaal gemiddelde daarover laat één vrachtwagen op een
+ * lege strook even zwaar wegen als honderd auto's op de middenstrook, en zat
+ * daardoor structureel naast wat je onderweg zelf rijdt. Daarom weegt elke
+ * waarde mee naar `numberOfInputValuesUsed` (het aantal voertuigen waarover
+ * NDW middelde); waarden zonder voertuigen tellen niet mee. Ontbreekt het
+ * attribuut, dan telt de waarde als één voertuig.
  */
 object TrafficSpeedParser {
 
@@ -46,7 +54,9 @@ object TrafficSpeedParser {
 
         private var inSite = false
         private var siteId: String? = null
-        private var speeds = mutableListOf<Double>()
+        private var weightedSpeedSum = 0.0
+        private var speedWeight = 0.0
+        private var pendingWeight: Int? = null
         private var flowSum = 0
         private var hasFlow = false
         private var measurementTime: String? = null
@@ -62,13 +72,17 @@ object TrafficSpeedParser {
                 "siteMeasurements" -> {
                     inSite = true
                     siteId = null
-                    speeds = mutableListOf()
+                    weightedSpeedSum = 0.0
+                    speedWeight = 0.0
                     flowSum = 0
                     hasFlow = false
                     measurementTime = null
                 }
                 "measurementSiteReference" -> if (inSite) {
                     siteId = attributes.getValue("id") ?: siteId
+                }
+                "averageVehicleSpeed" -> {
+                    pendingWeight = attributes.getValue("numberOfInputValuesUsed")?.trim()?.toIntOrNull()
                 }
                 "measurementTimeDefault", "speed", "vehicleFlowRate" -> {
                     captureText = true
@@ -86,8 +100,14 @@ object TrafficSpeedParser {
             when (name(localName, qName)) {
                 "measurementTimeDefault" -> if (inSite && text.isNotEmpty()) measurementTime = text
                 "speed" -> if (inSite) {
-                    text.toDoubleOrNull()?.takeIf { it >= 0 }?.let(speeds::add)
+                    val weight = pendingWeight ?: 1
+                    val speed = text.toDoubleOrNull()
+                    if (speed != null && speed >= 0 && weight > 0) {
+                        weightedSpeedSum += speed * weight
+                        speedWeight += weight
+                    }
                 }
+                "averageVehicleSpeed" -> pendingWeight = null
                 "vehicleFlowRate" -> if (inSite) {
                     text.toDoubleOrNull()?.takeIf { it >= 0 }?.let {
                         flowSum += it.toInt()
@@ -100,7 +120,7 @@ object TrafficSpeedParser {
                         measurements.add(
                             SpeedMeasurement(
                                 siteId = id,
-                                averageSpeedKmh = speeds.takeIf { it.isNotEmpty() }?.average(),
+                                averageSpeedKmh = if (speedWeight > 0) weightedSpeedSum / speedWeight else null,
                                 flowVehiclesPerHour = if (hasFlow) flowSum else null,
                                 measurementTime = measurementTime,
                             ),

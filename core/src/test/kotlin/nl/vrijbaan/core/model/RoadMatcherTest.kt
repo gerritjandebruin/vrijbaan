@@ -60,4 +60,16 @@ class RoadMatcherTest {
         assertEquals("N9", position?.road)
         assertEquals(Carriageway.UNKNOWN, position?.carriageway)
     }
+
+    @Test
+    fun `een afritmeetpunt wint niet van een hoofdrijbaanpunt dat bijna even dichtbij ligt`() {
+        val withRamp = RoadMatcher(
+            LocationTable(
+                table.bySiteId + ("afrit" to SiteLocation("A2", Carriageway.UNKNOWN, 3.2, 52.0001, 5.0101, "002vwa003200")),
+            ),
+        )
+        val position = withRamp.match(52.0001, 5.0101, bearingDegrees = 90.0)
+        assertEquals(10.7, position?.kilometer)
+        assertEquals(Carriageway.RIGHT, position?.carriageway)
+    }
 }

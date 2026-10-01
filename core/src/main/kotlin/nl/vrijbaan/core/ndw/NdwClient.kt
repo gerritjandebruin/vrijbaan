@@ -1,5 +1,6 @@
 package nl.vrijbaan.core.ndw
 
+import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
@@ -68,6 +69,48 @@ class NdwClient(
      */
     fun fetchLocationTable(url: String = NdwFeeds.MEASUREMENT_SITES): LocationTable =
         openStream(url).use(MeasurementSiteTableParser::parse)
+
+    /**
+     * Als [fetchLocationTable], maar met een kopie op schijf: de tabel is
+     * groot (tientallen MB uitgepakt) en verandert zelden, dus downloaden bij
+     * elke start kost data en houdt de app de eerste minuut blind.
+     *
+     * Is [cacheFile] jonger dan [maxAgeMs], dan wordt alleen die gelezen.
+     * Anders volgt een download naar een tijdelijk bestand dat pas na succes
+     * de oude kopie vervangt; mislukt de download, dan geldt de oude kopie
+     * (verouderd is beter dan geen locaties).
+     */
+    fun fetchLocationTable(
+        cacheFile: File,
+        maxAgeMs: Long = 7L * 24 * 60 * 60 * 1000,
+        url: String = NdwFeeds.MEASUREMENT_SITES,
+    ): LocationTable {
+        val age = System.currentTimeMillis() - cacheFile.lastModified()
+        if (!cacheFile.exists() || age > maxAgeMs) {
+            try {
+                download(url, cacheFile)
+            } catch (e: Exception) {
+                if (!cacheFile.exists()) throw e
+            }
+        }
+        return cacheFile.inputStream().buffered().let { decompressed(url, it) }
+            .use(MeasurementSiteTableParser::parse)
+    }
+
+    /** Slaat [url] ongewijzigd (dus nog gecomprimeerd) op in [target]. */
+    fun download(url: String, target: File) {
+        val connection = openConnection(url, conditional = false)
+        requireSuccess(connection, url)
+        target.parentFile?.mkdirs()
+        val partial = File(target.path + ".part")
+        val counting = CountingInputStream(connection.inputStream)
+        counting.use { input -> partial.outputStream().use { input.copyTo(it) } }
+        totalBytes.addAndGet(counting.bytesRead)
+        if (!partial.renameTo(target)) {
+            target.delete()
+            if (!partial.renameTo(target)) throw NdwException("Kon $target niet opslaan")
+        }
+    }
 
     /** Als [fetchMatrixSignals], maar alleen als de feed gewijzigd is. */
     fun fetchMatrixSignalsIfChanged(url: String = NdwFeeds.MATRIX_SIGNALS): FeedResult<List<MatrixSignal>> =
