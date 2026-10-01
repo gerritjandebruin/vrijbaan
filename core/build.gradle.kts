@@ -26,3 +26,11 @@ tasks.register<JavaExec>("validateFeeds") {
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set("nl.vrijbaan.core.tools.ValidateFeedsKt")
 }
+
+// Maakt app/src/main/assets/vild_places.csv uit de nieuwste VILD; zie tools/GeneratePlaces.kt.
+tasks.register<JavaExec>("generatePlaces") {
+    group = "build"
+    description = "Haalt plaatsnamen langs de weg uit de NDW-VILD voor de app."
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("nl.vrijbaan.core.tools.GeneratePlacesKt")
+}

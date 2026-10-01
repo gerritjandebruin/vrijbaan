@@ -23,6 +23,7 @@ import nl.vrijbaan.core.model.JamWithClosures
 import nl.vrijbaan.core.model.LaneClosureDetector
 import nl.vrijbaan.core.model.LocationTable
 import nl.vrijbaan.core.model.MatrixSignal
+import nl.vrijbaan.core.model.PlaceIndex
 import nl.vrijbaan.core.model.RoadAhead
 import nl.vrijbaan.core.model.RoadAheadBuilder
 import nl.vrijbaan.core.model.RoadMatcher
@@ -139,6 +140,23 @@ class ClosuresViewModel(application: Application) : AndroidViewModel(application
             prefs.edit().putInt(KEY_LOOKAHEAD, value).apply()
             recomputeAhead()
         }
+
+    /**
+     * Plaatsnamen langs de weg (knooppunten, afritten) uit de VILD, die de
+     * app meedraagt in assets/vild_places.csv. Leeg tot hij geladen is; dan
+     * toont de app alleen hectometrering.
+     */
+    var places: PlaceIndex by mutableStateOf(PlaceIndex.EMPTY)
+        private set
+
+    init {
+        viewModelScope.launch {
+            places = withContext(Dispatchers.IO) {
+                runCatching { application.assets.open("vild_places.csv").use(PlaceIndex::parse) }
+                    .getOrDefault(PlaceIndex.EMPTY)
+            }
+        }
+    }
 
     /** Wanneer de gegevens voor het laatst zijn opgehaald (epoch-ms). */
     var lastUpdatedAt: Long? by mutableStateOf(null)

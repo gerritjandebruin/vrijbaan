@@ -69,8 +69,9 @@ import nl.vrijbaan.core.model.ClosedLane
 import nl.vrijbaan.core.model.GantryAhead
 import nl.vrijbaan.core.model.JamWithClosures
 import nl.vrijbaan.core.model.LaneSign
+import nl.vrijbaan.core.model.PlaceIndex
 import nl.vrijbaan.core.model.RoadAhead
-import nl.vrijbaan.core.model.RoadPosition
+import nl.vrijbaan.core.model.RoadPlace
 import nl.vrijbaan.core.model.SignalAspect
 import nl.vrijbaan.core.model.SlowStretch
 import nl.vrijbaan.core.model.SpeedLevel
@@ -270,15 +271,25 @@ private fun Waiting(message: String) {
 
 @Composable
 private fun ColumnScope.RoadAheadView(ahead: RoadAhead, viewModel: ClosuresViewModel) {
+    val places = viewModel.places
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val position = ahead.position
+        val here = places.describe(position.road, position.kilometer, position.carriageway)
         Column(modifier = Modifier.weight(1f)) {
-            Text(positionLabel(ahead.position), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(
-                directionLabel(ahead.position.carriageway),
+                here.towards?.let { "${position.road} → $it" } ?: position.road,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            placesLabel(here.previous, here.next)?.let {
+                Text(it, style = MaterialTheme.typography.bodyLarge)
+            }
+            Text(
+                "km ${"%.1f".format(position.kilometer)} · ${directionLabel(position.carriageway)}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -316,8 +327,8 @@ private fun ColumnScope.RoadAheadView(ahead: RoadAhead, viewModel: ClosuresViewM
         }
         items(ahead.items) { item ->
             when (item) {
-                is GantryAhead -> GantryRow(item)
-                is SlowStretch -> StretchRow(item)
+                is GantryAhead -> GantryRow(item, gantryPlace(ahead, item, places))
+                is SlowStretch -> StretchRow(item, stretchPlace(ahead, item, places))
             }
         }
     }
@@ -377,7 +388,7 @@ private fun DistanceColumn(distanceKm: Double) {
 }
 
 @Composable
-private fun GantryRow(gantry: GantryAhead) {
+private fun GantryRow(gantry: GantryAhead, place: String?) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(10.dp),
@@ -393,6 +404,7 @@ private fun GantryRow(gantry: GantryAhead) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (gantry.hasClosure) JamRed else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                place?.let { PlaceLine(it) }
             }
         }
     }
@@ -457,7 +469,7 @@ private fun gantryLabel(gantry: GantryAhead): String {
 }
 
 @Composable
-private fun StretchRow(stretch: SlowStretch) {
+private fun StretchRow(stretch: SlowStretch, place: String?) {
     val color = if (stretch.level == SpeedLevel.JAM) JamRed else SlowOrange
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -481,12 +493,50 @@ private fun StretchRow(stretch: SlowStretch) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                place?.let { PlaceLine(it) }
             }
         }
     }
 }
 
-private fun positionLabel(position: RoadPosition): String = "${position.road} · km ${"%.1f".format(position.kilometer)}"
+@Composable
+private fun PlaceLine(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+}
+
+/** "tussen afrit 5 Breukelen en afrit 6 Maarssen", of de helft als er maar één bekend is. */
+private fun placesLabel(previous: RoadPlace?, next: RoadPlace?): String? = when {
+    previous != null && next != null -> "tussen ${previous.label} en ${next.label}"
+    previous != null -> "na ${previous.label}"
+    next != null -> "vóór ${next.label}"
+    else -> null
+}
+
+/** Bij welk punt een portaal (of het begin van een reeks portalen) hangt. */
+private fun gantryPlace(ahead: RoadAhead, gantry: GantryAhead, places: PlaceIndex): String? {
+    if (gantry.gantryCount > 1) {
+        val (from, to) = places.between(
+            ahead.position.road,
+            ahead.kilometerAt(gantry.distanceKm),
+            ahead.kilometerAt(gantry.untilDistanceKm),
+            ahead.position.carriageway,
+        )
+        return placesLabel(from, to)
+    }
+    return places.nearest(ahead.position.road, ahead.kilometerAt(gantry.distanceKm), maxKm = 1.5)
+        ?.let { "bij ${it.label}" }
+}
+
+/** Tussen welke punten een file of langzaam wegvak ligt. */
+private fun stretchPlace(ahead: RoadAhead, stretch: SlowStretch, places: PlaceIndex): String? {
+    val (from, to) = places.between(
+        ahead.position.road,
+        ahead.kilometerAt(stretch.distanceKm),
+        ahead.kilometerAt(stretch.untilDistanceKm),
+        ahead.position.carriageway,
+    )
+    return placesLabel(from, to)
+}
 
 @Composable
 private fun directionLabel(carriageway: Carriageway): String = when (carriageway) {
@@ -539,12 +589,12 @@ private fun ColumnScope.OverviewTab(viewModel: ClosuresViewModel, onToggleLocati
     when (val state = viewModel.uiState) {
         ClosuresUiState.Idle, ClosuresUiState.Loading -> Waiting(stringResource(R.string.loading))
         is ClosuresUiState.Error -> Text(state.message, color = MaterialTheme.colorScheme.error)
-        is ClosuresUiState.Success -> ResultList(state)
+        is ClosuresUiState.Success -> ResultList(state, viewModel.places)
     }
 }
 
 @Composable
-private fun ColumnScope.ResultList(state: ClosuresUiState.Success) {
+private fun ColumnScope.ResultList(state: ClosuresUiState.Success, places: PlaceIndex) {
     val locationSource = if (state.locationTableSize > 0) {
         "locaties via NDW-tabel (${state.locationTableSize})"
     } else {
@@ -564,7 +614,7 @@ private fun ColumnScope.ResultList(state: ClosuresUiState.Success) {
             item { Text(stringResource(R.string.no_jams)) }
         } else {
             items(state.jams, key = { "jam-${it.jam.road}-${it.jam.carriageway}-${it.jam.kmFrom}" }) { jam ->
-                JamCard(jam)
+                JamCard(jam, places)
             }
         }
 
@@ -573,7 +623,7 @@ private fun ColumnScope.ResultList(state: ClosuresUiState.Success) {
             item { Text(stringResource(R.string.no_closures)) }
         } else {
             items(state.closures, key = { it.signal.unitId }) { closure ->
-                ClosureCard(closure)
+                ClosureCard(closure, places)
             }
         }
     }
@@ -589,18 +639,21 @@ private fun SectionHeader(title: String) {
 }
 
 @Composable
-private fun JamCard(jamWithClosures: JamWithClosures) {
+private fun JamCard(jamWithClosures: JamWithClosures, places: PlaceIndex) {
     val jam = jamWithClosures.jam
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val side = when (jam.carriageway) {
-                Carriageway.RIGHT -> "rechts"
-                Carriageway.LEFT -> "links"
-                Carriageway.UNKNOWN -> ""
-            }
+            val towards = places.describe(jam.road, (jam.kmFrom + jam.kmTo) / 2, jam.carriageway).towards
             Text(
-                "${jam.road} $side  km %.1f–%.1f".format(jam.kmFrom, jam.kmTo),
+                towards?.let { "${jam.road} → $it" } ?: jam.road,
                 style = MaterialTheme.typography.titleMedium,
+            )
+            val (from, to) = places.between(jam.road, jam.kmFrom, jam.kmTo, jam.carriageway)
+            placesLabel(from, to)?.let { PlaceLine(it) }
+            Text(
+                "km %.1f–%.1f".format(jam.kmFrom, jam.kmTo),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 "%.0f km/u gemiddeld, minimaal %.0f km/u, over %.1f km (%d meetpunten)"
@@ -620,8 +673,12 @@ private fun JamCard(jamWithClosures: JamWithClosures) {
                     color = MaterialTheme.colorScheme.error,
                 )
                 jamWithClosures.closuresAhead.forEach { closure ->
+                    val near = closure.location.kilometer
+                        ?.let { places.nearest(jam.road, it, maxKm = 1.5) }
+                        ?.let { " (bij ${it.label})" }
+                        .orEmpty()
                     Text(
-                        "• km ${closure.location.kilometer ?: "?"}" +
+                        "• km ${closure.location.kilometer ?: "?"}$near" +
                             (closure.location.lane?.let { "  strook $it" } ?: "") +
                             ": ${aspectLabel(closure)}",
                         style = MaterialTheme.typography.bodyMedium,
@@ -638,21 +695,29 @@ private fun JamCard(jamWithClosures: JamWithClosures) {
 }
 
 @Composable
-private fun ClosureCard(closure: ClosedLane) {
+private fun ClosureCard(closure: ClosedLane, places: PlaceIndex) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
             val location = closure.location
+            val road = location.road
+            val km = location.kilometer
+            val towards = if (road != null && km != null) {
+                places.describe(road, km, location.carriageway).towards
+            } else {
+                null
+            }
             val title = buildString {
-                append(location.road ?: "Onbekende weg")
-                when (location.carriageway) {
-                    Carriageway.RIGHT -> append(" rechts")
-                    Carriageway.LEFT -> append(" links")
-                    Carriageway.UNKNOWN -> Unit
-                }
-                location.kilometer?.let { append("  km %.1f".format(it)) }
+                append(road ?: "Onbekende weg")
+                towards?.let { append(" → $it") }
+            }
+            val near = if (road != null && km != null) places.nearest(road, km, maxKm = 1.5) else null
+            val detail = buildString {
+                km?.let { append("km %.1f".format(it)) }
                 location.lane?.let { append("  strook $it") }
             }
             Text(title, style = MaterialTheme.typography.titleMedium)
+            near?.let { PlaceLine("bij ${it.label}") }
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 aspectLabel(closure),
                 color = if (closure.isHardClosure) {

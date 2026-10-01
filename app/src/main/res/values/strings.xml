@@ -24,9 +24,9 @@
     <string name="location_awaiting_data">Verkeersgegevens laden…</string>
     <string name="location_off_road">Geen weg met meetpunten in de buurt.</string>
     <string name="direction_unknown">Rijrichting nog onbekend. Na een paar honderd meter rijden verschijnt hier wat er vóór je ligt.</string>
-    <string name="direction_right">Rechterrijbaan (km oplopend)</string>
-    <string name="direction_left">Linkerrijbaan (km aflopend)</string>
-    <string name="direction_pending">Rijrichting bepalen…</string>
+    <string name="direction_right">rechterrijbaan</string>
+    <string name="direction_left">linkerrijbaan</string>
+    <string name="direction_pending">rijrichting bepalen…</string>
     <string name="lookahead">Vooruit</string>
     <string name="here">Hier</string>
     <string name="measured_kmh">gemeten km/u</string>

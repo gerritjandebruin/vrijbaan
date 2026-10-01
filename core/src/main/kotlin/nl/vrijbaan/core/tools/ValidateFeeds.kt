@@ -6,6 +6,7 @@ import nl.vrijbaan.core.model.DirectionTracker
 import nl.vrijbaan.core.model.GantryAhead
 import nl.vrijbaan.core.model.JamDetector
 import nl.vrijbaan.core.model.MatrixSignal
+import nl.vrijbaan.core.model.PlaceIndex
 import nl.vrijbaan.core.model.RoadAheadBuilder
 import nl.vrijbaan.core.model.RoadMatcher
 import nl.vrijbaan.core.model.SlowStretch
@@ -170,6 +171,11 @@ private fun reportDrivingSimulation(
         speeds.size, speeds.count { it.carriageway != Carriageway.UNKNOWN },
     ))
 
+    val placesFile = File("../app/src/main/assets/vild_places.csv")
+    val places = if (placesFile.exists()) placesFile.inputStream().use(PlaceIndex::parse) else PlaceIndex.EMPTY
+    println("  plaatsnamen (VILD): %,d punten".format(places.size))
+    fun near(road: String, km: Double) = places.nearest(road, km, maxKm = 1.5)?.let { "  bij ${it.label}" }.orEmpty()
+
     val matcher = RoadMatcher(table)
     val builder = RoadAheadBuilder(lookaheadKm = 20.0)
     // Per rijbaan twee portalen op verschillende wegen, met meetlussen ervoor.
@@ -214,6 +220,8 @@ private fun reportDrivingSimulation(
         println("    positie: ${position.road} ${position.carriageway} km %.2f (verwacht $road ${location.carriageway} km %.2f, ${second.siteId})"
             .format(position.kilometer, second.kilometer))
         val ahead = builder.build(position, signals, speeds)
+        val here = places.describe(position.road, position.kilometer, position.carriageway)
+        println("    in woorden: ${position.road} richting ${here.towards ?: "?"}, tussen ${here.previous?.label ?: "?"} en ${here.next?.label ?: "?"}")
         println("    hier: bord ${ahead.signHereKmh ?: "-"}, gemeten ${ahead.speedHereKmh?.let { "%.0f".format(it) } ?: "-"} km/u")
         println("    profiel: " + ahead.profile.joinToString(" ") { b -> b.averageSpeedKmh?.let { "%.0f".format(it) } ?: "." })
         ahead.items.take(8).forEach { item ->
@@ -222,10 +230,10 @@ private fun reportDrivingSimulation(
                     item.distanceKm,
                     item.lanes.joinToString(" ") { l -> "${l.lane}:${l.speedLimitKmh ?: l.aspect.name.lowercase()}" },
                     if (item.gantryCount > 1) "  (t/m %.1f km, ${item.gantryCount}x)".format(item.untilDistanceKm) else "",
-                ))
+                ) + near(position.road, ahead.kilometerAt(item.distanceKm)))
                 is SlowStretch -> println("    %5.1f km  ${item.level} gem. %.0f km/u over %.1f km".format(
                     item.distanceKm, item.averageSpeedKmh, item.lengthKm,
-                ))
+                ) + near(position.road, ahead.kilometerAt(item.distanceKm)))
             }
         }
         if (ahead.items.isEmpty()) println("    (niets vóór je)")

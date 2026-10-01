@@ -40,6 +40,21 @@ lijst in Flitsmeister, alleen wat er op jouw weg in jouw rijrichting aankomt:
   opeenvolgende portalen samengevoegd tot één regel) en wegvakken met langzaam
   verkeer (< 80 km/u) of file (< 50 km/u).
 
+Overal staan naast de hectometrering ook plaatsnamen: bovenaan "A2 →
+Amsterdam, tussen afrit 6 Maarssen en afrit 5 Breukelen", bij een portaal
+"bij afrit 7 Utrecht-Centrum" en bij een file "tussen knp. Oudenrijn en afrit
+9 Nieuwegein". Die namen komen uit de VILD (Verkeersinformatie Locatie
+Database) van NDW, dezelfde tabel waar radio en navigatie hun
+verkeersinformatie op baseren. VILD geeft per knooppunt, afrit, kruising en
+tunnel/brug de hectometrering, dus de koppeling gaat op weg en kilometer,
+zonder internet of coördinaten. De app draagt een uittreksel mee
+(`app/src/main/assets/vild_places.csv`, ca. 220 KB); na een nieuwe
+VILD-versie ververs je dat met:
+
+```bash
+./gradlew :core:generatePlaces
+```
+
 Hoe de positie wordt bepaald:
 
 1. het dichtstbijzijnde meetpunt binnen 1 km bepaalt weg en hectometrering
@@ -87,6 +102,9 @@ core/   Pure Kotlin/JVM-module, geen Android-dependencies:
         - model/AheadFinder.kt       Wat ligt er vóór je op deze weg?
         - model/RoadAhead.kt         Onderweg-lijst: portalen, langzame wegvakken,
                                      snelheidsprofiel; DirectionTracker
+        - model/Places.kt            PlaceIndex: plaatsnamen (VILD) bij weg + km
+        - ndw/VildExtract.kt         VILD-tabel -> uittreksel voor de app
+        - tools/GeneratePlaces.kt    Maakt app/src/main/assets/vild_places.csv
         - ndw/NdwClient.kt           HTTP-client (gzip) voor de NDW-feeds
         - ndw/MsiParser.kt           SAX-parser voor Matrixsignaalinformatie (DATEX II)
         - ndw/TrafficSpeedParser.kt  SAX-parser voor trafficspeed (MeasuredDataPublication)

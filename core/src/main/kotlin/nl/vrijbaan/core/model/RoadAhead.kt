@@ -90,6 +90,14 @@ data class RoadAhead(
     val items: List<AheadItem>,
 ) {
     val directionKnown: Boolean get() = position.carriageway != Carriageway.UNKNOWN
+
+    /** Hectometrering op [distanceKm] vóór je, bijv. om er een plaatsnaam bij te zoeken. */
+    fun kilometerAt(distanceKm: Double): Double =
+        if (position.carriageway == Carriageway.LEFT) {
+            position.kilometer - distanceKm
+        } else {
+            position.kilometer + distanceKm
+        }
 }
 
 private val CLOSURE_ASPECTS = setOf(
