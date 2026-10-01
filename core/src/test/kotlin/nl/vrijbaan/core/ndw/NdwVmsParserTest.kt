@@ -61,4 +61,40 @@ class NdwVmsParserTest {
         assertEquals(listOf(1, 2), closures.map { it.location.lane })
         assertEquals(Carriageway.RIGHT, closures.first().location.carriageway)
     }
+
+    /**
+     * Zo staat het in de live feed (2026-10): per bord een oud event met
+     * alleen de locatie en een vers event met alleen de display.
+     */
+    private val splitEvents = """
+        <NdwVms><variable_message_sign_events>
+          <event><ts_event>2025-03-26T10:27:15.999Z</ts_event><ts_state>2025-03-26T10:27:15.999Z</ts_state>
+            <sign_id><uuid>bord-1</uuid></sign_id>
+            <lanelocation><road>A2</road><carriageway>R</carriageway><lane>1</lane><km>134.96</km></lanelocation></event>
+          <event><ts_event>2025-03-26T10:27:16Z</ts_event><ts_state>2025-03-26T10:27:16Z</ts_state>
+            <sign_id><uuid>bord-2</uuid></sign_id>
+            <lanelocation><road>A2</road><carriageway>m</carriageway><lane>1</lane><km>135.2</km></lanelocation></event>
+          <event><ts_event>2026-10-01T01:05:11.617Z</ts_event><ts_state>2026-10-01T01:05:09.000Z</ts_state>
+            <sign_id><uuid>bord-1</uuid></sign_id><display><lane_closed/></display></event>
+          <event><ts_event>2026-10-01T01:05:12Z</ts_event><ts_state>2026-10-01T01:05:12Z</ts_state>
+            <sign_id><uuid>bord-2</uuid></sign_id><display><speedlimit>70</speedlimit></display></event>
+        </variable_message_sign_events></NdwVms>
+    """.trimIndent()
+
+    @Test
+    fun `voegt los locatie-event en display-event van hetzelfde bord samen`() {
+        val signal = MsiParser.parse(splitEvents.byteInputStream()).first { it.unitId == "bord-1" }
+        assertEquals(SignalAspect.RED_CROSS, signal.aspect)
+        assertEquals(
+            SignalLocation(road = "A2", kilometer = 134.96, lane = 1, carriageway = Carriageway.RIGHT),
+            signal.location,
+        )
+    }
+
+    @Test
+    fun `kleine letter als rijbaan is een verbindingsweg, niet rechts`() {
+        val signal = MsiParser.parse(splitEvents.byteInputStream()).first { it.unitId == "bord-2" }
+        assertEquals(70, signal.speedLimitKmh)
+        assertEquals(Carriageway.UNKNOWN, assertNotNull(signal.location).carriageway)
+    }
 }

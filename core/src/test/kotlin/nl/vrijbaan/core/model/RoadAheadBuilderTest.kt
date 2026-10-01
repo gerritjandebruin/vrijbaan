@@ -95,6 +95,16 @@ class RoadAheadBuilderTest {
     }
 
     @Test
+    fun `een extra lege strook breekt een reeks gelijke portalen niet`() {
+        val signs = listOf(
+            sign(52.0, 1, SignalAspect.RED_CROSS), sign(52.0, 2, SignalAspect.BLANK),
+            sign(52.6, 1, SignalAspect.RED_CROSS), sign(52.6, 2, SignalAspect.BLANK), sign(52.6, 3, SignalAspect.BLANK),
+        )
+        val gantry = builder.build(right, signs, emptyList()).items.single() as GantryAhead
+        assertEquals(2, gantry.gantryCount)
+    }
+
+    @Test
     fun `lege portalen verschijnen niet in de lijst`() {
         val ahead = builder.build(right, listOf(sign(52.0, 1, SignalAspect.BLANK)), emptyList())
         assertTrue(ahead.items.isEmpty())

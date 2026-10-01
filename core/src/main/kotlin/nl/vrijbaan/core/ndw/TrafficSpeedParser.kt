@@ -34,8 +34,17 @@ import org.xml.sax.helpers.DefaultHandler
  * lege strook even zwaar wegen als honderd auto's op de middenstrook, en zat
  * daardoor structureel naast wat je onderweg zelf rijdt. Daarom weegt elke
  * waarde mee naar `numberOfInputValuesUsed` (het aantal voertuigen waarover
- * NDW middelde); waarden zonder voertuigen tellen niet mee. Ontbreekt het
- * attribuut, dan telt de waarde als één voertuig.
+ * NDW middelde); waarden zonder voertuigen tellen niet mee.
+ *
+ * De snelweglussen (MONIBAS) geven dat attribuut niet mee, maar publiceren
+ * per strook een intensiteit direct gevolgd door de snelheid (index 1 flow
+ * strook 1, index 2 snelheid strook 1, ...). Daar weegt de snelheid mee naar
+ * de intensiteit die er vlak voor staat. Is geen van beide bekend, dan telt
+ * de waarde als één voertuig.
+ *
+ * Waarden met `<dataError>true</dataError>` (live ca. 80% van de MONICA- en
+ * provinciale meetpunten, "Geen data") tellen nergens mee, ook niet als
+ * intensiteit 0: anders lijkt een kapotte lus een lege weg.
  */
 object TrafficSpeedParser {
 
@@ -56,10 +65,18 @@ object TrafficSpeedParser {
         private var siteId: String? = null
         private var weightedSpeedSum = 0.0
         private var speedWeight = 0.0
-        private var pendingWeight: Int? = null
         private var flowSum = 0
         private var hasFlow = false
         private var measurementTime: String? = null
+
+        // Per meetwaarde (averageVehicleSpeed of vehicleFlow).
+        private var valueError = false
+        private var pendingWeight: Int? = null
+        private var pendingSpeed: Double? = null
+        private var pendingFlow: Double? = null
+
+        /** Intensiteit van de vorige meetwaarde, als gewicht voor de snelheid die erop volgt. */
+        private var precedingFlow: Int? = null
 
         private var currentText = StringBuilder()
         private var captureText = false
@@ -77,14 +94,21 @@ object TrafficSpeedParser {
                     flowSum = 0
                     hasFlow = false
                     measurementTime = null
+                    precedingFlow = null
                 }
                 "measurementSiteReference" -> if (inSite) {
                     siteId = attributes.getValue("id") ?: siteId
                 }
                 "averageVehicleSpeed" -> {
+                    valueError = false
+                    pendingSpeed = null
                     pendingWeight = attributes.getValue("numberOfInputValuesUsed")?.trim()?.toIntOrNull()
                 }
-                "measurementTimeDefault", "speed", "vehicleFlowRate" -> {
+                "vehicleFlow" -> {
+                    valueError = false
+                    pendingFlow = null
+                }
+                "measurementTimeDefault", "speed", "vehicleFlowRate", "dataError" -> {
                     captureText = true
                     currentText = StringBuilder()
                 }
@@ -99,20 +123,25 @@ object TrafficSpeedParser {
             val text = currentText.toString().trim()
             when (name(localName, qName)) {
                 "measurementTimeDefault" -> if (inSite && text.isNotEmpty()) measurementTime = text
-                "speed" -> if (inSite) {
-                    val weight = pendingWeight ?: 1
-                    val speed = text.toDoubleOrNull()
-                    if (speed != null && speed >= 0 && weight > 0) {
+                "dataError" -> if (text.equals("true", ignoreCase = true)) valueError = true
+                "speed" -> pendingSpeed = text.toDoubleOrNull()
+                "vehicleFlowRate" -> pendingFlow = text.toDoubleOrNull()
+                "vehicleFlow" -> if (inSite) {
+                    val flow = pendingFlow?.takeIf { !valueError && it >= 0 }?.toInt()
+                    if (flow != null) {
+                        flowSum += flow
+                        hasFlow = true
+                    }
+                    precedingFlow = flow
+                }
+                "averageVehicleSpeed" -> if (inSite) {
+                    val speed = pendingSpeed
+                    val weight = pendingWeight ?: precedingFlow ?: 1
+                    if (!valueError && speed != null && speed >= 0 && weight > 0) {
                         weightedSpeedSum += speed * weight
                         speedWeight += weight
                     }
-                }
-                "averageVehicleSpeed" -> pendingWeight = null
-                "vehicleFlowRate" -> if (inSite) {
-                    text.toDoubleOrNull()?.takeIf { it >= 0 }?.let {
-                        flowSum += it.toInt()
-                        hasFlow = true
-                    }
+                    precedingFlow = null
                 }
                 "siteMeasurements" -> {
                     val id = siteId

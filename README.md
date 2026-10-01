@@ -128,6 +128,25 @@ De parsers zijn gekalibreerd op de live feeds (validatierun 2026-08-28):
   niet mee. Een ongewogen gemiddelde liet één vrachtwagen op een lege strook
   even zwaar wegen als de hele middenstrook en zat daardoor structureel te
   laag.
+- **Snelheden, foutvlaggen**: waarden met `<dataError>true</dataError>`
+  (live het grootste deel van de MONICA- en provinciale meetpunten) tellen
+  niet mee, ook niet als intensiteit 0. De snelweglussen (MONIBAS) geven geen
+  voertuigaantal per snelheid; daar weegt de snelheid per strook mee naar de
+  intensiteit die er direct voor staat.
+- **Matrixborden, locatie**: elk bord staat in de live feed (2026-10) als
+  twee events met dezelfde `sign_id`: één met alleen de locatie, één met
+  alleen het beeld. `MsiParser` voegt die samen. Rijbaan `R`/`L` is de
+  hoofdrijbaan; kleine letters zijn verbindingswegen en parallelbanen.
+  Strook 1 is de linkerstrook (bevestigd met invoegpijlen in de live feed).
+- **Configuratietabel, trajecten**: ca. 75% van de records zijn
+  reistijdtrajecten (`ItineraryByIndexedLocations`, bijv. `…ra0`) waarvan de
+  coördinaat bij het eindpunt ligt. Die worden overgeslagen; alleen
+  meetpunten (`Point`) blijven, precies de locaties uit de snelheidsfeed.
+- **GPS-koppeling**: gebruikt weg/km uit de tabel aangevuld met de
+  MONIBAS-heuristiek (de snelweglussen hebben in de tabel alleen een code als
+  naam) en interpoleert de kilometer tussen de twee dichtstbijzijnde
+  meetpunten. `validateFeeds` simuleert ritten naar actieve portalen op beide
+  rijbanen en print de Onderweg-lijst die de app dan toont.
 - **Matrixborden**: de live feed is geen DATEX II maar een eigen
   NDW-formaat (`NdwVms` met `event`-elementen). Elk bord geeft zijn locatie
   (weg, rijbaan, strook, km) direct mee; waargenomen displaywaarden zijn

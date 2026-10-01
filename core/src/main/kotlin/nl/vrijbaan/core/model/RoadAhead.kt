@@ -195,6 +195,13 @@ class RoadAheadBuilder(
     private fun GantryAhead.isBlank(): Boolean =
         lanes.all { it.aspect == SignalAspect.BLANK || it.aspect == SignalAspect.UNKNOWN }
 
+    /**
+     * Wat een portaal laat zien, zonder lege borden: een portaal met een
+     * extra (lege) strook bij een op- of afrit toont hetzelfde als zijn buren.
+     */
+    private fun GantryAhead.shown(): List<LaneSign> =
+        lanes.filter { it.aspect != SignalAspect.BLANK }
+
     /** Opeenvolgende portalen met hetzelfde beeld worden één regel. */
     private fun collapse(gantries: List<GantryAhead>): List<GantryAhead> {
         val result = mutableListOf<GantryAhead>()
@@ -206,7 +213,7 @@ class RoadAheadBuilder(
                     current?.let(result::add)
                     null
                 }
-                current != null && current.lanes == gantry.lanes -> current.copy(
+                current != null && current.shown() == gantry.shown() -> current.copy(
                     untilDistanceKm = gantry.distanceKm,
                     gantryCount = current.gantryCount + 1,
                 )

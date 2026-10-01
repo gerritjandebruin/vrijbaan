@@ -82,6 +82,16 @@ object SiteNameParser {
     }
 }
 
+/** Een meetlocatie met volledig bekende plek: weg, kilometer en coördinaten. */
+data class PositionedSite(
+    val siteId: String,
+    val road: String,
+    val carriageway: Carriageway,
+    val kilometer: Double,
+    val latitude: Double,
+    val longitude: Double,
+)
+
 /**
  * Opzoektabel meetlocatie-id → locatie, gevoed door de NDW-configuratietabel.
  *
@@ -107,6 +117,23 @@ class LocationTable(val bySiteId: Map<String, SiteLocation>) {
             ?: fallback?.carriageway
             ?: Carriageway.UNKNOWN
         return MeasurementLocation(road = road, kilometer = kilometer, carriageway = carriageway)
+    }
+
+    /**
+     * Alle meetlocaties met coördinaten, weg en kilometer, waarbij de tabel
+     * per veld is aangevuld met de heuristiek uit het meetpunt-id (zie
+     * [resolve]). Dit is de referentie voor GPS-koppeling: de snelweglussen
+     * (MONIBAS) hebben in de tabel alleen een code als naam en geen
+     * weg of kilometer, maar zijn wél de dichtste meetpunten langs de
+     * snelweg. Eén keer berekend, want [RoadMatcher] gebruikt dit bij elke fix.
+     */
+    val positioned: List<PositionedSite> by lazy {
+        bySiteId.mapNotNull { (id, site) ->
+            val lat = site.latitude ?: return@mapNotNull null
+            val lon = site.longitude ?: return@mapNotNull null
+            val location = resolve(id) ?: return@mapNotNull null
+            PositionedSite(id, location.road, location.carriageway, location.kilometer, lat, lon)
+        }
     }
 
     /** Coördinaten voor kaartweergave (roadmap); null wanneer onbekend. */

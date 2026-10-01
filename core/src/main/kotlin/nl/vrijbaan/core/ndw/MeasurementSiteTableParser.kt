@@ -35,6 +35,13 @@ import org.xml.sax.helpers.DefaultHandler
  * aannames over exacte nesting. Records zijn in de praktijk wisselend
  * volledig; ontbrekende velden blijven null en worden later aangevuld door
  * [LocationTable.resolve].
+ *
+ * Records met een ander `measurementSiteLocation xsi:type` dan `Point`
+ * worden overgeslagen. Dat zijn (live ca. 75%) reistijdtrajecten
+ * (`ItineraryByIndexedLocations`): die komen nooit voor in de
+ * trafficspeed-feed, en hun weergavecoördinaat ligt aan het eind van het
+ * traject terwijl de naam bij het begin hoort. Als referentie voor
+ * GPS-koppeling zetten ze je honderden meters verkeerd.
  */
 object MeasurementSiteTableParser {
 
@@ -48,6 +55,8 @@ object MeasurementSiteTableParser {
         return LocationTable(handler.sites)
     }
 
+    private const val XSI_NAMESPACE = "http://www.w3.org/2001/XMLSchema-instance"
+
     private class SiteTableHandler : DefaultHandler() {
         val sites = mutableMapOf<String, SiteLocation>()
 
@@ -59,6 +68,7 @@ object MeasurementSiteTableParser {
         private var kilometer: Double? = null
         private var latitude: Double? = null
         private var longitude: Double? = null
+        private var isItinerary = false
 
         private var inSiteName = false
 
@@ -84,6 +94,11 @@ object MeasurementSiteTableParser {
                     kilometer = null
                     latitude = null
                     longitude = null
+                    isItinerary = false
+                }
+                "measurementSiteLocation" -> if (inRecord) {
+                    val type = attributes.getValue(XSI_NAMESPACE, "type") ?: attributes.getValue("xsi:type")
+                    isItinerary = type != null && type.substringAfter(':') != "Point"
                 }
                 "measurementSiteName" -> inSiteName = inRecord
                 "value" -> if (inSiteName && name == null) startCapture()
@@ -113,7 +128,7 @@ object MeasurementSiteTableParser {
                 n == "latitude" -> text.toDoubleOrNull()?.let { latitude = it }
                 n == "longitude" -> text.toDoubleOrNull()?.let { longitude = it }
                 n == "measurementSiteRecord" -> {
-                    siteId?.let { id ->
+                    siteId?.takeIf { !isItinerary }?.let { id ->
                         // In de live tabel blijkt de naam de betrouwbaarste bron
                         // voor weg/kilometer/rijbaan; expliciete elementen (zoals
                         // roadNumber) winnen waar aanwezig. De afstandselementen

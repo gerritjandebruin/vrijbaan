@@ -69,7 +69,14 @@ class RoadMatcherTest {
             ),
         )
         val position = withRamp.match(52.0001, 5.0101, bearingDegrees = 90.0)
-        assertEquals(10.7, position?.kilometer)
+        assertEquals(10.7, position!!.kilometer, 0.02)
         assertEquals(Carriageway.RIGHT, position?.carriageway)
+    }
+
+    @Test
+    fun `tussen twee meetpunten wordt de kilometer geinterpoleerd`() {
+        // Een derde van de weg van km 10.7 (lon 5.010) naar km 11.4 (lon 5.020).
+        val position = matcher.match(52.0, 5.01333, bearingDegrees = 90.0)
+        assertEquals(10.933, position!!.kilometer, 0.01)
     }
 }

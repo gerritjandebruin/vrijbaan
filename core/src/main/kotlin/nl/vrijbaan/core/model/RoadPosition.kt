@@ -21,8 +21,8 @@ data class RoadPosition(
 
 /**
  * Koppelt een GPS-positie aan een weg, met de coördinaten uit de
- * NDW-configuratietabel als referentie (die zijn 100% gevuld — de enige
- * volledig betrouwbare kolom in die tabel).
+ * NDW-configuratietabel als referentie (die zijn 100% gevuld), met weg en
+ * kilometer uit [LocationTable.positioned].
  *
  * De rijrichting komt uit de kompasrichting van het toestel: we bepalen in
  * welke geografische richting de hectometrering van deze weg oploopt, en
@@ -40,12 +40,13 @@ class RoadMatcher(
 ) {
 
     private data class Candidate(
-        val site: SiteLocation,
+        val site: PositionedSite,
         val distanceMeters: Double,
-        val latitude: Double,
-        val longitude: Double,
-        val kilometer: Double,
-    )
+    ) {
+        val latitude: Double get() = site.latitude
+        val longitude: Double get() = site.longitude
+        val kilometer: Double get() = site.kilometer
+    }
 
     /**
      * @param bearingDegrees Kompasrichting waarin het toestel beweegt (0 =
@@ -63,15 +64,47 @@ class RoadMatcher(
             .minByOrNull { it.distanceMeters }
             ?.takeIf { it.distanceMeters <= nearestAny.distanceMeters + MAIN_CARRIAGEWAY_PREFERENCE_METERS }
             ?: nearestAny
-        val road = nearest.site.road ?: return null
+        val road = nearest.site.road
         val onSameRoad = candidates.filter { it.site.road == road }
             .let { all -> all.filter { it.site.carriageway != Carriageway.UNKNOWN }.takeIf { it.size >= 2 } ?: all }
         return RoadPosition(
             road = road,
             carriageway = carriagewayFor(onSameRoad, nearest, bearingDegrees),
-            kilometer = nearest.kilometer,
+            kilometer = interpolatedKilometer(latitude, longitude, nearest, onSameRoad),
             distanceToRoadMeters = nearest.distanceMeters,
         )
+    }
+
+    /**
+     * Meetpunten staan honderden meters uit elkaar; de kilometer van het
+     * dichtstbijzijnde punt overnemen zat er dus tot een paar honderd meter
+     * naast. Daarom projecteren we de positie op de lijn naar het volgende
+     * meetpunt van dezelfde rijbaan en dezelfde bron (bronnen gebruiken soms
+     * een iets andere kilometrering) en interpoleren daartussen.
+     */
+    private fun interpolatedKilometer(
+        latitude: Double,
+        longitude: Double,
+        nearest: Candidate,
+        onSameRoad: List<Candidate>,
+    ): Double {
+        val source = nearest.site.siteId.substringBeforeLast('_', "")
+        val other = onSameRoad
+            .filter { it.site.carriageway == nearest.site.carriageway }
+            .filter { it.site.siteId.substringBeforeLast('_', "") == source }
+            .filter { abs(it.kilometer - nearest.kilometer) in 0.05..2.0 }
+            .minByOrNull { it.distanceMeters }
+            ?: return nearest.kilometer
+        val metersPerDegreeLon = Geo.METERS_PER_DEGREE_LAT * cos(Math.toRadians(latitude))
+        val bx = (other.longitude - nearest.longitude) * metersPerDegreeLon
+        val by = (other.latitude - nearest.latitude) * Geo.METERS_PER_DEGREE_LAT
+        val px = (longitude - nearest.longitude) * metersPerDegreeLon
+        val py = (latitude - nearest.latitude) * Geo.METERS_PER_DEGREE_LAT
+        val lengthSquared = bx * bx + by * by
+        if (lengthSquared < 1.0) return nearest.kilometer
+        // Het tweede meetpunt kan ook áchter je liggen; dan wordt t negatief.
+        val t = ((px * bx + py * by) / lengthSquared).coerceIn(-1.0, 1.0)
+        return nearest.kilometer + t * (other.kilometer - nearest.kilometer)
     }
 
     private fun candidatesNear(latitude: Double, longitude: Double): List<Candidate> {
@@ -80,15 +113,11 @@ class RoadMatcher(
         // telefoon. Goedkope coördinaatvergelijking dunt dat sterk uit.
         val latDelta = maxDistanceMeters / Geo.METERS_PER_DEGREE_LAT
         val lonDelta = latDelta / cos(Math.toRadians(latitude)).coerceAtLeast(0.1)
-        return table.bySiteId.values.asSequence()
+        return table.positioned.asSequence()
+            .filter { abs(it.latitude - latitude) <= latDelta && abs(it.longitude - longitude) <= lonDelta }
             .mapNotNull { site ->
-                val lat = site.latitude ?: return@mapNotNull null
-                val lon = site.longitude ?: return@mapNotNull null
-                val km = site.kilometer ?: return@mapNotNull null
-                if (site.road == null) return@mapNotNull null
-                if (abs(lat - latitude) > latDelta || abs(lon - longitude) > lonDelta) return@mapNotNull null
-                val distance = Geo.distanceMeters(latitude, longitude, lat, lon)
-                if (distance > maxDistanceMeters) null else Candidate(site, distance, lat, lon, km)
+                val distance = Geo.distanceMeters(latitude, longitude, site.latitude, site.longitude)
+                if (distance > maxDistanceMeters) null else Candidate(site, distance)
             }
             .toList()
     }

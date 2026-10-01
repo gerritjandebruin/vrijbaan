@@ -28,10 +28,17 @@ import org.xml.sax.helpers.DefaultHandler
  * ```
  *
  * Waargenomen displaywaarden: blank, speedlimit, lane_closed, lane_open,
- * restriction_end, lane_closed_ahead, merge_left, merge_right. Events zonder
- * display (ca. de helft) worden overgeslagen; meerdere events voor hetzelfde
- * bord worden gededupliceerd op sign_id, laatste wint (de feed is
- * chronologisch).
+ * restriction_end, lane_closed_ahead, merge_left, merge_right.
+ *
+ * Elk bord staat in de live feed (2026-10) als twee events met dezelfde
+ * sign_id: één met alleen de `lanelocation` (vaak maanden oud) en één met
+ * alleen de `display`. Die worden per sign_id samengevoegd; zonder dat
+ * samenvoegen heeft geen enkel bord een locatie. Meerdere displays voor
+ * hetzelfde bord: laatste wint (de feed is chronologisch).
+ *
+ * De rijbaan is `R` of `L` voor de hoofdrijbanen; kleine letters (`m`,
+ * `n`, `r`, ...) zijn verbindingswegen en parallelbanen en blijven
+ * [Carriageway.UNKNOWN].
  *
  * De oudere DATEX II-vorm (VmsPublication met `vmsUnit`/`pictogramDescription`)
  * wordt door dezelfde handler nog herkend, zodat de parser blijft werken als
@@ -53,7 +60,11 @@ object MsiParser {
         private val datexSignals = mutableListOf<MatrixSignal>()
         private val eventSignals = LinkedHashMap<String, MatrixSignal>()
 
-        fun result(): List<MatrixSignal> = datexSignals + eventSignals.values
+        private val eventLocations = HashMap<String, SignalLocation>()
+
+        fun result(): List<MatrixSignal> = datexSignals + eventSignals.values.map { signal ->
+            if (signal.location != null) signal else signal.copy(location = eventLocations[signal.unitId])
+        }
 
         // -- NdwVms-eventformaat --
         private var inEvent = false
@@ -63,6 +74,7 @@ object MsiParser {
         private var carriageway = Carriageway.UNKNOWN
         private var lane: Int? = null
         private var km: Double? = null
+        private var hasLocation = false
         private var inDisplay = false
         private var displayName: String? = null
         private var displayText: String? = null
@@ -96,11 +108,13 @@ object MsiParser {
                     carriageway = Carriageway.UNKNOWN
                     lane = null
                     km = null
+                    hasLocation = false
                     inDisplay = false
                     displayName = null
                     displayText = null
                 }
                 n == "display" && inEvent -> inDisplay = true
+                n == "lanelocation" && inEvent -> hasLocation = true
                 inDisplay -> {
                     // Het kindelement ván <display> ís de displaywaarde
                     // (bijv. <lane_closed/>); speedlimit heeft de snelheid als tekst.
@@ -133,8 +147,8 @@ object MsiParser {
                 inEvent && n == "ts_state" -> tsState = text.ifEmpty { null }
                 inEvent && n == "road" -> road = text.ifEmpty { null }
                 inEvent && n == "carriageway" -> carriageway = when {
-                    text.startsWith("r", ignoreCase = true) -> Carriageway.RIGHT
-                    text.startsWith("l", ignoreCase = true) -> Carriageway.LEFT
+                    text == "R" || text.equals("right", ignoreCase = true) -> Carriageway.RIGHT
+                    text == "L" || text.equals("left", ignoreCase = true) -> Carriageway.LEFT
                     else -> Carriageway.UNKNOWN
                 }
                 inEvent && n == "lane" -> lane = Regex("""\d+""").find(text)?.value?.toIntOrNull()
@@ -144,6 +158,12 @@ object MsiParser {
                 n == "event" -> {
                     val id = signId
                     val display = displayName
+                    val location = if (hasLocation) {
+                        SignalLocation(road = road, kilometer = km, lane = lane, carriageway = carriageway)
+                    } else {
+                        null
+                    }
+                    if (id != null && location != null) eventLocations[id] = location
                     if (id != null && display != null) {
                         eventSignals[id] = MatrixSignal(
                             unitId = id,
@@ -151,12 +171,8 @@ object MsiParser {
                             speedLimitKmh = displayText?.toDoubleOrNull()?.toInt(),
                             rawDescriptions = listOf(display),
                             publicationTime = tsState,
-                            location = SignalLocation(
-                                road = road,
-                                kilometer = km,
-                                lane = lane,
-                                carriageway = carriageway,
-                            ),
+                            // Ontbreekt hier, dan komt hij uit het locatie-event (zie result()).
+                            location = location,
                         )
                     }
                     inEvent = false

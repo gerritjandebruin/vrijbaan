@@ -59,4 +59,38 @@ class TrafficSpeedParserTest {
 
         assertNull(MeasurementLocation.parse("GEO01_EXOTISCH_ID"))
     }
+
+    @Test
+    fun `snelweglus weegt snelheid per strook naar de intensiteit ervoor`() {
+        // Ingekort uit de live feed (2026-10): flow en snelheid per strook om en om.
+        val xml = """
+            <d2LogicalModel><siteMeasurements>
+              <measurementSiteReference id="RWS01_MONIBAS_0731hrl1125ra"/>
+              <measuredValue index="1"><measuredValue><basicData><vehicleFlow><vehicleFlowRate>240</vehicleFlowRate></vehicleFlow></basicData></measuredValue></measuredValue>
+              <measuredValue index="2"><measuredValue><basicData><averageVehicleSpeed><speed>120</speed></averageVehicleSpeed></basicData></measuredValue></measuredValue>
+              <measuredValue index="3"><measuredValue><basicData><vehicleFlow><vehicleFlowRate>720</vehicleFlowRate></vehicleFlow></basicData></measuredValue></measuredValue>
+              <measuredValue index="4"><measuredValue><basicData><averageVehicleSpeed><speed>100</speed></averageVehicleSpeed></basicData></measuredValue></measuredValue>
+              <measuredValue index="5"><measuredValue><basicData><vehicleFlow><vehicleFlowRate>0</vehicleFlowRate></vehicleFlow></basicData></measuredValue></measuredValue>
+              <measuredValue index="6"><measuredValue><basicData><averageVehicleSpeed><speed>-1</speed></averageVehicleSpeed></basicData></measuredValue></measuredValue>
+            </siteMeasurements></d2LogicalModel>
+        """.trimIndent()
+        val site = TrafficSpeedParser.parse(xml.byteInputStream()).single()
+        assertEquals((120.0 * 240 + 100.0 * 720) / 960, site.averageSpeedKmh!!, 1e-9)
+        assertEquals(960, site.flowVehiclesPerHour)
+    }
+
+    @Test
+    fun `waarden met dataError tellen nergens mee`() {
+        val xml = """
+            <d2LogicalModel><siteMeasurements>
+              <measurementSiteReference id="RWS01_MONICA_00D0020C9C2DD0070307"/>
+              <measuredValue index="1"><measuredValue><basicData><vehicleFlow><dataError>true</dataError><vehicleFlowRate>0</vehicleFlowRate></vehicleFlow></basicData></measuredValue></measuredValue>
+              <measuredValue index="2"><measuredValue><basicData><averageVehicleSpeed><dataError>true</dataError><speed>12</speed></averageVehicleSpeed></basicData></measuredValue></measuredValue>
+            </siteMeasurements></d2LogicalModel>
+        """.trimIndent()
+        val site = TrafficSpeedParser.parse(xml.byteInputStream()).single()
+        assertNull(site.averageSpeedKmh)
+        // Geen geldige intensiteit is iets anders dan intensiteit 0 (lege weg).
+        assertNull(site.flowVehiclesPerHour)
+    }
 }

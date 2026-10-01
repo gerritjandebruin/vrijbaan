@@ -51,4 +51,24 @@ class MeasurementSiteTableParserTest {
             table.resolve("RWS01_MONIBAS_0091hrr0139ra"),
         )
     }
+
+    @Test
+    fun `reistijdtrajecten worden overgeslagen, alleen meetpunten blijven`() {
+        // Zo in de live tabel (2026-10): bij elke lus ook een traject "…ra0"
+        // met de coordinaat van het eindpunt.
+        val xml = """
+            <d2LogicalModel xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+              <measurementSiteRecord id="RWS01_MONIBAS_0281hrr0141ra">
+                <measurementSiteName><values><value lang="nl">0281hrr0141ra</value></values></measurementSiteName>
+                <measurementSiteLocation xsi:type="Point"><locationForDisplay><latitude>52.12289</latitude><longitude>5.34043</longitude></locationForDisplay></measurementSiteLocation>
+              </measurementSiteRecord>
+              <measurementSiteRecord id="RWS01_MONIBAS_0281hrr0137ra0">
+                <measurementSiteName><values><value lang="nl">0281hrr0137ra0</value></values></measurementSiteName>
+                <measurementSiteLocation xsi:type="ItineraryByIndexedLocations"><locationContainedInItinerary index="0"><location xsi:type="Linear"><locationForDisplay><latitude>52.12289</latitude><longitude>5.34043</longitude></locationForDisplay></location></locationContainedInItinerary></measurementSiteLocation>
+              </measurementSiteRecord>
+            </d2LogicalModel>
+        """.trimIndent()
+        val table = MeasurementSiteTableParser.parse(xml.byteInputStream())
+        assertEquals(setOf("RWS01_MONIBAS_0281hrr0141ra"), table.bySiteId.keys)
+    }
 }

@@ -1,7 +1,16 @@
 package nl.vrijbaan.core.tools
 
 import java.io.File
+import nl.vrijbaan.core.model.Carriageway
+import nl.vrijbaan.core.model.DirectionTracker
+import nl.vrijbaan.core.model.GantryAhead
 import nl.vrijbaan.core.model.JamDetector
+import nl.vrijbaan.core.model.MatrixSignal
+import nl.vrijbaan.core.model.RoadAheadBuilder
+import nl.vrijbaan.core.model.RoadMatcher
+import nl.vrijbaan.core.model.SlowStretch
+import nl.vrijbaan.core.model.SpeedMeasurement
+import nl.vrijbaan.core.model.resolveRoadSpeeds
 import nl.vrijbaan.core.model.LaneClosureDetector
 import nl.vrijbaan.core.model.LocationTable
 import nl.vrijbaan.core.model.SignalAspect
@@ -129,11 +138,98 @@ fun main() {
     println("  elementnamen in de feed (top 30):")
     println(histogramLines(msiHistogram))
 
+    reportDrivingSimulation(table, measurements, signals)
+
     reportRefreshCost(client)
 
     println()
     println("Klaar. Deel de volledige output; wijkt de structuur af, deel dan ook")
     println("de kop van de sample-bestanden uit $sampleDir")
+}
+
+/**
+ * Simuleert de Onderweg-lijst zoals de app hem toont: kies een paar portalen
+ * met een rood kruis of snelheid, "rijd" over meetpunten 6 en 5 km ervoor
+ * (via hun coördinaten, net als GPS) en print wat de app dan vóór je ziet.
+ * Zo is de hele keten te controleren: GPS-koppeling, rijrichting,
+ * bordlocaties en snelheden.
+ */
+private fun reportDrivingSimulation(
+    table: LocationTable,
+    measurements: List<SpeedMeasurement>,
+    signals: List<MatrixSignal>,
+) {
+    println()
+    println("== Onderweg-simulatie ==")
+    val located = signals.filter { it.location?.road != null && it.location?.kilometer != null }
+    val mainCarriageway = located.count { it.location?.carriageway != Carriageway.UNKNOWN }
+    println("  borden met locatie: %,d van %,d (hoofdrijbaan: %,d)".format(located.size, signals.size, mainCarriageway))
+    println("  meetlocaties bruikbaar voor GPS-koppeling: %,d".format(table.positioned.size))
+    val speeds = resolveRoadSpeeds(measurements, table)
+    println("  meetpunten met snelheid en locatie: %,d (rijbaan bekend: %,d)".format(
+        speeds.size, speeds.count { it.carriageway != Carriageway.UNKNOWN },
+    ))
+
+    val matcher = RoadMatcher(table)
+    val builder = RoadAheadBuilder(lookaheadKm = 20.0)
+    // Per rijbaan twee portalen op verschillende wegen, met meetlussen ervoor.
+    val monibasRoads = table.positioned.filter { it.siteId.contains("MONIBAS") }.map { it.road }.toSet()
+    val targets = listOf(Carriageway.RIGHT, Carriageway.LEFT).flatMap { side ->
+        located
+            .filter { it.location?.carriageway == side && it.location?.road in monibasRoads }
+            .filter { it.aspect == SignalAspect.RED_CROSS || it.aspect == SignalAspect.SPEED_LIMIT }
+            .distinctBy { it.location?.road }
+            .take(2)
+    }
+    for (target in targets) {
+        val location = target.location ?: continue
+        val road = location.road ?: continue
+        val km = location.kilometer ?: continue
+        val sign = if (location.carriageway == Carriageway.RIGHT) -1 else 1
+        fun siteNear(wantedKm: Double) = table.positioned
+            .filter { it.road == road && it.carriageway == location.carriageway }
+            .minByOrNull { kotlin.math.abs(it.kilometer - wantedKm) }
+            ?.takeIf { kotlin.math.abs(it.kilometer - wantedKm) < 1.0 }
+        val first = siteNear(km + sign * 6.0)
+        val second = siteNear(km + sign * 5.0)
+        println()
+        println("  rit naar ${target.aspect} op $road ${location.carriageway} km $km:")
+        if (first == null || second == null) {
+            println("    geen meetpunten 5-6 km ervoor gevonden")
+            continue
+        }
+        val tracker = DirectionTracker()
+        val positions = listOf(first, second).mapNotNull { matcher.match(it.latitude, it.longitude, null) }
+        positions.forEach { tracker.update(it) }
+        val matched = positions.lastOrNull()
+        if (matched == null) {
+            println("    GPS-koppeling faalde")
+            continue
+        }
+        val position = if (tracker.direction != Carriageway.UNKNOWN) {
+            matched.copy(carriageway = tracker.direction)
+        } else {
+            matched
+        }
+        println("    positie: ${position.road} ${position.carriageway} km %.2f (verwacht $road ${location.carriageway} km %.2f, ${second.siteId})"
+            .format(position.kilometer, second.kilometer))
+        val ahead = builder.build(position, signals, speeds)
+        println("    hier: bord ${ahead.signHereKmh ?: "-"}, gemeten ${ahead.speedHereKmh?.let { "%.0f".format(it) } ?: "-"} km/u")
+        println("    profiel: " + ahead.profile.joinToString(" ") { b -> b.averageSpeedKmh?.let { "%.0f".format(it) } ?: "." })
+        ahead.items.take(8).forEach { item ->
+            when (item) {
+                is GantryAhead -> println("    %5.1f km  portaal %s%s".format(
+                    item.distanceKm,
+                    item.lanes.joinToString(" ") { l -> "${l.lane}:${l.speedLimitKmh ?: l.aspect.name.lowercase()}" },
+                    if (item.gantryCount > 1) "  (t/m %.1f km, ${item.gantryCount}x)".format(item.untilDistanceKm) else "",
+                ))
+                is SlowStretch -> println("    %5.1f km  ${item.level} gem. %.0f km/u over %.1f km".format(
+                    item.distanceKm, item.averageSpeedKmh, item.lengthKm,
+                ))
+            }
+        }
+        if (ahead.items.isEmpty()) println("    (niets vóór je)")
+    }
 }
 
 /**
