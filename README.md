@@ -118,13 +118,29 @@ core/   Pure Kotlin/JVM-module, geen Android-dependencies:
 app/    Dunne Android-module (Jetpack Compose, Material 3):
         - ClosuresViewModel.kt       Ophalen op Dispatchers.IO, UI-state, GPS-matching
         - DeviceLocationProvider.kt  Locatie-updates via de platform-LocationManager
-        - MainActivity.kt            Wegfilter, "vóór je"-sectie, lijsten
+        - MainActivity.kt            Schil: kopbalk, navigatie, effecten (GPS, verversen)
+        - ui/Theme.kt                Kleuren (licht/donker), verkeerskleuren, typografie
+        - ui/Components.kt           Wegschild, matrixbord, snelheidsbalk, tijdlijn
+        - ui/DrivingScreen.kt        Onderweg: kopkaart + tijdlijn van wat er aankomt
+        - ui/OverviewScreen.kt       Landelijke files en afsluitingen
+        - ui/SettingsScreen.kt       Locatie, verversinterval, herkomst gegevens
 ```
 
 Alle domeinlogica zit in `core`, zodat die zonder Android SDK of emulator
 getest kan worden. Zonder Android SDK wordt de `:app`-module automatisch
 overgeslagen (zie `settings.gradle.kts`), zodat `./gradlew :core:test` overal
 draait — ook in CI.
+
+## Schermafbeeldingen
+
+De schermen zijn los van de ViewModel te renderen. Paparazzi tekent ze op de
+JVM met voorbeelddata (nagebootst naar een live situatie op de A1), zonder
+toestel of emulator:
+
+```bash
+./gradlew :app:recordPaparazziDebug   # schrijft app/src/test/snapshots/
+./gradlew :app:verifyPaparazziDebug   # faalt als de UI onbedoeld verandert
+```
 
 ## Bouwen en testen
 

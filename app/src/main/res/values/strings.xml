@@ -1,51 +1,77 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vrijbaan</string>
-    <string name="road_filter_label">Weg (bijv. A2, leeg = alle wegen)</string>
     <string name="refresh">Ververs</string>
-    <string name="loading">NDW-data ophalen (matrixborden + snelheden)…</string>
-    <string name="no_closures">Geen afgesloten rijstroken gevonden 🎉</string>
-    <string name="no_jams">Geen files gedetecteerd 🎉</string>
+
+    <!-- Navigatie -->
+    <string name="tab_driving">Onderweg</string>
+    <string name="tab_overview">Overzicht</string>
+    <string name="tab_settings">Instellingen</string>
+
+    <!-- Kopbalk -->
+    <string name="never_updated">Nog niet opgehaald</string>
+    <string name="just_now">zojuist</string>
+    <string name="refresh_failed">Verversen mislukt, je ziet oudere gegevens: %1$s</string>
+
+    <!-- Onderweg -->
+    <string name="location_off_title">Locatie staat uit</string>
+    <string name="location_off">Zonder locatie weet Vrijbaan niet wat er vóór je ligt. Per weg kijken kan wel onder Overzicht.</string>
+    <string name="enable_location">Locatie aanzetten</string>
+    <string name="location_searching">Positie bepalen…</string>
+    <string name="location_awaiting_data">Verkeersgegevens laden…</string>
+    <string name="location_off_road_title">Geen snelweg in de buurt</string>
+    <string name="location_off_road">Vrijbaan kijkt vooruit op wegen met meetlussen en matrixborden. Rijd je de snelweg op, dan verschijnt hier wat er aankomt.</string>
+    <string name="direction_unknown">Rijrichting nog onbekend. Na een paar honderd meter rijden verschijnt hier wat er vóór je ligt.</string>
+    <string name="towards">Richting</string>
+    <string name="direction_right">rechterrijbaan</string>
+    <string name="direction_left">linkerrijbaan</string>
+    <string name="direction_pending">bepalen…</string>
+    <string name="stat_sign">Bord</string>
+    <string name="stat_measured">Gemeten</string>
+    <string name="stat_position">Positie</string>
+    <string name="ahead_title">Vooruit</string>
+    <string name="here">Hier</string>
+    <string name="clear_road_title">Vrije baan</string>
+    <string name="nothing_ahead">Geen borden of langzaam verkeer binnen %1$s km.</string>
+    <string name="lane_closed_one">Strook %1$d dicht</string>
+    <string name="lanes_closed">Strook %1$s dicht</string>
+    <string name="merge">Invoegen</string>
+    <string name="end_of_restrictions">Einde beperkingen</string>
+    <string name="gantry_run">t/m %1$s</string>
+    <string name="gantry_other">Matrixbord</string>
+    <string name="stretch_jam_title">File</string>
+    <string name="stretch_slow_title">Langzaam</string>
+    <string name="stretch_detail">%1$s lang, laagste meting %2$s km/u</string>
+
+    <!-- Overzicht -->
+    <string name="road_filter_label">Zoek een weg, bijv. A2</string>
+    <string name="loading">Verkeersgegevens ophalen…</string>
+    <string name="load_failed">Ophalen mislukt</string>
     <string name="jams_header">Files</string>
-    <string name="closures_header">Alle afsluitingen</string>
-    <string name="closure_ahead">Verderop afgesloten:</string>
-    <string name="no_closure_in_jam">Geen rijstrookafsluiting in of vlak na deze file</string>
+    <string name="closures_header">Afsluitingen</string>
+    <string name="no_jams">Geen files gemeten.</string>
+    <string name="no_closures">Geen afgesloten rijstroken.</string>
+    <string name="jam_detail">%1$s lang · km %2$s–%3$s · laagste %4$s km/u</string>
+    <string name="closure_in_jam">Strook %1$s dicht in of na deze file</string>
+    <string name="overview_footer">%1$s meetpunten · %2$s matrixborden · bron: NDW</string>
     <string name="red_cross">Rood kruis</string>
     <string name="merge_left">Pijl: invoegen naar links</string>
     <string name="merge_right">Pijl: invoegen naar rechts</string>
     <string name="closed_ahead">Strook verderop afgesloten</string>
 
-    <string name="tab_driving">Onderweg</string>
-    <string name="tab_overview">Overzicht</string>
+    <!-- Instellingen -->
     <string name="use_location">Gebruik mijn locatie</string>
-    <string name="location_off">Locatie staat uit. Zonder locatie weet Vrijbaan niet wat er vóór je ligt; in ‘Overzicht’ kun je wel per weg kijken.</string>
-    <string name="enable_location">Locatie aanzetten</string>
-    <string name="location_searching">Positie bepalen…</string>
-    <string name="location_awaiting_data">Verkeersgegevens laden…</string>
-    <string name="location_off_road">Geen weg met meetpunten in de buurt.</string>
-    <string name="direction_unknown">Rijrichting nog onbekend. Na een paar honderd meter rijden verschijnt hier wat er vóór je ligt.</string>
-    <string name="direction_right">rechterrijbaan</string>
-    <string name="direction_left">linkerrijbaan</string>
-    <string name="direction_pending">rijrichting bepalen…</string>
-    <string name="lookahead">Vooruit</string>
-    <string name="here">Hier</string>
-    <string name="measured_kmh">gemeten km/u</string>
-    <string name="nothing_ahead">Geen borden of langzaam verkeer binnen %1$s km 🎉</string>
-    <string name="lanes_closed">Strook %1$s dicht</string>
-    <string name="merge">Invoegen</string>
-    <string name="gantry_run">t/m %1$s (%2$d portalen)</string>
-    <string name="gantry_other">Matrixbord</string>
-    <string name="stretch_jam">File: %1$s km/u</string>
-    <string name="stretch_slow">Langzaam: %1$s km/u</string>
-    <string name="stretch_detail">over %1$s, laagste meting %2$s km/u</string>
-
-    <string name="auto_refresh">Verversen</string>
+    <string name="use_location_detail">Nodig om te zien wat er op jouw weg vóór je ligt.</string>
+    <string name="auto_refresh">Automatisch verversen</string>
     <string name="interval_off">Uit</string>
     <string name="interval_1min">1 min</string>
     <string name="interval_2min">2 min</string>
     <string name="interval_5min">5 min</string>
-    <string name="never_updated">Nog niet opgehaald</string>
-    <string name="updated_at">Bijgewerkt %1$s (%2$s)</string>
-    <string name="just_now">zojuist</string>
-    <string name="refresh_failed">Verversen mislukt, gegevens hieronder zijn ouder: %1$s</string>
+    <string name="data_manual">Alleen verversen als je op de knop drukt.</string>
+    <string name="data_1min">Altijd actueel. Kost ongeveer 120 MB per uur rijden.</string>
+    <string name="data_2min">Kost ongeveer 60 MB per uur rijden.</string>
+    <string name="data_5min">Zuinig: ongeveer 25 MB per uur rijden.</string>
+    <string name="data_session">Deze sessie: %1$s</string>
+    <string name="about_title">Over de gegevens</string>
+    <string name="about_body">Matrixborden, snelheden en meetlocaties komen live van het Nationaal Dataportaal Wegverkeer (NDW). Plaatsnamen langs de weg komen uit de VILD, de locatietabel van de Nederlandse verkeersinformatie.</string>
 </resources>

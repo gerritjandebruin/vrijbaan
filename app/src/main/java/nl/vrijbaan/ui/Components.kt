@@ -1,0 +1,284 @@
+package nl.vrijbaan.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import nl.vrijbaan.core.model.LaneSign
+import nl.vrijbaan.core.model.SignalAspect
+import nl.vrijbaan.core.model.SpeedBucket
+
+/**
+ * Wegnummer zoals op de bewegwijzering: rood schild met witte letters voor
+ * rijkswegen (A), geel met zwart voor provinciale wegen (N).
+ */
+@Composable
+fun RoadShield(road: String, modifier: Modifier = Modifier, large: Boolean = false) {
+    val isMotorway = road.startsWith("A", ignoreCase = true)
+    val background = if (isMotorway) Color(0xFFD5202A) else Color(0xFFFFCC00)
+    val foreground = if (isMotorway) Color.White else Color(0xFF111111)
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(if (large) 10.dp else 6.dp))
+            .background(background)
+            .border(if (large) 2.dp else 1.5.dp, foreground.copy(alpha = 0.9f), RoundedCornerShape(if (large) 10.dp else 6.dp))
+            .padding(horizontal = if (large) 12.dp else 7.dp, vertical = if (large) 4.dp else 1.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            road.uppercase(),
+            color = foreground,
+            fontWeight = FontWeight.Black,
+            fontSize = if (large) 30.sp else 15.sp,
+        )
+    }
+}
+
+/** Rond verkeersbord met rode rand en de maximumsnelheid. */
+@Composable
+fun SpeedSign(speed: Int, size: Dp) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .background(Color.White, CircleShape)
+            .border(size * 0.11f, Color(0xFFD5202A), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "$speed",
+            color = Color(0xFF111111),
+            fontWeight = FontWeight.Black,
+            fontSize = (size.value * 0.36f).sp,
+            style = NumberStyle,
+        )
+    }
+}
+
+/**
+ * Eén matrixbord zoals het boven de strook hangt: zwart vlak, met een rood
+ * kruis, een witte invoegpijl, een snelheid in rode ring of de grijze
+ * "einde"-schijf. Getekend, niet als teken uit een lettertype, zodat het op
+ * elk toestel scherp en herkenbaar is.
+ */
+@Composable
+fun LaneBoard(sign: LaneSign, size: Dp = 44.dp) {
+    val traffic = VrijbaanTheme.traffic
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.14f))
+            .background(traffic.board)
+            .border(1.dp, traffic.boardEdge, RoundedCornerShape(size * 0.14f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (sign.aspect) {
+            SignalAspect.SPEED_LIMIT -> sign.speedLimitKmh?.let { BoardSpeed(it, size * 0.82f) }
+            SignalAspect.RED_CROSS -> BoardCanvas(size) { drawCross(Color(0xFFFF3B30)) }
+            SignalAspect.MERGE_LEFT -> BoardCanvas(size) { drawMergeArrow(toLeft = true) }
+            SignalAspect.MERGE_RIGHT -> BoardCanvas(size) { drawMergeArrow(toLeft = false) }
+            SignalAspect.CLOSED_AHEAD -> BoardCanvas(size) { drawWarning() }
+            SignalAspect.LANE_OPEN -> BoardCanvas(size) { drawOpenArrow() }
+            SignalAspect.END_OF_RESTRICTIONS -> BoardCanvas(size) { drawEnd() }
+            SignalAspect.BLANK -> Unit
+            SignalAspect.UNKNOWN -> Text("?", color = Color.White, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** Snelheid op een matrixbord: witte cijfers in een rode ring, op zwart. */
+@Composable
+private fun BoardSpeed(speed: Int, size: Dp) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .border(size * 0.1f, Color(0xFFFF3B30), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "$speed",
+            color = Color.White,
+            fontWeight = FontWeight.Black,
+            fontSize = (size.value * 0.4f).sp,
+            style = NumberStyle,
+        )
+    }
+}
+
+@Composable
+private fun BoardCanvas(size: Dp, draw: DrawScope.() -> Unit) {
+    Canvas(modifier = Modifier.size(size * 0.62f), onDraw = draw)
+}
+
+private fun DrawScope.stroke() = this.size.minDimension * 0.16f
+
+private fun DrawScope.drawCross(color: Color) {
+    val w = stroke()
+    drawLine(color, Offset(0f, 0f), Offset(size.width, size.height), w, StrokeCap.Round)
+    drawLine(color, Offset(size.width, 0f), Offset(0f, size.height), w, StrokeCap.Round)
+}
+
+/** Schuine pijl naar beneden-links of -rechts, zoals de invoegpijl op de borden. */
+private fun DrawScope.drawMergeArrow(toLeft: Boolean) {
+    val w = stroke()
+    val start = if (toLeft) Offset(size.width, 0f) else Offset(0f, 0f)
+    val tip = if (toLeft) Offset(size.width * 0.12f, size.height * 0.88f) else Offset(size.width * 0.88f, size.height * 0.88f)
+    drawLine(Color.White, start, tip, w, StrokeCap.Round)
+    val head = size.minDimension * 0.42f
+    val horizontal = if (toLeft) Offset(tip.x + head, tip.y) else Offset(tip.x - head, tip.y)
+    drawLine(Color.White, tip, horizontal, w, StrokeCap.Round)
+    drawLine(Color.White, tip, Offset(tip.x, tip.y - head), w, StrokeCap.Round)
+}
+
+private fun DrawScope.drawOpenArrow() {
+    val w = stroke()
+    val green = Color(0xFF34C759)
+    val tip = Offset(size.width / 2, size.height)
+    drawLine(green, Offset(size.width / 2, 0f), tip, w, StrokeCap.Round)
+    drawLine(green, tip, Offset(size.width * 0.15f, size.height * 0.62f), w, StrokeCap.Round)
+    drawLine(green, tip, Offset(size.width * 0.85f, size.height * 0.62f), w, StrokeCap.Round)
+}
+
+private fun DrawScope.drawWarning() {
+    val w = stroke()
+    val amber = Color(0xFFFFB020)
+    drawLine(amber, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height * 0.62f), w, StrokeCap.Round)
+    drawCircle(amber, w * 0.65f, Offset(size.width / 2, size.height * 0.92f))
+}
+
+/** Grijze ring met schuine strepen: einde van alle beperkingen. */
+private fun DrawScope.drawEnd() {
+    val w = stroke() * 0.55f
+    val grey = Color(0xFFBFC5CD)
+    val r = size.minDimension / 2
+    drawCircle(grey, r - w / 2, style = Stroke(w))
+    listOf(-0.35f, 0f, 0.35f).forEach { shift ->
+        val dx = shift * r
+        drawLine(
+            grey,
+            Offset(center.x - r * 0.55f + dx, center.y + r * 0.55f + dx),
+            Offset(center.x + r * 0.55f + dx, center.y - r * 0.55f + dx),
+            w,
+            StrokeCap.Round,
+        )
+    }
+}
+
+/**
+ * Gemiddelde gemeten snelheid per stuk weg vóór je, als één doorlopende
+ * balk; daaronder de afstanden. Zo zie je in één blik waar het vastloopt.
+ */
+@Composable
+fun SpeedProfileBar(profile: List<SpeedBucket>, lookaheadKm: Double, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(30.dp)
+                .clip(RoundedCornerShape(8.dp)),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            profile.forEach { bucket ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(speedColor(bucket.averageSpeedKmh)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    bucket.averageSpeedKmh?.let {
+                        Text(
+                            nl("%.0f", it),
+                            color = Color.Black.copy(alpha = 0.78f),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = NumberStyle,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+        Row(modifier = Modifier.fillMaxWidth()) {
+            listOf(0.0, lookaheadKm / 2, lookaheadKm).forEachIndexed { i, km ->
+                Text(
+                    nl("%.0f km", km),
+                    modifier = Modifier.weight(1f),
+                    textAlign = when (i) {
+                        0 -> TextAlign.Start
+                        1 -> TextAlign.Center
+                        else -> TextAlign.End
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** Gekleurde stip + korte tekst, bijv. hoe vers de gegevens zijn. */
+@Composable
+fun StatusDot(color: Color, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.size(8.dp).background(color, CircleShape))
+}
+
+/** Verticale lijn met een stip: de "weg" van de tijdlijn in de Onderweg-lijst. */
+@Composable
+fun TimelineRail(color: Color, first: Boolean, last: Boolean, modifier: Modifier = Modifier) {
+    val rail = VrijbaanTheme.traffic.rail
+    Box(modifier = modifier.width(20.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+        Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.width(3.dp).height(18.dp).background(if (first) Color.Transparent else rail))
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.width(3.dp).weight(1f).background(if (last) Color.Transparent else rail))
+        }
+        Box(
+            modifier = Modifier
+                .padding(top = 16.dp)
+                .size(18.dp)
+                .background(MaterialTheme.colorScheme.background, CircleShape)
+                .padding(3.dp)
+                .background(color, CircleShape),
+        )
+    }
+}
+
+/**
+ * De app is Nederlandstalig, dus getallen altijd met decimale komma
+ * ("km 58,3"), ongeacht de taalinstelling van het toestel.
+ */
+val Dutch: java.util.Locale = java.util.Locale.forLanguageTag("nl-NL")
+
+fun nl(pattern: String, vararg args: Any?): String = String.format(Dutch, pattern, *args)
+
+fun formatDistance(km: Double): String =
+    if (km < 1.0) nl("%.0f m", (km * 1000 / 50).toInt() * 50.0) else nl("%.1f km", km)

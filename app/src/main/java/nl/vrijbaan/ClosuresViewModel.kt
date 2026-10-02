@@ -169,6 +169,10 @@ class ClosuresViewModel(application: Application) : AndroidViewModel(application
     var lastRefreshError: String? by mutableStateOf(null)
         private set
 
+    /** Of er nu een verversing loopt; voor de draaiende knop in de kopbalk. */
+    var isRefreshing: Boolean by mutableStateOf(false)
+        private set
+
     /** Netwerkverkeer sinds het starten van de app, voor de 4G-rekening. */
     var bytesThisSession: Long by mutableStateOf(0L)
         private set
@@ -240,7 +244,9 @@ class ClosuresViewModel(application: Application) : AndroidViewModel(application
      *   laat bij een fout de bestaande gegevens staan.
      */
     fun refresh(silent: Boolean = false) {
+        if (isRefreshing) return
         if (!silent) uiState = ClosuresUiState.Loading
+        isRefreshing = true
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -277,6 +283,7 @@ class ClosuresViewModel(application: Application) : AndroidViewModel(application
                     uiState = ClosuresUiState.Error(message)
                 }
             }
+            isRefreshing = false
             bytesThisSession = client.bytesDownloaded
             // Verse gegevens: de "vóór je"-weergave meteen bijwerken.
             if (locationStatus != LocationStatus.Disabled) recomputeAhead()
