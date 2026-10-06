@@ -57,8 +57,11 @@ VILD-versie ververs je dat met:
 
 Hoe de positie wordt bepaald:
 
-1. het dichtstbijzijnde meetpunt binnen 1 km bepaalt weg en hectometrering
-   (meetpunten op de hoofdrijbaan krijgen voorrang op die van toe- en afritten);
+1. de weg is de weg waarvan de weglijn (lijnstukken tussen opeenvolgende
+   meetpunten van dezelfde bron en rijbaan) het dichtst bij je ligt, hooguit
+   100 m; verder weg toont de app "Geen snelweg in de buurt". De kilometer
+   wordt op die lijn geinterpoleerd. `validateFeeds` meet hoeveel punten
+   halverwege twee meetlussen goed gekoppeld worden (live: 100%);
 2. de rijrichting volgt uit het verloop van de hectometrering terwijl je rijdt
    (oplopend = rechterrijbaan, aflopend = linker). Tot je daarvoor ver genoeg
    gereden hebt, geldt de kompasrichting van het toestel;

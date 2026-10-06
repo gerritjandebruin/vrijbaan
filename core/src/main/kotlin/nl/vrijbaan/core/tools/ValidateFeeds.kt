@@ -177,6 +177,28 @@ private fun reportDrivingSimulation(
     fun near(road: String, km: Double) = places.nearest(road, km, maxKm = 1.5)?.let { "  bij ${it.label}" }.orEmpty()
 
     val matcher = RoadMatcher(table)
+
+    // Een auto is meestal tussen twee meetlussen, niet erop: hoeveel punten
+    // halverwege twee opeenvolgende lussen (zelfde weg en rijbaan, 0,2 tot
+    // 1,2 km uit elkaar) koppelt de matcher nog aan de goede weg?
+    val loops = table.positioned
+        .filter { it.siteId.contains("MONIBAS") && it.carriageway != Carriageway.UNKNOWN }
+        .groupBy { it.road to it.carriageway }
+        .values.flatMap { list -> list.sortedBy { it.kilometer }.zipWithNext() }
+        .filter { (a, b) -> b.kilometer - a.kilometer in 0.2..1.2 }
+    val sample = loops.filterIndexed { i, _ -> i % 10 == 0 }
+    val hits = sample.count { (a, b) ->
+        matcher.match((a.latitude + b.latitude) / 2, (a.longitude + b.longitude) / 2, null)?.road == a.road
+    }
+    if (System.getenv("VRIJBAAN_DEBUG") != null) {
+        val loose = RoadMatcher(table, maxDistanceToRoadMeters = 1e9)
+        sample.filter { (a, b) -> matcher.match((a.latitude + b.latitude) / 2, (a.longitude + b.longitude) / 2, null)?.road != a.road }
+            .take(25).forEach { (a, b) ->
+                val m = loose.match((a.latitude + b.latitude) / 2, (a.longitude + b.longitude) / 2, null)
+                println("    mis: ${a.siteId} -> ${b.siteId}  los: ${m?.road} km ${m?.kilometer} afstand %.0f m".format(m?.distanceToRoadMeters ?: -1.0))
+            }
+    }
+    println("  halverwege twee meetlussen goed gekoppeld: %,d van %,d (%.1f%%)".format(hits, sample.size, 100.0 * hits / sample.size.coerceAtLeast(1)))
     val builder = RoadAheadBuilder(lookaheadKm = 20.0)
     // Per rijbaan twee portalen op verschillende wegen, met meetlussen ervoor.
     val monibasRoads = table.positioned.filter { it.siteId.contains("MONIBAS") }.map { it.road }.toSet()

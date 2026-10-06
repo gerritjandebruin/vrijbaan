@@ -130,8 +130,8 @@ private fun RoadAheadContent(
             val first = index == 0
             val last = index == ahead.items.lastIndex
             when (item) {
-                is GantryAhead -> GantryRow(item, gantryPlace(ahead, item, places), first, last)
-                is SlowStretch -> StretchRow(item, stretchPlace(ahead, item, places), first, last)
+                is GantryAhead -> GantryRow(item, first, last)
+                is SlowStretch -> StretchRow(item, first, last)
             }
         }
     }
@@ -319,7 +319,7 @@ private fun Distance(distanceKm: Double, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun GantryRow(gantry: GantryAhead, place: String?, first: Boolean, last: Boolean) {
+private fun GantryRow(gantry: GantryAhead, first: Boolean, last: Boolean) {
     val traffic = VrijbaanTheme.traffic
     val dot = when {
         gantry.hasClosure -> traffic.jam
@@ -334,13 +334,12 @@ private fun GantryRow(gantry: GantryAhead, place: String?, first: Boolean, last:
                 style = MaterialTheme.typography.titleMedium,
                 color = if (gantry.hasClosure) traffic.jam else MaterialTheme.colorScheme.onSurface,
             )
-            place?.let { PlaceLine(it) }
         }
     }
 }
 
 @Composable
-private fun StretchRow(stretch: SlowStretch, place: String?, first: Boolean, last: Boolean) {
+private fun StretchRow(stretch: SlowStretch, first: Boolean, last: Boolean) {
     val color = if (stretch.level == SpeedLevel.JAM) VrijbaanTheme.traffic.jam else VrijbaanTheme.traffic.slow
     TimelineRow(stretch.distanceKm, color, first, last) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -362,7 +361,6 @@ private fun StretchRow(stretch: SlowStretch, place: String?, first: Boolean, las
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            place?.let { PlaceLine(it) }
         }
     }
 }
@@ -489,30 +487,4 @@ fun placesLabel(previous: RoadPlace?, next: RoadPlace?): String? = when {
     previous != null -> "na ${previous.label}"
     next != null -> "vóór ${next.label}"
     else -> null
-}
-
-/** Bij welk punt een portaal (of het begin van een reeks portalen) hangt. */
-private fun gantryPlace(ahead: RoadAhead, gantry: GantryAhead, places: PlaceIndex): String? {
-    if (gantry.gantryCount > 1) {
-        val (from, to) = places.between(
-            ahead.position.road,
-            ahead.kilometerAt(gantry.distanceKm),
-            ahead.kilometerAt(gantry.untilDistanceKm),
-            ahead.position.carriageway,
-        )
-        return placesLabel(from, to)
-    }
-    return places.nearest(ahead.position.road, ahead.kilometerAt(gantry.distanceKm), maxKm = 1.5)
-        ?.let { "bij ${it.label}" }
-}
-
-/** Tussen welke punten een file of langzaam wegvak ligt. */
-private fun stretchPlace(ahead: RoadAhead, stretch: SlowStretch, places: PlaceIndex): String? {
-    val (from, to) = places.between(
-        ahead.position.road,
-        ahead.kilometerAt(stretch.distanceKm),
-        ahead.kilometerAt(stretch.untilDistanceKm),
-        ahead.position.carriageway,
-    )
-    return placesLabel(from, to)
 }

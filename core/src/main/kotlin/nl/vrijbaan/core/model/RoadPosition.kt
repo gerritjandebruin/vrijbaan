@@ -2,6 +2,7 @@ package nl.vrijbaan.core.model
 
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.sqrt
 import nl.vrijbaan.core.geo.Geo
 
 /**
@@ -30,13 +31,18 @@ data class RoadPosition(
  * in Nederland de hoofdrijbaan rechts, aflopend links — dezelfde conventie
  * die [MeasurementLocation] en [ClosureCorrelator] gebruiken.
  *
- * @param maxDistanceMeters Meetpunten verder weg tellen niet mee. 1 km is
- *   ruim genoeg voor snelwegen (meetlussen staan er elke 500-1000 m) en
- *   voorkomt dat een parallelweg of kruisende weg wordt gekozen.
+ * @param maxDistanceMeters Zoekstraal voor meetpunten. Lussen staan tot
+ *   ruim 1 km uit elkaar; met 2 km vind je ook halverwege twee lussen de
+ *   buren aan weerszijden, voor richting en interpolatie.
+ * @param maxDistanceToRoadMeters Hoe ver je hooguit van de weg mag zijn:
+ *   gemeten tot de lijn tussen twee opeenvolgende meetpunten, niet tot het
+ *   meetpunt zelf (halverwege twee lussen ben je al 250 m van de
+ *   dichtstbijzijnde). 100 m houdt parallelwegen en kruisende wegen buiten.
  */
 class RoadMatcher(
     private val table: LocationTable,
-    private val maxDistanceMeters: Double = 1_000.0,
+    private val maxDistanceMeters: Double = 2_000.0,
+    private val maxDistanceToRoadMeters: Double = 100.0,
 ) {
 
     private data class Candidate(
@@ -55,56 +61,93 @@ class RoadMatcher(
      */
     fun match(latitude: Double, longitude: Double, bearingDegrees: Double? = null): RoadPosition? {
         val candidates = candidatesNear(latitude, longitude)
-        val nearestAny = candidates.minByOrNull { it.distanceMeters } ?: return null
-        // Meetpunten zonder bekende rijbaan liggen vaak op toe- en afritten,
-        // met een eigen kilometrering. Ligt er een hoofdrijbaanpunt bijna even
-        // dichtbij, dan is dat de betere referentie.
-        val nearest = candidates
-            .filter { it.site.carriageway != Carriageway.UNKNOWN }
-            .minByOrNull { it.distanceMeters }
-            ?.takeIf { it.distanceMeters <= nearestAny.distanceMeters + MAIN_CARRIAGEWAY_PREFERENCE_METERS }
-            ?: nearestAny
-        val road = nearest.site.road
-        val onSameRoad = candidates.filter { it.site.road == road }
-            .let { all -> all.filter { it.site.carriageway != Carriageway.UNKNOWN }.takeIf { it.size >= 2 } ?: all }
+        // Per weg in de buurt: hoe ver ligt de weglijn? De weg met de
+        // dichtstbijzijnde lijn wint. Het dichtstbijzijnde losse meetpunt
+        // kiezen ging bij knooppunten mis: halverwege twee lussen ligt een lus
+        // van de kruisende weg vaak dichterbij dan die van je eigen weg.
+        val best = candidates.map { it.site.road }.distinct().mapNotNull { road ->
+            val onRoad = candidates.filter { it.site.road == road }
+            val nearestAny = onRoad.minByOrNull { it.distanceMeters } ?: return@mapNotNull null
+            // Meetpunten zonder bekende rijbaan liggen vaak op toe- en
+            // afritten, met een eigen kilometrering. Ligt er een
+            // hoofdrijbaanpunt bijna even dichtbij, dan is dat de betere referentie.
+            val nearest = onRoad
+                .filter { it.site.carriageway != Carriageway.UNKNOWN }
+                .minByOrNull { it.distanceMeters }
+                ?.takeIf { it.distanceMeters <= nearestAny.distanceMeters + MAIN_CARRIAGEWAY_PREFERENCE_METERS }
+                ?: nearestAny
+            val pool = onRoad
+                .filter { it.site.carriageway != Carriageway.UNKNOWN }
+                .takeIf { it.size >= 2 } ?: onRoad
+            val (kilometer, distance) = projectOnRoad(latitude, longitude, nearest, onRoad)
+            RoadCandidate(road, nearest, pool, kilometer, distance)
+        }.minByOrNull { it.distanceToRoad } ?: return null
+
+        if (best.distanceToRoad > maxDistanceToRoadMeters) return null
         return RoadPosition(
-            road = road,
-            carriageway = carriagewayFor(onSameRoad, nearest, bearingDegrees),
-            kilometer = interpolatedKilometer(latitude, longitude, nearest, onSameRoad),
-            distanceToRoadMeters = nearest.distanceMeters,
+            road = best.road,
+            carriageway = carriagewayFor(best.pool, best.nearest, bearingDegrees),
+            kilometer = best.kilometer,
+            distanceToRoadMeters = best.distanceToRoad,
         )
     }
 
+    private data class RoadCandidate(
+        val road: String,
+        val nearest: Candidate,
+        val pool: List<Candidate>,
+        val kilometer: Double,
+        val distanceToRoad: Double,
+    )
+
     /**
-     * Meetpunten staan honderden meters uit elkaar; de kilometer van het
-     * dichtstbijzijnde punt overnemen zat er dus tot een paar honderd meter
-     * naast. Daarom projecteren we de positie op de lijn naar het volgende
-     * meetpunt van dezelfde rijbaan en dezelfde bron (bronnen gebruiken soms
-     * een iets andere kilometrering) en interpoleren daartussen.
+     * Projecteert de positie op de weglijn van één weg: alle lijnstukken
+     * tussen opeenvolgende meetpunten van dezelfde bron en rijbaan
+     * (bronnen gebruiken soms een iets andere kilometrering, en een lijn
+     * tussen twee rijbanen is geen weg). Het dichtstbijzijnde lijnstuk wint.
+     * Levert de geinterpoleerde kilometer (meetpunten staan honderden meters
+     * uit elkaar; de kilometer van het punt zelf overnemen zat er tot een
+     * paar honderd meter naast) en de afstand tot de weg.
+     *
+     * Zonder lijnstukken blijft de afstand tot [nearest] zelf over.
      */
-    private fun interpolatedKilometer(
+    private fun projectOnRoad(
         latitude: Double,
         longitude: Double,
         nearest: Candidate,
-        onSameRoad: List<Candidate>,
-    ): Double {
-        val source = nearest.site.siteId.substringBeforeLast('_', "")
-        val other = onSameRoad
-            .filter { it.site.carriageway == nearest.site.carriageway }
-            .filter { it.site.siteId.substringBeforeLast('_', "") == source }
-            .filter { abs(it.kilometer - nearest.kilometer) in 0.05..2.0 }
-            .minByOrNull { it.distanceMeters }
-            ?: return nearest.kilometer
+        onRoad: List<Candidate>,
+    ): Pair<Double, Double> {
         val metersPerDegreeLon = Geo.METERS_PER_DEGREE_LAT * cos(Math.toRadians(latitude))
-        val bx = (other.longitude - nearest.longitude) * metersPerDegreeLon
-        val by = (other.latitude - nearest.latitude) * Geo.METERS_PER_DEGREE_LAT
-        val px = (longitude - nearest.longitude) * metersPerDegreeLon
-        val py = (latitude - nearest.latitude) * Geo.METERS_PER_DEGREE_LAT
-        val lengthSquared = bx * bx + by * by
-        if (lengthSquared < 1.0) return nearest.kilometer
-        // Het tweede meetpunt kan ook áchter je liggen; dan wordt t negatief.
-        val t = ((px * bx + py * by) / lengthSquared).coerceIn(-1.0, 1.0)
-        return nearest.kilometer + t * (other.kilometer - nearest.kilometer)
+        val segments = onRoad
+            .groupBy { sourceOf(it.site.siteId) to it.site.carriageway }
+            .values
+            .flatMap { line -> line.sortedBy { it.kilometer }.zipWithNext() }
+            .filter { (a, b) -> b.kilometer - a.kilometer in 0.05..2.0 }
+        var best = nearest.kilometer to nearest.distanceMeters
+        for ((a, b) in segments) {
+            val bx = (b.longitude - a.longitude) * metersPerDegreeLon
+            val by = (b.latitude - a.latitude) * Geo.METERS_PER_DEGREE_LAT
+            val px = (longitude - a.longitude) * metersPerDegreeLon
+            val py = (latitude - a.latitude) * Geo.METERS_PER_DEGREE_LAT
+            val lengthSquared = bx * bx + by * by
+            if (lengthSquared < 1.0) continue
+            val t = ((px * bx + py * by) / lengthSquared).coerceIn(0.0, 1.0)
+            val distance = sqrt((px - t * bx) * (px - t * bx) + (py - t * by) * (py - t * by))
+            if (distance < best.second) {
+                best = a.kilometer + t * (b.kilometer - a.kilometer) to distance
+            }
+        }
+        return best
+    }
+
+    /**
+     * De bron van een meetpunt: de eerste twee delen van het id, bijv.
+     * `RWS01_MONIBAS` uit `RWS01_MONIBAS_0011hrr1131ra_1`. Meetpunten uit
+     * dezelfde bron delen hun kilometrering.
+     */
+    private fun sourceOf(siteId: String): String {
+        val parts = siteId.split('_')
+        return if (parts.size < 3) "" else "${parts[0]}_${parts[1]}"
     }
 
     private fun candidatesNear(latitude: Double, longitude: Double): List<Candidate> {

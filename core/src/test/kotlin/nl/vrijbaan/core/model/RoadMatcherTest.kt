@@ -79,4 +79,20 @@ class RoadMatcherTest {
         val position = matcher.match(52.0, 5.01333, bearingDegrees = 90.0)
         assertEquals(10.933, position!!.kilometer, 0.01)
     }
+
+    @Test
+    fun `halverwege twee meetpunten op de weg is nog steeds op de weg`() {
+        // 340 m van beide meetpunten, maar precies op de lijn ertussen.
+        val position = matcher.match(52.0, 5.015, bearingDegrees = 90.0)
+        assertEquals(11.05, position!!.kilometer, 0.01)
+        assertTrue(position.distanceToRoadMeters < 1.0)
+    }
+
+    @Test
+    fun `meer dan 100 meter naast de weg is geen match`() {
+        // 167 m ten noorden van de weglijn, bijvoorbeeld een parallelweg.
+        assertNull(matcher.match(52.0015, 5.015, bearingDegrees = 90.0))
+        // 78 m ernaast telt nog wel.
+        assertEquals("A2", matcher.match(52.0007, 5.015, bearingDegrees = 90.0)?.road)
+    }
 }
