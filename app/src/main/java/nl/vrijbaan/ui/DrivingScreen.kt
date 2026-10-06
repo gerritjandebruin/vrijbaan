@@ -157,7 +157,7 @@ private fun HeroCard(ahead: RoadAhead, places: PlaceIndex) {
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Text(
+                    PlaceText(
                         here.towards ?: directionLabel(position.carriageway),
                         style = MaterialTheme.typography.headlineMedium,
                         maxLines = 1,
@@ -166,7 +166,7 @@ private fun HeroCard(ahead: RoadAhead, places: PlaceIndex) {
                 }
             }
             placesLabel(here.previous, here.next)?.let {
-                Text(
+                PlaceText(
                     it,
                     modifier = Modifier.padding(top = 10.dp),
                     style = MaterialTheme.typography.bodyMedium,
@@ -396,7 +396,7 @@ fun PlaceLine(text: String) {
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.width(4.dp))
-        Text(
+        PlaceText(
             text,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

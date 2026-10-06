@@ -19,6 +19,9 @@ import nl.vrijbaan.ui.DrivingScreen
 import nl.vrijbaan.ui.OverviewScreen
 import nl.vrijbaan.ui.SettingsScreen
 import nl.vrijbaan.ui.VrijbaanTheme
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.Test
 
@@ -150,6 +153,29 @@ class ScreensSnapshotTest {
             locationTableSize = 20_577,
         )
         OverviewScreen(state, places, "", {}, it)
+    }
+
+    /** Het knooppunt-icoon in de tekstgroottes waarin het in de app staat. */
+    @Test
+    fun junctionIcon() {
+        paparazzi.snapshot {
+            VrijbaanTheme(darkTheme = true) {
+                androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
+                    androidx.compose.foundation.layout.Column(
+                        modifier = androidx.compose.ui.Modifier.padding(24.dp),
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(20.dp),
+                    ) {
+                        nl.vrijbaan.ui.JunctionIcon(
+                            androidx.compose.ui.graphics.Color.White,
+                            androidx.compose.ui.Modifier.size(160.dp),
+                        )
+                        nl.vrijbaan.ui.PlaceText("Knooppunt Watergraafsmeer", style = androidx.compose.material3.MaterialTheme.typography.headlineMedium)
+                        nl.vrijbaan.ui.PlaceText("tussen knp. Watergraafsmeer en afrit 1 Diemen-Noord")
+                        nl.vrijbaan.ui.PlaceText("→ Knooppunt Oudenrijn", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
+        }
     }
 
     @Test

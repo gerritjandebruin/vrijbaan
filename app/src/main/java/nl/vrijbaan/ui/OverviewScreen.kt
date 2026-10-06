@@ -178,7 +178,7 @@ private fun RoadTitle(road: String, towards: String?, modifier: Modifier = Modif
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         RoadShield(road)
         Spacer(Modifier.width(10.dp))
-        Text(
+        PlaceText(
             towards?.let { "→ $it" } ?: "",
             style = MaterialTheme.typography.titleMedium,
             maxLines = 1,

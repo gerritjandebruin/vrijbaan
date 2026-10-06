@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import nl.vrijbaan.core.model.LaneSign
 import nl.vrijbaan.core.model.SignalAspect
@@ -282,3 +285,78 @@ fun nl(pattern: String, vararg args: Any?): String = String.format(Dutch, patter
 
 fun formatDistance(km: Double): String =
     if (km < 1.0) nl("%.0f m", (km * 1000 / 50).toInt() * 50.0) else nl("%.1f km", km)
+
+/**
+ * Knooppunt-icoon: een klaverblad van bovenaf, twee kruisende wegen met
+ * een lus in elk kwadrant. Vervangt het woord "knooppunt" in plaatsnamen
+ * (zie [PlaceText]).
+ */
+@Composable
+fun JunctionIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val s = size.minDimension
+        val c = center
+        val road = s * 0.11f
+        val loop = s * 0.075f
+        // Twee wegen die elkaar kruisen.
+        drawLine(color, Offset(c.x - s / 2, c.y), Offset(c.x + s / 2, c.y), road, StrokeCap.Round)
+        drawLine(color, Offset(c.x, c.y - s / 2), Offset(c.x, c.y + s / 2), road, StrokeCap.Round)
+        // Vier lussen, elk in een kwadrant, die beide wegen raken.
+        val r = s * 0.15f
+        val d = r + road / 2
+        listOf(-1f to -1f, 1f to -1f, -1f to 1f, 1f to 1f).forEach { (dx, dy) ->
+            drawCircle(color, r, Offset(c.x + dx * d, c.y + dy * d), style = Stroke(loop))
+        }
+    }
+}
+
+private const val JUNCTION_ICON = "knooppunt"
+
+/** "knp. Oudenrijn" (VILD-punten) en "Knooppunt Watergraafsmeer" (richtingnamen). */
+private val junctionWords = Regex("""(?<![\p{L}])(knp\.|[Kk]nooppunt)\s+""")
+
+/**
+ * Tekst met plaatsnamen, waarin het woord "knooppunt" (of "knp.") een
+ * icoon wordt: "tussen [icoon] Oudenrijn en afrit 9 Nieuwegein".
+ */
+@Composable
+fun PlaceText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: androidx.compose.ui.text.style.TextOverflow = androidx.compose.ui.text.style.TextOverflow.Clip,
+) {
+    val annotated = androidx.compose.ui.text.buildAnnotatedString {
+        var last = 0
+        junctionWords.findAll(text).forEach { match ->
+            append(text.substring(last, match.range.first))
+            appendInlineContent(JUNCTION_ICON, "knooppunt ")
+            last = match.range.last + 1
+        }
+        append(text.substring(last))
+    }
+    val inline = mapOf(
+        JUNCTION_ICON to androidx.compose.foundation.text.InlineTextContent(
+            androidx.compose.ui.text.Placeholder(
+                width = 1.3.em,
+                height = 1.em,
+                placeholderVerticalAlign = androidx.compose.ui.text.PlaceholderVerticalAlign.TextCenter,
+            ),
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                JunctionIcon(color, Modifier.fillMaxHeight().aspectRatio(1f))
+            }
+        },
+    )
+    Text(
+        annotated,
+        modifier = modifier,
+        style = style,
+        color = color,
+        maxLines = maxLines,
+        overflow = overflow,
+        inlineContent = inline,
+    )
+}
