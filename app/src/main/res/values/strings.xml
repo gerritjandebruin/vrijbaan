@@ -33,12 +33,7 @@
     <string name="here">Hier</string>
     <string name="clear_road_title">Vrije baan</string>
     <string name="nothing_ahead">Geen borden of langzaam verkeer binnen %1$s km.</string>
-    <string name="lane_closed_one">Strook %1$d dicht</string>
-    <string name="lanes_closed">Strook %1$s dicht</string>
-    <string name="merge">Invoegen</string>
-    <string name="end_of_restrictions">Einde beperkingen</string>
     <string name="gantry_run">t/m %1$s</string>
-    <string name="gantry_other">Matrixbord</string>
     <string name="stretch_jam_title">File</string>
     <string name="stretch_slow_title">Langzaam</string>
     <string name="stretch_detail">%1$s lang, laagste meting %2$s km/u</string>

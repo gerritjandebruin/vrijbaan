@@ -329,11 +329,15 @@ private fun GantryRow(gantry: GantryAhead, first: Boolean, last: Boolean) {
     TimelineRow(gantry.distanceKm, dot, first, last) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             LaneBoards(gantry.lanes)
-            Text(
-                gantryLabel(gantry),
-                style = MaterialTheme.typography.titleMedium,
-                color = if (gantry.hasClosure) traffic.jam else MaterialTheme.colorScheme.onSurface,
-            )
+            // Wat de borden zeggen, zie je aan de borden zelf; alleen hoe ver
+            // een reeks gelijke portalen doorloopt, staat er niet op.
+            if (gantry.gantryCount > 1) {
+                Text(
+                    stringResource(R.string.gantry_run, formatDistance(gantry.untilDistanceKm)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -404,32 +408,6 @@ fun PlaceLine(text: String) {
             overflow = TextOverflow.Ellipsis,
         )
     }
-}
-
-@Composable
-private fun gantryLabel(gantry: GantryAhead): String {
-    val closed = gantry.lanes.filter { it.aspect == SignalAspect.RED_CROSS }.mapNotNull { it.lane }
-    val parts = buildList {
-        if (closed.isNotEmpty()) {
-            add(
-                if (closed.size == 1) {
-                    stringResource(R.string.lane_closed_one, closed.single())
-                } else {
-                    stringResource(R.string.lanes_closed, closed.joinToString(" en "))
-                },
-            )
-        } else if (gantry.lanes.any { it.aspect == SignalAspect.MERGE_LEFT || it.aspect == SignalAspect.MERGE_RIGHT }) {
-            add(stringResource(R.string.merge))
-        }
-        gantry.speedLimitKmh?.let { add("$it km/u") }
-        if (gantry.lanes.all { it.aspect == SignalAspect.END_OF_RESTRICTIONS || it.aspect == SignalAspect.BLANK }) {
-            add(stringResource(R.string.end_of_restrictions))
-        }
-        if (gantry.gantryCount > 1) {
-            add(stringResource(R.string.gantry_run, formatDistance(gantry.untilDistanceKm)))
-        }
-    }
-    return parts.joinToString(" · ").ifEmpty { stringResource(R.string.gantry_other) }
 }
 
 @Composable
