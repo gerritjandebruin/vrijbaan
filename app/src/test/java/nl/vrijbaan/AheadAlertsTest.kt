@@ -85,7 +85,7 @@ class AheadAlertsTest {
     @Test
     fun sectionControlWhenEnteringOffRoad() {
         val alerts = AheadAlerts()
-        val entering = listOf(nl.vrijbaan.api.SectionControl("Trajectcontrole N381 rechts", 0.0, 9.2, 9.3, true, 100, null, 20035910))
+        val entering = listOf(nl.vrijbaan.api.SectionControl("Trajectcontrole N381 rechts", 0.0, 9.2, 9.3, isHere = true, maxSpeedKmh = 100, osmId = 20035910))
         val alert = checkNotNull(alerts.checkSections(entering))
         assertEquals("Trajectcontrole van 9,3 kilometer, maximaal 100.", alert.spoken)
         assertNull(alerts.checkSections(entering.map { it.copy(untilDistanceKm = 8.0) }))
