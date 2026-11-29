@@ -92,6 +92,20 @@ def test_een_extra_lege_strook_breekt_een_reeks_gelijke_portalen_niet():
     assert gantry.gantry_count == 2
 
 
+def test_overal_dezelfde_snelheid_is_een_regel_ook_bij_een_ander_aantal_stroken():
+    signs = [sign(52.0, lane, SignalAspect.SPEED_LIMIT, 80) for lane in (1, 2, 3)]
+    signs += [sign(52.6, lane, SignalAspect.SPEED_LIMIT, 80) for lane in (1, 2, 3, 4)]
+    signs += [sign(53.2, 1, SignalAspect.SPEED_LIMIT, 80), sign(53.2, 2, SignalAspect.SPEED_LIMIT, 80)]
+    signs += [sign(53.2, 3, SignalAspect.BLANK)]
+    # Een andere snelheid, of een strook met iets anders dan een snelheid, is wel een nieuwe regel.
+    signs += [sign(54.0, lane, SignalAspect.SPEED_LIMIT, 70) for lane in (1, 2, 3)]
+    signs += [sign(54.6, 1, SignalAspect.SPEED_LIMIT, 70), sign(54.6, 2, SignalAspect.MERGE_LEFT)]
+    gantries = [i for i in builder.build(RIGHT, signs, []).items if isinstance(i, GantryAhead)]
+    assert [(g.gantry_count, g.speed_limit_kmh) for g in gantries] == [(3, 80), (1, 70), (1, 70)]
+    assert gantries[0].until_distance_km == approx(3.2)
+    assert [lane.lane for lane in gantries[0].lanes] == [1, 2, 3]
+
+
 def test_lege_portalen_verschijnen_niet_in_de_lijst():
     assert builder.build(RIGHT, [sign(52.0, 1, SignalAspect.BLANK)], []).items == []
 

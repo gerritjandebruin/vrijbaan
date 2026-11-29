@@ -215,8 +215,32 @@ class RoadAheadBuilder:
         return sorted(result, key=lambda g: g.distance_km)
 
     @staticmethod
+    def _uniform_limit(gantry: GantryAhead) -> int | None:
+        """De snelheid als elk bord van het portaal dezelfde maximumsnelheid toont, anders None."""
+        shown = gantry.shown()
+        limits = {lane.speed_limit_kmh for lane in shown if lane.aspect == SignalAspect.SPEED_LIMIT}
+        if not shown or len(limits) != 1 or any(lane.aspect != SignalAspect.SPEED_LIMIT for lane in shown):
+            return None
+        return limits.pop()
+
+    @staticmethod
+    def _same_picture(a: GantryAhead, b: GantryAhead) -> bool:
+        """Hetzelfde beeld: dezelfde borden per strook, of overal dezelfde snelheid.
+
+        Dat laatste ook bij een ander aantal stroken (een invoegstrook erbij, een strook eraf): zes keer
+        "80" onder elkaar zegt niets wat één regel "80 t/m ..." niet zegt.
+        """
+        if a.shown() == b.shown():
+            return True
+        limit = RoadAheadBuilder._uniform_limit(a)
+        return limit is not None and limit == RoadAheadBuilder._uniform_limit(b)
+
+    @staticmethod
     def _collapse(gantries: list[GantryAhead]) -> list[GantryAhead]:
-        """Opeenvolgende portalen met hetzelfde beeld worden één regel; een leeg portaal onderbreekt."""
+        """Opeenvolgende portalen met hetzelfde beeld worden één regel; een leeg portaal onderbreekt.
+
+        De regel toont de borden van het eerste portaal van de reeks.
+        """
         result: list[GantryAhead] = []
         run: GantryAhead | None = None
         for gantry in gantries:
@@ -224,7 +248,7 @@ class RoadAheadBuilder:
                 if run is not None:
                     result.append(run)
                 run = None
-            elif run is not None and run.shown() == gantry.shown():
+            elif run is not None and RoadAheadBuilder._same_picture(run, gantry):
                 run = replace(run, until_distance_km=gantry.distance_km, gantry_count=run.gantry_count + 1)
             else:
                 if run is not None:
