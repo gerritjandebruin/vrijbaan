@@ -121,6 +121,12 @@ gefilterd op één weg.
 De coördinaten van de snelweglussen langs een weg, in rijrichting (van `from_km` naar `to_km`). De
 webapp gebruikt dit voor de ritsimulatie.
 
+### `GET /api/section_controls`
+
+Alle trajectcontroles als GeoJSON (`FeatureCollection`), één `LineString` per sectie en rijrichting, met
+`name`, `road`, `max_speed_kmh`, `max_speed_conditional`, `length_km` en een link naar de relatie in
+OpenStreetMap. Direct in te laden in Kepler.gl of QGIS. Gegevens © OpenStreetMap-bijdragers (ODbL).
+
 ### `GET /api/health`
 
 Of er gegevens zijn, hoe oud ze zijn (laatste ronde, en per feed sinds de publicatie door NDW), de

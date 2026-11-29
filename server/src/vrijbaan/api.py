@@ -22,6 +22,7 @@ from typing import Annotated, Any
 
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .ahead import GantryAhead, RoadAhead, RoadAheadBuilder, SlowStretch
@@ -314,6 +315,38 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             ],
             "closures": [_closure(c, places) for c in closures],
         }
+
+    @app.get("/api/section_controls")
+    def section_controls() -> JSONResponse:
+        """Alle trajectcontroles als GeoJSON, één lijn per sectie en rijrichting (bijv. voor Kepler.gl)."""
+        features = [
+            {
+                "type": "Feature",
+                "id": s.osm_id,
+                # GeoJSON is lengtegraad eerst.
+                "geometry": {"type": "LineString", "coordinates": [[lon, lat] for lat, lon in s.points]},
+                "properties": {
+                    "name": s.name,
+                    "road": s.road,
+                    "max_speed_kmh": s.max_speed_kmh,
+                    "max_speed_conditional": s.max_speed_conditional,
+                    "length_km": _r(s.length_km, 3),
+                    "osm_id": s.osm_id,
+                    "osm_url": f"https://www.openstreetmap.org/relation/{s.osm_id}",
+                },
+            }
+            for s in state.sections
+        ]
+        return JSONResponse(
+            {
+                "type": "FeatureCollection",
+                "attribution": f"{ATTRIBUTION}, ODbL",
+                "loaded_at": state.sections_loaded_at,
+                "features": features,
+            },
+            media_type="application/geo+json",
+            headers={"Content-Disposition": 'inline; filename="trajectcontroles.geojson"'},
+        )
 
     @app.get("/api/route")
     def route(

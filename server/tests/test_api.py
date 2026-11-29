@@ -95,6 +95,22 @@ def test_naast_de_weg_is_off_road():
         assert client.get("/api/ahead", params={"lat": 52.1, "lon": 5.01}).json()["status"] == "off_road"
 
 
+def test_alle_trajectcontroles_als_geojson():
+    from vrijbaan.sections import Section
+
+    client = make_client()
+    state = client.app.state.feed
+    state.sections = [
+        Section(7, "Trajectcontrole A2 rechts", "A2", 100, None, ((52.0, 5.0), (52.0, 5.01)), (0.0, 685.6))
+    ]
+    body = client.get("/api/section_controls").json()
+    assert body["type"] == "FeatureCollection"
+    (feature,) = body["features"]
+    assert feature["geometry"]["coordinates"] == [[5.0, 52.0], [5.01, 52.0]]
+    assert feature["properties"]["max_speed_kmh"] == 100
+    assert "OpenStreetMap" in body["attribution"]
+
+
 def test_zonder_gegevens_wacht_de_server():
     state = FeedState(Settings())
     with TestClient(create_app(state, background=False)) as client:
