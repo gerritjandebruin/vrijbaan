@@ -36,6 +36,18 @@ ophalen levert niets op. `/api/health` toont die leeftijd per feed.
 | `VRIJBAAN_CORS_ORIGINS` | `*` | toegestane origins, kommagescheiden |
 | `VRIJBAAN_WEB_DIR` | `web/dist` | de gebouwde webapp; bestaat de map, dan serveert de server hem op `/` |
 
+## Uitrollen
+
+De `Dockerfile` in de root van de repo bouwt server en webapp samen tot één image. Bij een versietag
+(`git tag v0.1.0 && git push origin v0.1.0`) test de workflow `server-image.yml` alles en publiceert hij
+`ghcr.io/gerritjandebruin/{aarch64,amd64}-vrijbaan:<versie>`. Thuis draait dat image als Home
+Assistant-add-on uit [hassio-addons](https://github.com/gerritjandebruin/hassio-addons); daar staat ook
+hoe Home Assistant bij het (privé) image komt. Los kan ook:
+
+```bash
+docker run -p 8000:8000 -v vrijbaan-data:/data ghcr.io/gerritjandebruin/amd64-vrijbaan:0.1.0
+```
+
 ## API
 
 ### `GET /api/ahead`

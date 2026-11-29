@@ -134,6 +134,8 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
     async def lifespan(_: FastAPI):
         if not logging.getLogger("vrijbaan").handlers and not logging.getLogger().handlers:
             logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+        # Elke aanvraag naar NDW loggen is ruis; de ronde zelf staat al in het log.
+        logging.getLogger("httpx").setLevel(logging.WARNING)
         if not len(state.places):
             await asyncio.to_thread(state.load_places)
         task = asyncio.create_task(keep_fresh()) if background else None

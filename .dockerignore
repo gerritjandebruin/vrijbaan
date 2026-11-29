@@ -1,0 +1,17 @@
+# Alleen server/, web/ en het plaatsnamenbestand gaan het image in.
+**/.git
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+web/dist
+server/data
+server/build
+.gradle
+build
+**/build
+app/src/test
+core
+gradle
+*.apk
