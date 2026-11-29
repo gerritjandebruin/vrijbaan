@@ -35,7 +35,12 @@ from .position import RoadMatcher, RoadPosition
 
 log = logging.getLogger(__name__)
 
-OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+#: Openbare Overpass-servers; de eerste die antwoordt wint. De hoofdserver geeft bij drukte een 504.
+OVERPASS_URLS = (
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+)
 OVERPASS_QUERY = """[out:json][timeout:120];
 area["ISO3166-1"="NL"][admin_level=2]->.nl;
 relation(area.nl)["type"="enforcement"]["enforcement"="average_speed"]->.r;
@@ -241,9 +246,18 @@ def fetch_sections(cache: Path, max_age_seconds: float, client: httpx.Client | N
         own = client is None
         client = client or httpx.Client(timeout=180, headers={"User-Agent": "vrijbaan-server"})
         try:
-            response = client.post(OVERPASS_URL, data={"data": OVERPASS_QUERY})
-            response.raise_for_status()
-            data = response.json()
+            data = None
+            for url in OVERPASS_URLS:
+                try:
+                    response = client.post(url, data={"data": OVERPASS_QUERY})
+                    response.raise_for_status()
+                    data = response.json()
+                    break
+                except (httpx.HTTPError, ValueError) as e:
+                    log.info("Overpass %s: %s", url, e)
+                    last: Exception = e
+            if data is None:
+                raise last
         finally:
             if own:
                 client.close()

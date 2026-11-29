@@ -131,14 +131,18 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
     state = state or FeedState(settings)
 
     async def keep_sections() -> None:
-        """Trajectcontroles bij het starten en daarna wekelijks; mislukt het, dan over een uur opnieuw."""
+        """Trajectcontroles bij het starten en daarna wekelijks.
+
+        Mislukt het ophalen en is er nog niets, dan na 5 minuten opnieuw; staat er al een (oudere) lijst,
+        dan na een uur.
+        """
         while True:
             if state.sections_due():
                 try:
                     await asyncio.to_thread(state.load_sections)
                 except Exception as e:  # noqa: BLE001 - zonder trajectcontroles werkt de rest gewoon
                     log.warning("Trajectcontroles ophalen mislukt: %s", e)
-                    await asyncio.sleep(3600)
+                    await asyncio.sleep(300 if not state.sections else 3600)
                     continue
             await asyncio.sleep(3600)
 
