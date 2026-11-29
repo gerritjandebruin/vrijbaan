@@ -34,6 +34,7 @@ ophalen levert niets op. `/api/health` toont die leeftijd per feed.
 | `VRIJBAAN_REFRESH_SECONDS` | `60` | verversinterval van de feeds |
 | `VRIJBAAN_REFRESH_OFFSET_SECONDS` | `13` | hoeveel seconden na de hele minuut er wordt opgehaald |
 | `VRIJBAAN_CORS_ORIGINS` | `*` | toegestane origins, kommagescheiden |
+| `VRIJBAAN_WEB_DIR` | `web/dist` | de gebouwde webapp; bestaat de map, dan serveert de server hem op `/` |
 
 ## API
 
@@ -79,6 +80,11 @@ linkerstrook. `aspect` is een van `red_cross`, `merge_left`, `merge_right`, `clo
 
 Landelijke files, elk met de afsluitingen erin of tot 5 km verderop, plus alle afsluitingen; optioneel
 gefilterd op één weg.
+
+### `GET /api/route?road=A2&carriageway=R&from_km=30&to_km=75`
+
+De coördinaten van de snelweglussen langs een weg, in rijrichting (van `from_km` naar `to_km`). De
+webapp gebruikt dit voor de ritsimulatie.
 
 ### `GET /api/health`
 

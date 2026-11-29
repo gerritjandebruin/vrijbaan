@@ -37,6 +37,10 @@ class Settings:
     #: Was er nog niets nieuws (304), dan zo vaak opnieuw proberen, elke `refresh_retry_seconds`.
     refresh_retries: int = 6
     refresh_retry_seconds: float = 5.0
+    #: De gebouwde webapp (`npm run build` in web/); de server serveert hem op / als hij bestaat.
+    web_dir: Path = field(
+        default_factory=lambda: Path(os.environ.get("VRIJBAAN_WEB_DIR", _SERVER_DIR.parent / "web" / "dist"))
+    )
     #: Hoe oud de configuratietabel mag worden voordat hij opnieuw gedownload wordt.
     location_table_max_age_seconds: float = 7 * 24 * 3600
     cors_origins: list[str] = field(default_factory=_origins)

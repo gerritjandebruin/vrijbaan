@@ -1,0 +1,167 @@
+/**
+ * Client voor de Vrijbaan-server (server/ in deze repo). De typen volgen de JSON van de server één-op-één;
+ * zie server/README.md voor de betekenis van de velden.
+ */
+
+export type Carriageway = 'R' | 'L' | '?';
+
+export type Aspect =
+  | 'red_cross'
+  | 'merge_left'
+  | 'merge_right'
+  | 'closed_ahead'
+  | 'speed_limit'
+  | 'lane_open'
+  | 'end_of_restrictions'
+  | 'blank'
+  | 'unknown';
+
+export interface Place {
+  label: string;
+  name: string;
+  kind: 'JUNCTION' | 'EXIT' | 'CROSSING' | 'STRUCTURE';
+  km: number;
+}
+
+export interface Lane {
+  lane: number | null;
+  aspect: Aspect;
+  speed_limit_kmh: number | null;
+}
+
+export interface GantryItem {
+  type: 'gantry';
+  distance_km: number;
+  until_distance_km: number;
+  km: number;
+  gantry_count: number;
+  has_closure: boolean;
+  speed_limit_kmh: number | null;
+  lanes: Lane[];
+}
+
+export interface SlowItem {
+  type: 'slow';
+  distance_km: number;
+  until_distance_km: number;
+  km: number;
+  level: 'slow' | 'jam';
+  is_here: boolean;
+  average_speed_kmh: number;
+  min_speed_kmh: number;
+}
+
+export type AheadItem = GantryItem | SlowItem;
+
+/** Toestand voor de rijrichting; de client stuurt hem bij elke aanvraag terug. */
+export interface Tracker {
+  road: string | null;
+  anchor_km: number;
+  direction: Carriageway;
+}
+
+export interface OnRoad {
+  status: 'on_road';
+  updated_at: number | null;
+  tracker: Tracker;
+  position: { road: string; carriageway: Carriageway; km: number; distance_to_road_m: number };
+  place: { towards: string | null; label: string | null; previous: Place | null; next: Place | null };
+  direction_known: boolean;
+  speed_here_kmh: number | null;
+  sign_here_kmh: number | null;
+  lookahead_km: number;
+  profile: { from_km: number; to_km: number; average_speed_kmh: number | null }[];
+  items: AheadItem[];
+}
+
+export type Ahead =
+  | OnRoad
+  | { status: 'off_road' | 'awaiting_data'; updated_at: number | null; tracker: null };
+
+export interface Closure {
+  sign_id: string;
+  road: string | null;
+  carriageway: Carriageway;
+  km: number | null;
+  lane: number | null;
+  aspect: Aspect;
+  hard: boolean;
+  towards: string | null;
+  near: Place | null;
+}
+
+export interface Jam {
+  road: string;
+  carriageway: Carriageway;
+  km_from: number;
+  km_to: number;
+  length_km: number;
+  average_speed_kmh: number;
+  min_speed_kmh: number;
+  towards: string | null;
+  label: string | null;
+  closures: Closure[];
+}
+
+export interface Overview {
+  updated_at: number | null;
+  jams: Jam[];
+  closures: Closure[];
+}
+
+export interface Health {
+  ready: boolean;
+  updated_at: number | null;
+  signals_age_seconds: number | null;
+  speeds_age_seconds: number | null;
+  location_table_size: number;
+  signals: number;
+  measurements: number;
+  last_error: string | null;
+}
+
+export interface RoutePoint {
+  km: number;
+  lat: number;
+  lon: number;
+}
+
+/** Bytes die deze sessie over de lijn gingen, voor de 4G-rekening. */
+let bytesThisSession = 0;
+export const sessionBytes = () => bytesThisSession;
+
+async function get<T>(path: string, params: Record<string, string | number | null | undefined> = {}): Promise<T> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== null && value !== undefined) query.set(key, String(value));
+  }
+  const response = await fetch(`${path}?${query}`);
+  if (!response.ok) throw new Error(`Server gaf HTTP ${response.status}`);
+  const text = await response.text();
+  bytesThisSession += Number(response.headers.get('content-length')) || text.length;
+  return JSON.parse(text) as T;
+}
+
+export interface Fix {
+  lat: number;
+  lon: number;
+  bearing: number | null;
+}
+
+export function fetchAhead(fix: Fix, tracker: Tracker | null, lookaheadKm: number): Promise<Ahead> {
+  return get<Ahead>('/api/ahead', {
+    lat: fix.lat.toFixed(6),
+    lon: fix.lon.toFixed(6),
+    bearing: fix.bearing === null ? null : ((fix.bearing % 360) + 360) % 360,
+    lookahead: lookaheadKm,
+    road: tracker?.road,
+    anchor_km: tracker?.road ? tracker.anchor_km : null,
+    direction: tracker?.direction,
+  });
+}
+
+export const fetchOverview = (road?: string) => get<Overview>('/api/overview', { road: road || null });
+export const fetchHealth = () => get<Health>('/api/health');
+
+export const fetchRoute = (road: string, carriageway: Carriageway, fromKm: number, toKm: number) =>
+  get<{ points: RoutePoint[] }>('/api/route', { road, carriageway, from_km: fromKm, to_km: toKm });

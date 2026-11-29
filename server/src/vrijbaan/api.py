@@ -22,6 +22,7 @@ from typing import Annotated, Any
 
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .ahead import GantryAhead, RoadAhead, RoadAheadBuilder, SlowStretch
 from .jams import ClosureCorrelator
@@ -259,6 +260,38 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             ],
             "closures": [_closure(c, places) for c in closures],
         }
+
+    @app.get("/api/route")
+    def route(
+        road: str,
+        carriageway: Carriageway,
+        from_km: float,
+        to_km: float,
+    ) -> dict[str, Any]:
+        """Meetpuntcoördinaten langs een weg, in rijrichting: een echte route voor de ritsimulatie.
+
+        Alleen de snelweglussen (MONIBAS) van één rijbaan; die liggen op de hoofdrijbaan en delen hun
+        kilometrering, zodat de route niet heen en weer springt.
+        """
+        low, high = min(from_km, to_km), max(from_km, to_km)
+        points = sorted(
+            (
+                s
+                for s in state.snapshot.table.positioned
+                if s.road.upper() == road.strip().upper()
+                and s.carriageway == carriageway
+                and "MONIBAS" in s.site_id
+                and low <= s.kilometer <= high
+            ),
+            key=lambda s: s.kilometer,
+            reverse=from_km > to_km,
+        )
+        return {"points": [{"km": _r(s.kilometer), "lat": s.latitude, "lon": s.longitude} for s in points]}
+
+    web_dir = settings.web_dir
+    if web_dir.is_dir():
+        # De gebouwde webapp; alles wat geen /api is, valt terug op index.html (één pagina).
+        app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
 
     return app
 

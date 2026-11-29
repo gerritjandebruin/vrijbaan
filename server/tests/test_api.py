@@ -111,3 +111,15 @@ def test_overview_koppelt_files_aan_afsluitingen():
     assert [c["sign_id"] for c in body["closures"]] == ["bord-1"]
     # Oudenrijn ligt op km 14.0, precies 1,5 km verderop: nog net "bij".
     assert body["closures"][0]["near"]["label"] == "knp. Oudenrijn"
+
+
+def test_route_geeft_meetpunten_in_rijrichting():
+    with make_client() as client:
+        up = client.get(
+            "/api/route", params={"road": "A2", "carriageway": "R", "from_km": 10.5, "to_km": 13}
+        ).json()
+        down = client.get(
+            "/api/route", params={"road": "A2", "carriageway": "R", "from_km": 13, "to_km": 10.5}
+        ).json()
+    assert [p["km"] for p in up["points"]] == [10.7, 11.4, 12.1, 12.8]
+    assert [p["km"] for p in down["points"]] == [12.8, 12.1, 11.4, 10.7]
