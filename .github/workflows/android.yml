@@ -1,13 +1,13 @@
 name: Android-app
 
-# Test de app, maakt schermafbeeldingen (Paparazzi) en bouwt de APK. Bij een push naar main of
-# python-server komt de APK in de pre-release "app-laatste", te downloaden op de telefoon via
+# Test de app, maakt schermafbeeldingen (Paparazzi) en bouwt de APK. Bij een push naar main komt de
+# APK in de pre-release "app-laatste", te downloaden op de telefoon via
 # github.com/gerritjandebruin/vrijbaan/releases. De APK is getekend met de vaste debugsleutel
 # app/debug.keystore, zodat elke nieuwe versie als update over de vorige installeert.
 
 on:
   push:
-    branches: [main, python-server]
+    branches: [main]
     paths: ["app/**", "gradle/**", "*.gradle.kts", "gradle.properties", ".github/workflows/android.yml"]
   pull_request:
     paths: ["app/**", "gradle/**", "*.gradle.kts"]

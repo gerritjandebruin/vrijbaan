@@ -6,7 +6,7 @@ name: Server-image
 
 on:
   push:
-    branches: [main, python-server]
+    branches: [main]
     paths: ["server/**", "web/**", "Dockerfile", ".github/workflows/server-image.yml"]
     tags: ["v*"]
   pull_request:
