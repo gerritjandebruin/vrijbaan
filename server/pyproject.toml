@@ -1,0 +1,44 @@
+[project]
+name = "vrijbaan-server"
+version = "0.1.0"
+description = "Server voor Vrijbaan: NDW-matrixborden en gemeten snelheden, per positie samengevat"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "httpx>=0.28",
+    "lxml>=5.3",
+    "uvicorn[standard]>=0.32",
+]
+
+[project.scripts]
+vrijbaan-validate = "vrijbaan.tools.validate_feeds:main"
+vrijbaan-generate-places = "vrijbaan.tools.generate_places:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vrijbaan"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+# Rapportageregels in de validatietool lezen beter op één regel.
+"src/vrijbaan/tools/validate_feeds.py" = ["E501"]

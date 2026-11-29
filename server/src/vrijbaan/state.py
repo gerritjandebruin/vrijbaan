@@ -1,0 +1,133 @@
+"""De actuele stand van de NDW-gegevens, één keer per minuut ververst en gedeeld door alle aanvragen.
+
+Hetzelfde werk dat de ClosuresViewModel op de telefoon deed, maar één keer voor iedereen: borden en
+snelheden ophalen (voorwaardelijk, dus bij 304 niets downloaden), koppelen aan locaties en files
+detecteren. Een mislukte ronde wist niets: verouderd met vermelding is bruikbaarder dan leeg.
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field, replace
+
+from .ahead import RoadSpeed, resolve_road_speeds
+from .jams import JamDetector, TrafficJam
+from .model import ClosedLane, LocationTable, MatrixSignal, SpeedMeasurement, detect_closures
+from .ndw import NdwClient
+from .places import PlaceIndex
+from .position import RoadMatcher
+from .settings import Settings
+
+log = logging.getLogger(__name__)
+_detector = JamDetector()
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    """Een samenhangende stand; wordt in zijn geheel vervangen, zodat een aanvraag nooit een halve ziet."""
+
+    table: LocationTable = field(default_factory=LocationTable)
+    matcher: RoadMatcher | None = None
+    signals: list[MatrixSignal] = field(default_factory=list)
+    closures: list[ClosedLane] = field(default_factory=list)
+    #: Ruw bewaard, zodat ze opnieuw gekoppeld kunnen worden als de configuratietabel binnenkomt.
+    measurements: list[SpeedMeasurement] = field(default_factory=list)
+    speeds: list[RoadSpeed] = field(default_factory=list)
+    jams: list[TrafficJam] = field(default_factory=list)
+    #: Laatste geslaagde ronde, ook als die niets nieuws opleverde (304).
+    updated_at: float | None = None
+    #: Wanneer NDW de versie publiceerde die nu geldt (Last-Modified).
+    signals_published_at: float | None = None
+    speeds_published_at: float | None = None
+
+    @property
+    def ready(self) -> bool:
+        return self.matcher is not None and self.updated_at is not None
+
+    def with_measurements(self, measurements: list[SpeedMeasurement]) -> Snapshot:
+        return replace(
+            self,
+            measurements=measurements,
+            speeds=resolve_road_speeds(measurements, self.table),
+            jams=_detector.detect(measurements, self.table),
+        )
+
+
+class FeedState:
+    def __init__(self, settings: Settings, client: NdwClient | None = None):
+        self.settings = settings
+        self.client = client or NdwClient()
+        self.places = PlaceIndex()
+        self.snapshot = Snapshot()
+        self.last_error: str | None = None
+        self.last_refresh_seconds: float | None = None
+        self._lock = threading.Lock()
+
+    def load_places(self) -> None:
+        try:
+            self.places = PlaceIndex.load(self.settings.places_file)
+        except OSError as e:
+            log.warning("Geen plaatsnamen (%s); alleen hectometrering", e)
+
+    def set_location_table(self, table: LocationTable) -> None:
+        matcher = RoadMatcher(table)
+        with self._lock:
+            self.snapshot = replace(self.snapshot, table=table, matcher=matcher).with_measurements(
+                self.snapshot.measurements
+            )
+        log.info("Configuratietabel: %d meetlocaties, %d met positie", len(table), len(table.positioned))
+
+    def load_location_table(self) -> None:
+        cache = self.settings.data_dir / "measurement.xml.gz"
+        self.set_location_table(
+            self.client.fetch_location_table(cache, self.settings.location_table_max_age_seconds)
+        )
+
+    def refresh(self) -> tuple[bool, bool]:
+        """Eén ronde; geeft per feed (borden, snelheden) of er een nieuwe versie was.
+
+        Gooit bij een fout; de vorige stand blijft dan staan.
+        """
+        started = time.monotonic()
+        # Beide feeds tegelijk: het downloaden overlapt, en lxml parseert grotendeels buiten de GIL.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            signals_job = pool.submit(self.client.fetch_matrix_signals_if_changed)
+            speeds_job = pool.submit(self.client.fetch_speed_measurements_if_changed)
+            signals, measurements = signals_job.result(), speeds_job.result()
+        with self._lock:
+            new = replace(self.snapshot, updated_at=time.time())
+            if signals.value is not None:
+                new = replace(
+                    new,
+                    signals=signals.value,
+                    closures=detect_closures(signals.value),
+                    signals_published_at=signals.published_at,
+                )
+            if measurements.value is not None:
+                new = replace(
+                    new.with_measurements(measurements.value), speeds_published_at=measurements.published_at
+                )
+            self.snapshot = new
+        self.last_refresh_seconds = time.monotonic() - started
+        self.last_error = None
+        log.info(
+            "Ronde in %.1f s: borden %s, snelheden %s",
+            self.last_refresh_seconds,
+            "nieuw" if signals.modified else "304",
+            "nieuw" if measurements.modified else "304",
+        )
+        return signals.modified, measurements.modified
+
+
+def seconds_until_next(now: float, interval: float, offset: float) -> float:
+    """Tijd tot het volgende ophaalmoment: elke `interval` seconden, `offset` seconden na de hele minuut.
+
+    NDW publiceert beide feeds eens per minuut, rond :10. Net daarna ophalen houdt de data hooguit een
+    paar seconden oud, in plaats van tot ruim een minuut bij een interval dat los daarvan loopt.
+    """
+    next_moment = (math.floor((now - offset) / interval) + 1) * interval + offset
+    return next_moment - now

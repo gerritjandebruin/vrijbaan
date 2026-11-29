@@ -1,0 +1,42 @@
+"""Instellingen via omgevingsvariabelen, met standaarden die in de repo meteen werken."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+_SERVER_DIR = Path(__file__).resolve().parents[2]
+
+#: Het plaatsnamenbestand van de Android-app; app en server delen het.
+DEFAULT_PLACES_FILE = _SERVER_DIR.parent / "app" / "src" / "main" / "assets" / "vild_places.csv"
+
+
+def _origins() -> list[str]:
+    raw = os.environ.get("VRIJBAAN_CORS_ORIGINS", "*")
+    return [o.strip() for o in raw.split(",") if o.strip()]
+
+
+@dataclass(frozen=True)
+class Settings:
+    #: Waar de configuratietabel (measurement.xml.gz, ~10 MB) wordt bewaard tussen herstarts.
+    data_dir: Path = field(
+        default_factory=lambda: Path(os.environ.get("VRIJBAAN_DATA_DIR", _SERVER_DIR / "data"))
+    )
+    places_file: Path = field(
+        default_factory=lambda: Path(os.environ.get("VRIJBAAN_PLACES_FILE", DEFAULT_PLACES_FILE))
+    )
+    #: Hoe vaak de borden en snelheden worden ververst; NDW publiceert elke minuut.
+    refresh_seconds: float = field(
+        default_factory=lambda: float(os.environ.get("VRIJBAAN_REFRESH_SECONDS", "60"))
+    )
+    #: Hoeveel seconden na de hele minuut er wordt opgehaald; NDW publiceert rond :10.
+    refresh_offset_seconds: float = field(
+        default_factory=lambda: float(os.environ.get("VRIJBAAN_REFRESH_OFFSET_SECONDS", "13"))
+    )
+    #: Was er nog niets nieuws (304), dan zo vaak opnieuw proberen, elke `refresh_retry_seconds`.
+    refresh_retries: int = 6
+    refresh_retry_seconds: float = 5.0
+    #: Hoe oud de configuratietabel mag worden voordat hij opnieuw gedownload wordt.
+    location_table_max_age_seconds: float = 7 * 24 * 3600
+    cors_origins: list[str] = field(default_factory=_origins)

@@ -1,0 +1,106 @@
+# Vrijbaan-server
+
+Python-versie van de Vrijbaan-kern, als server. Hij haalt elke minuut de NDW-feeds op (matrixborden en
+snelheden) en beantwoordt per GPS-positie de vraag *wat ligt er vóór mij op deze weg?* Een webapp of
+de Android-app krijgt dan een paar KB per aanvraag in plaats van zelf ~2 MB aan feeds per minuut op te
+halen en te parsen. Dat lost ook op dat een browser de feeds niet direct mag ophalen (NDW stuurt geen
+CORS-headers).
+
+De logica is één-op-één overgezet uit de Kotlin-module `core`, inclusief de tests en de kalibratie op de
+live feeds; zie de README in de root voor de afwegingen achter de parsers.
+
+## Draaien
+
+```bash
+cd server
+uv sync
+uv run uvicorn vrijbaan.api:app --host 0.0.0.0 --port 8000
+```
+
+Bij de eerste start downloadt hij de configuratietabel (`measurement.xml.gz`, ~10 MB) naar `data/` en
+parseert hem (~8 s); daarna is hij een week geldig. Tot dan antwoordt `/api/ahead` met
+`awaiting_data`.
+
+NDW publiceert beide feeds eens per minuut, rond :10 seconden. De server haalt ze daarom elke minuut op
+:13 op (voorwaardelijk, dus een ongewijzigde feed kost alleen een 304) en probeert het een paar keer
+opnieuw met 5 s ertussen als een feed nog niet vernieuwd is. Een ronde (beide feeds downloaden en
+parsen) duurt 3-4 s, dus de gegevens zijn hooguit ~10 s oud ten opzichte van de publicatie. Vaker
+ophalen levert niets op. `/api/health` toont die leeftijd per feed.
+
+| Omgevingsvariabele | Standaard | |
+|---|---|---|
+| `VRIJBAAN_DATA_DIR` | `server/data` | waar de configuratietabel bewaard wordt |
+| `VRIJBAAN_PLACES_FILE` | `app/src/main/assets/vild_places.csv` | plaatsnamen (VILD), gedeeld met de app |
+| `VRIJBAAN_REFRESH_SECONDS` | `60` | verversinterval van de feeds |
+| `VRIJBAAN_REFRESH_OFFSET_SECONDS` | `13` | hoeveel seconden na de hele minuut er wordt opgehaald |
+| `VRIJBAAN_CORS_ORIGINS` | `*` | toegestane origins, kommagescheiden |
+
+## API
+
+### `GET /api/ahead`
+
+| Parameter | |
+|---|---|
+| `lat`, `lon` | GPS-positie |
+| `bearing` | kompasrichting (0 = noord), optioneel; stuur bij stilstand de laatst bekende mee |
+| `lookahead` | hoe ver vooruit, km (1-50, standaard 20) |
+| `road`, `anchor_km`, `direction` | de `tracker` uit het vorige antwoord |
+
+De rijrichting volgt uit het verloop van de hectometrering (oplopend = rechterrijbaan, `R`; aflopend =
+linker, `L`). De server houdt per client niets bij: de client stuurt de `tracker` uit het vorige antwoord
+terug. Zolang je nog niet ver genoeg gereden hebt, geldt de kompasrichting.
+
+Antwoord (ingekort):
+
+```json
+{
+  "status": "on_road",
+  "updated_at": 1795000000.0,
+  "tracker": {"road": "A2", "anchor_km": 113.2, "direction": "R"},
+  "position": {"road": "A2", "carriageway": "R", "km": 113.2, "distance_to_road_m": 4},
+  "place": {"towards": "'s-Hertogenbosch", "label": "tussen knp. Empel en afrit 20 Rosmalen-West"},
+  "speed_here_kmh": 104, "sign_here_kmh": null,
+  "profile": [{"from_km": 0.0, "to_km": 2.0, "average_speed_kmh": 101}],
+  "items": [
+    {"type": "slow", "distance_km": 4.1, "until_distance_km": 6.3, "level": "jam",
+     "average_speed_kmh": 31, "min_speed_kmh": 18, "is_here": false},
+    {"type": "gantry", "distance_km": 6.0, "until_distance_km": 6.6, "gantry_count": 3, "km": 119.2,
+     "has_closure": true, "lanes": [{"lane": 1, "aspect": "speed_limit", "speed_limit_kmh": 70},
+                                    {"lane": 4, "aspect": "red_cross", "speed_limit_kmh": null}]}
+  ]
+}
+```
+
+`status` is `on_road`, `off_road` (geen snelweg binnen 100 m) of `awaiting_data`. Strook 1 is de
+linkerstrook. `aspect` is een van `red_cross`, `merge_left`, `merge_right`, `closed_ahead`, `speed_limit`,
+`lane_open`, `end_of_restrictions`, `blank`, `unknown`.
+
+### `GET /api/overview?road=A2`
+
+Landelijke files, elk met de afsluitingen erin of tot 5 km verderop, plus alle afsluitingen; optioneel
+gefilterd op één weg.
+
+### `GET /api/health`
+
+Of er gegevens zijn, hoe oud ze zijn (laatste ronde, en per feed sinds de publicatie door NDW), de
+laatste fout en het netwerkverbruik van de server.
+
+## Ontwikkelen
+
+```bash
+uv run pytest
+uv run ruff check . && uv run ruff format .
+uv run vrijbaan-validate            # hele keten tegen de live feeds
+uv run vrijbaan-generate-places     # plaatsnamen opnieuw uit de nieuwste VILD
+```
+
+`vrijbaan-validate` print dekkingsgraden, files, afsluitingen, displaywaarden die de mapping nog niet
+kent, hoe goed de GPS-koppeling halverwege twee meetlussen is, een paar gesimuleerde ritten en wat een
+aanvraag kost. Validatierun 2026-11-29: 99,8% goed gekoppeld, `/api/ahead` mediaan 1,1 kB (0,4 kB
+gzip), 8 ms per aanvraag.
+
+De parsers gebruiken `lxml.etree.iterparse`: lxml leest de XML in C en levert per record (meetlocatie,
+bordevent, tabelrecord) een element op, waarbinnen Python alleen de relevante tags langsloopt. Op de live
+feeds van 2026-11-29 gaf dat exact dezelfde uitkomst als de eerdere SAX-parsers, met de snelheden in
+2,2 s in plaats van 4,0 s en de configuratietabel in 8,5 s in plaats van 21 s; de matrixborden bleven
+~1,2 s.

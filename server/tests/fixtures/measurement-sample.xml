@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Synthetisch voorbeeld van de NDW-configuratietabel measurement.xml
+  (DATEX II v2, MeasurementSiteTablePublication), gemodelleerd naar de live
+  feed: weg/kilometer/rijbaan staan in de mens-leesbare naam (bijv.
+  "N457 hmp 4.75 Li"), coördinaten in locationForDisplay. Vier records:
+  1. MONIBAS-id met volledige naam en coördinaten;
+  2. naam zonder kilometer (km moet uit de MONIBAS-heuristiek komen);
+  3. niet-MONIBAS-id (PZH) dat volledig op de naam leunt;
+  4. kaal record met alleen een id.
+-->
+<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/">
+  <SOAP-ENV:Body>
+    <d2LogicalModel xmlns="http://datex2.eu/schema/2/2_0"
+                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                    modelBaseVersion="2">
+      <payloadPublication xsi:type="MeasurementSiteTablePublication" lang="nl">
+        <publicationTime>2026-08-28T06:00:00Z</publicationTime>
+        <measurementSiteTable id="NDW01_MT" version="42">
+          <measurementSiteRecord id="RWS01_MONIBAS_0021hrl0088ra" version="1">
+            <measurementSiteName>
+              <values>
+                <value lang="nl">A2 km 8.800 Li</value>
+              </values>
+            </measurementSiteName>
+            <measurementSiteNumberOfLanes>3</measurementSiteNumberOfLanes>
+            <measurementSiteLocation xsi:type="Point">
+              <supplementaryPositionalDescription>
+                <affectedCarriagewayAndLanes>
+                  <carriageway>mainCarriageway</carriageway>
+                </affectedCarriagewayAndLanes>
+              </supplementaryPositionalDescription>
+              <locationForDisplay>
+                <latitude>52.2215</latitude>
+                <longitude>4.9662</longitude>
+              </locationForDisplay>
+            </measurementSiteLocation>
+          </measurementSiteRecord>
+          <measurementSiteRecord id="RWS01_MONIBAS_0091hrr0139ra" version="1">
+            <measurementSiteName>
+              <values>
+                <value lang="nl">A9 Re</value>
+              </values>
+            </measurementSiteName>
+            <measurementSiteLocation xsi:type="Point">
+              <locationForDisplay>
+                <latitude>52.3011</latitude>
+                <longitude>4.7405</longitude>
+              </locationForDisplay>
+            </measurementSiteLocation>
+          </measurementSiteRecord>
+          <measurementSiteRecord id="PZH01_MST_0629_01" version="1">
+            <measurementSiteName>
+              <values>
+                <value lang="nl">N457 hmp 4.75 Li</value>
+              </values>
+            </measurementSiteName>
+            <measurementSiteLocation xsi:type="Point">
+              <locationForDisplay>
+                <latitude>52.0221977</latitude>
+                <longitude>4.64079952</longitude>
+              </locationForDisplay>
+            </measurementSiteLocation>
+          </measurementSiteRecord>
+          <measurementSiteRecord id="PZH01_LUS_KAAL" version="1"/>
+        </measurementSiteTable>
+      </payloadPublication>
+    </d2LogicalModel>
+  </SOAP-ENV:Body>
+</SOAP-ENV:Envelope>

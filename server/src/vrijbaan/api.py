@@ -1,0 +1,266 @@
+"""HTTP-API voor de webapp (en later de Android-app).
+
+    uv run uvicorn vrijbaan.api:app --host 0.0.0.0 --port 8000
+
+- `GET /api/ahead`: wat ligt er vóór je, voor één GPS-positie. Een paar KB in plaats van de ~2 MB
+  aan feeds die de telefoon anders elke minuut zelf zou ophalen.
+- `GET /api/overview`: landelijke files met de afsluitingen erin of vlak verderop, en alle afsluitingen.
+- `GET /api/health`: hoe vers de gegevens zijn.
+
+De server houdt per client niets bij. De rijrichting volgt uit het verloop van de hectometrering, dus
+de client stuurt de `tracker` uit het vorige antwoord terug (`road`, `anchor_km`, `direction`), en ook
+zijn laatst bekende kompasrichting als hij stilstaat.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from contextlib import asynccontextmanager, suppress
+from typing import Annotated, Any
+
+from fastapi import FastAPI, Query
+from fastapi.middleware.cors import CORSMiddleware
+
+from .ahead import GantryAhead, RoadAhead, RoadAheadBuilder, SlowStretch
+from .jams import ClosureCorrelator
+from .model import Carriageway, ClosedLane
+from .places import PlaceIndex, RoadPlace, places_label
+from .position import DirectionTracker
+from .settings import Settings
+from .state import FeedState, seconds_until_next
+
+log = logging.getLogger(__name__)
+_correlator = ClosureCorrelator()
+
+
+def _r(value: float | None, digits: int = 3) -> float | None:
+    return None if value is None else round(value, digits)
+
+
+def _age(moment: float | None) -> float | None:
+    return None if moment is None else round(time.time() - moment)
+
+
+def _place(place: RoadPlace | None) -> dict[str, Any] | None:
+    if place is None:
+        return None
+    return {"label": place.label, "name": place.name, "kind": place.kind.value, "km": _r(place.kilometer)}
+
+
+def _item(ahead: RoadAhead, item: GantryAhead | SlowStretch) -> dict[str, Any]:
+    common = {
+        "distance_km": _r(item.distance_km),
+        "until_distance_km": _r(item.until_distance_km),
+        "km": _r(ahead.kilometer_at(item.distance_km)),
+    }
+    if isinstance(item, GantryAhead):
+        return {
+            "type": "gantry",
+            **common,
+            "gantry_count": item.gantry_count,
+            "has_closure": item.has_closure,
+            "speed_limit_kmh": item.speed_limit_kmh,
+            "lanes": [
+                {"lane": lane.lane, "aspect": lane.aspect.value, "speed_limit_kmh": lane.speed_limit_kmh}
+                for lane in item.lanes
+            ],
+        }
+    return {
+        "type": "slow",
+        **common,
+        "level": item.level.value,
+        "is_here": item.is_here,
+        "average_speed_kmh": _r(item.average_speed_kmh, 1),
+        "min_speed_kmh": _r(item.min_speed_kmh, 1),
+    }
+
+
+def _closure(closure: ClosedLane, places: PlaceIndex) -> dict[str, Any]:
+    loc = closure.location
+    towards = near = None
+    if loc.road and loc.kilometer is not None:
+        if loc.carriageway != Carriageway.UNKNOWN:
+            towards = places.describe(loc.road, loc.kilometer, loc.carriageway).towards
+        near = places.nearest(loc.road, loc.kilometer, max_km=1.5)
+    return {
+        "sign_id": closure.signal.unit_id,
+        "road": loc.road,
+        "carriageway": loc.carriageway.value,
+        "km": _r(loc.kilometer),
+        "lane": loc.lane,
+        "aspect": closure.signal.aspect.value,
+        "hard": closure.is_hard_closure,
+        "towards": towards,
+        "near": _place(near),
+    }
+
+
+def create_app(state: FeedState | None = None, *, background: bool = True) -> FastAPI:
+    settings = state.settings if state else Settings()
+    state = state or FeedState(settings)
+
+    async def keep_fresh() -> None:
+        while state.snapshot.matcher is None:
+            try:
+                await asyncio.to_thread(state.load_location_table)
+                break
+            except Exception as e:  # noqa: BLE001 - doorgaan en het later opnieuw proberen
+                state.last_error = f"Configuratietabel: {e}"
+                log.warning(state.last_error)
+                await asyncio.sleep(60)
+        while True:
+            # Net na het publicatiemoment ophalen. Is een feed nog niet vernieuwd (304), dan een paar
+            # keer kort daarna opnieuw; dat kost NDW en de server vrijwel niets.
+            fresh = {"signals": False, "speeds": False}
+            for attempt in range(settings.refresh_retries + 1):
+                try:
+                    signals_new, speeds_new = await asyncio.to_thread(state.refresh)
+                    fresh["signals"] |= signals_new
+                    fresh["speeds"] |= speeds_new
+                except Exception as e:  # noqa: BLE001 - een mislukte ronde wist niets
+                    state.last_error = str(e) or type(e).__name__
+                    log.warning("Verversen mislukt: %s", state.last_error)
+                if all(fresh.values()) or attempt == settings.refresh_retries:
+                    break
+                await asyncio.sleep(settings.refresh_retry_seconds)
+            await asyncio.sleep(
+                seconds_until_next(time.time(), settings.refresh_seconds, settings.refresh_offset_seconds)
+            )
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        if not logging.getLogger("vrijbaan").handlers and not logging.getLogger().handlers:
+            logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+        if not len(state.places):
+            await asyncio.to_thread(state.load_places)
+        task = asyncio.create_task(keep_fresh()) if background else None
+        yield
+        if task:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
+    app = FastAPI(title="Vrijbaan", lifespan=lifespan)
+    app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET"])
+    app.state.feed = state
+
+    @app.get("/api/health")
+    def health() -> dict[str, Any]:
+        snap = state.snapshot
+        return {
+            "ready": snap.ready,
+            "updated_at": snap.updated_at,
+            "age_seconds": _r(time.time() - snap.updated_at, 0) if snap.updated_at else None,
+            # Hoe oud de gegevens zelf zijn, gerekend vanaf het moment dat NDW ze publiceerde.
+            "signals_age_seconds": _age(snap.signals_published_at),
+            "speeds_age_seconds": _age(snap.speeds_published_at),
+            "location_table_size": len(snap.table),
+            "signals": len(snap.signals),
+            "measurements": len(snap.measurements),
+            "places": len(state.places),
+            "last_error": state.last_error,
+            "last_refresh_seconds": _r(state.last_refresh_seconds, 2),
+            "bytes_downloaded": state.client.bytes_downloaded,
+        }
+
+    @app.get("/api/ahead")
+    def ahead(
+        lat: Annotated[float, Query(ge=-90, le=90)],
+        lon: Annotated[float, Query(ge=-180, le=180)],
+        bearing: Annotated[float | None, Query(ge=0, lt=360)] = None,
+        lookahead: Annotated[float, Query(ge=1, le=50)] = 20.0,
+        road: str | None = None,
+        anchor_km: float | None = None,
+        direction: Carriageway = Carriageway.UNKNOWN,
+    ) -> dict[str, Any]:
+        snap = state.snapshot
+        base = {"updated_at": snap.updated_at}
+        if not snap.ready or snap.matcher is None:
+            return {**base, "status": "awaiting_data", "tracker": None}
+        matched = snap.matcher.match(lat, lon, bearing)
+        if matched is None:
+            return {**base, "status": "off_road", "tracker": None}
+
+        # Het verloop van de hectometrering is de betrouwbaarste bron voor de rijrichting; kompas en
+        # dichtstbijzijnde meetpunt zijn de terugval zolang je nog niet ver genoeg gereden hebt.
+        tracker = DirectionTracker(
+            road=road if anchor_km is not None else None,
+            anchor_km=anchor_km or 0.0,
+            direction=direction,
+        )
+        tracked = tracker.update(matched)
+        position = matched.with_carriageway(tracked) if tracked != Carriageway.UNKNOWN else matched
+        result = RoadAheadBuilder(lookahead_km=lookahead).build(position, snap.signals, snap.speeds)
+        here = state.places.describe(position.road, position.kilometer, position.carriageway)
+        return {
+            **base,
+            "status": "on_road",
+            "tracker": {
+                "road": tracker.road,
+                "anchor_km": _r(tracker.anchor_km),
+                "direction": tracker.direction,
+            },
+            "position": {
+                "road": position.road,
+                "carriageway": position.carriageway.value,
+                "km": _r(position.kilometer),
+                "distance_to_road_m": _r(position.distance_to_road_meters, 0),
+            },
+            "place": {
+                "towards": here.towards,
+                "label": places_label(here.previous, here.next),
+                "previous": _place(here.previous),
+                "next": _place(here.next),
+            },
+            "direction_known": result.direction_known,
+            "speed_here_kmh": _r(result.speed_here_kmh, 0),
+            "sign_here_kmh": result.sign_here_kmh,
+            "lookahead_km": result.lookahead_km,
+            "profile": [
+                {
+                    "from_km": _r(b.from_km),
+                    "to_km": _r(b.to_km),
+                    "average_speed_kmh": _r(b.average_speed_kmh, 0),
+                }
+                for b in result.profile
+            ],
+            "items": [_item(result, i) for i in result.items],
+        }
+
+    @app.get("/api/overview")
+    def overview(road: str | None = None) -> dict[str, Any]:
+        snap = state.snapshot
+        wanted = road.strip().upper() if road and road.strip() else None
+        closures = [c for c in snap.closures if wanted is None or (c.location.road or "").upper() == wanted]
+        jams = [j for j in snap.jams if wanted is None or j.road.upper() == wanted]
+        places = state.places
+        return {
+            "updated_at": snap.updated_at,
+            "jams": [
+                {
+                    "road": j.jam.road,
+                    "carriageway": j.jam.carriageway.value,
+                    "km_from": _r(j.jam.km_from),
+                    "km_to": _r(j.jam.km_to),
+                    "length_km": _r(j.jam.length_km),
+                    "average_speed_kmh": _r(j.jam.average_speed_kmh, 0),
+                    "min_speed_kmh": _r(j.jam.min_speed_kmh, 0),
+                    "towards": places.describe(
+                        j.jam.road, (j.jam.km_from + j.jam.km_to) / 2, j.jam.carriageway
+                    ).towards,
+                    "label": places_label(
+                        *places.between(j.jam.road, j.jam.km_from, j.jam.km_to, j.jam.carriageway)
+                    ),
+                    "closures": [_closure(c, places) for c in j.closures_ahead],
+                }
+                for j in _correlator.correlate(jams, closures)
+            ],
+            "closures": [_closure(c, places) for c in closures],
+        }
+
+    return app
+
+
+app = create_app()

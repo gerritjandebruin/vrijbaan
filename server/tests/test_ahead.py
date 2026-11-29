@@ -1,0 +1,145 @@
+from dataclasses import replace
+
+from pytest import approx
+
+from vrijbaan.ahead import GantryAhead, RoadAheadBuilder, RoadSpeed, SlowStretch, SpeedLevel
+from vrijbaan.model import Carriageway, MatrixSignal, SignalAspect, SignalLocation
+from vrijbaan.position import RoadPosition
+
+R, L, U = Carriageway.RIGHT, Carriageway.LEFT, Carriageway.UNKNOWN
+builder = RoadAheadBuilder(lookahead_km=20.0)
+RIGHT = RoadPosition("A2", R, 50.0, 10.0)
+LEFT = RoadPosition("A2", L, 50.0, 10.0)
+
+
+def sign(km, lane, aspect, speed=None, side=R, road="A2"):
+    return MatrixSignal(
+        f"{road}-{side}-{km}-{lane}", aspect, speed, location=SignalLocation(road, km, lane, side)
+    )
+
+
+def speed(km, kmh, side=R):
+    return RoadSpeed("A2", side, km, kmh)
+
+
+def test_toont_portaal_voor_je_met_borden_per_strook_op_volgorde():
+    ahead = builder.build(
+        RIGHT,
+        [
+            sign(53.0, 2, SignalAspect.SPEED_LIMIT, 70),
+            sign(53.0, 1, SignalAspect.RED_CROSS),
+            sign(47.0, 1, SignalAspect.RED_CROSS),
+        ],
+        [],
+    )
+    (gantry,) = ahead.items
+    assert isinstance(gantry, GantryAhead)
+    assert gantry.distance_km == 3.0
+    assert [lane.lane for lane in gantry.lanes] == [1, 2]
+    assert gantry.has_closure
+    assert gantry.speed_limit_kmh == 70
+
+
+def test_op_de_linkerrijbaan_ligt_lagere_kilometrering_voor_je():
+    ahead = builder.build(
+        LEFT,
+        [
+            sign(48.0, 1, SignalAspect.SPEED_LIMIT, 90, side=L),
+            sign(52.0, 1, SignalAspect.SPEED_LIMIT, 50, side=L),
+        ],
+        [],
+    )
+    assert [i.distance_km for i in ahead.items] == [2.0]
+
+
+def test_borden_en_snelheden_van_de_andere_rijbaan_tellen_niet_mee():
+    ahead = builder.build(
+        RIGHT, [sign(53.0, 1, SignalAspect.RED_CROSS, side=L)], [speed(52.0, 20.0, L), speed(53.0, 20.0, L)]
+    )
+    assert ahead.items == []
+    assert ahead.speed_here_kmh is None
+
+
+def test_meetpunten_zonder_bekende_rijbaan_worden_genegeerd():
+    assert builder.build(RIGHT, [], [speed(52.0, 20.0, U), speed(53.0, 20.0, U)]).items == []
+
+
+def test_gelijke_opeenvolgende_portalen_worden_een_regel():
+    signs = [
+        s
+        for km in (52.0, 52.6, 53.2)
+        for s in (sign(km, 1, SignalAspect.SPEED_LIMIT, 70), sign(km, 2, SignalAspect.SPEED_LIMIT, 70))
+    ]
+    signs += [sign(54.0, 1, SignalAspect.BLANK), sign(55.0, 1, SignalAspect.SPEED_LIMIT, 70)]
+    gantries = [i for i in builder.build(RIGHT, signs, []).items if isinstance(i, GantryAhead)]
+    assert len(gantries) == 2
+    assert gantries[0].gantry_count == 3
+    assert gantries[0].distance_km == approx(2.0)
+    assert gantries[0].until_distance_km == approx(3.2)
+    # Een leeg portaal onderbreekt de reeks.
+    assert gantries[1].distance_km == approx(5.0)
+
+
+def test_een_extra_lege_strook_breekt_een_reeks_gelijke_portalen_niet():
+    signs = [
+        sign(52.0, 1, SignalAspect.RED_CROSS),
+        sign(52.0, 2, SignalAspect.BLANK),
+        sign(52.6, 1, SignalAspect.RED_CROSS),
+        sign(52.6, 2, SignalAspect.BLANK),
+        sign(52.6, 3, SignalAspect.BLANK),
+    ]
+    (gantry,) = builder.build(RIGHT, signs, []).items
+    assert gantry.gantry_count == 2
+
+
+def test_lege_portalen_verschijnen_niet_in_de_lijst():
+    assert builder.build(RIGHT, [sign(52.0, 1, SignalAspect.BLANK)], []).items == []
+
+
+def test_langzame_meetpunten_vormen_een_file_met_afstand_tot_de_staart():
+    speeds = [speed(51.0, 110.0), speed(54.0, 40.0), speed(54.5, 30.0), speed(55.0, 20.0), speed(56.0, 100.0)]
+    (jam,) = builder.build(RIGHT, [], speeds).items
+    assert isinstance(jam, SlowStretch)
+    assert jam.level == SpeedLevel.JAM
+    assert jam.distance_km == 4.0
+    assert jam.length_km == 1.0
+    assert jam.average_speed_kmh == approx(30.0)
+    assert jam.min_speed_kmh == 20.0
+
+
+def test_een_los_langzaam_meetpunt_is_ruis():
+    assert builder.build(RIGHT, [], [speed(54.0, 30.0), speed(55.0, 110.0)]).items == []
+
+
+def test_sta_je_al_in_de_file_dan_is_de_afstand_nul():
+    (jam,) = builder.build(RIGHT, [], [speed(49.5, 20.0), speed(50.2, 25.0), speed(51.0, 30.0)]).items
+    assert jam.is_here
+    assert jam.until_distance_km == 1.0
+
+
+def test_snelheid_en_bord_hier_komen_van_het_dichtstbijzijnde_meetpunt_en_laatste_portaal():
+    ahead = builder.build(
+        RIGHT,
+        [
+            sign(49.2, 1, SignalAspect.SPEED_LIMIT, 100),
+            sign(49.8, 1, SignalAspect.SPEED_LIMIT, 80),
+            sign(51.0, 1, SignalAspect.SPEED_LIMIT, 50),
+        ],
+        [speed(49.0, 70.0), speed(50.1, 85.0)],
+    )
+    assert ahead.speed_here_kmh == 85.0
+    assert ahead.sign_here_kmh == 80
+
+
+def test_het_snelheidsprofiel_middelt_per_stuk_weg():
+    ahead = builder.build(RIGHT, [], [speed(50.5, 100.0), speed(51.5, 80.0), speed(55.0, 40.0)])
+    assert len(ahead.profile) == 10
+    assert ahead.profile[0].average_speed_kmh == 90.0
+    assert ahead.profile[1].average_speed_kmh is None
+    assert ahead.profile[2].average_speed_kmh == 40.0
+
+
+def test_zonder_bekende_rijrichting_geen_lijst():
+    ahead = builder.build(replace(RIGHT, carriageway=U), [sign(53.0, 1, SignalAspect.RED_CROSS)], [])
+    assert not ahead.direction_known
+    assert ahead.items == []

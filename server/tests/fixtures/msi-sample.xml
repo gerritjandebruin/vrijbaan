@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Synthetisch voorbeeld van de NDW-feed Matrixsignaalinformatie (DATEX II v2,
+  VmsPublication), qua structuur gemodelleerd naar de echte feed. De exacte
+  nesting kan per schemaversie afwijken; de parser leunt daarom alleen op
+  elementnamen. Valideer de mapping tegen de live feed:
+  curl -s https://opendata.ndw.nu/Matrixsignaalinformatie.xml.gz | zcat | head -c 20000
+-->
+<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/">
+  <SOAP-ENV:Body>
+    <d2LogicalModel xmlns="http://datex2.eu/schema/2/2_0"
+                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                    modelBaseVersion="2">
+      <payloadPublication xsi:type="VmsPublication" lang="nl">
+        <publicationTime>2026-08-28T07:00:00Z</publicationTime>
+        <vmsUnit>
+          <vmsUnitReference targetClass="VmsUnitTable" id="A2 R 57.435 lane 1"/>
+          <vms index="0">
+            <vms>
+              <vmsWorkingProperly>true</vmsWorkingProperly>
+              <vmsMessage index="0">
+                <vmsMessage>
+                  <vmsPictogramDisplayArea index="0">
+                    <vmsPictogramDisplayArea>
+                      <vmsPictogram index="0">
+                        <vmsPictogram>
+                          <pictogram>
+                            <pictogramDescription>lane_closed</pictogramDescription>
+                          </pictogram>
+                        </vmsPictogram>
+                      </vmsPictogram>
+                    </vmsPictogramDisplayArea>
+                  </vmsPictogramDisplayArea>
+                </vmsMessage>
+              </vmsMessage>
+            </vms>
+          </vms>
+        </vmsUnit>
+        <vmsUnit>
+          <vmsUnitReference targetClass="VmsUnitTable" id="A2 R 57.435 lane 2"/>
+          <vms index="0">
+            <vms>
+              <vmsMessage index="0">
+                <vmsMessage>
+                  <pictogram>
+                    <pictogramDescription>lane_closed_ahead_merge_left</pictogramDescription>
+                  </pictogram>
+                </vmsMessage>
+              </vmsMessage>
+            </vms>
+          </vms>
+        </vmsUnit>
+        <vmsUnit>
+          <vmsUnitReference targetClass="VmsUnitTable" id="A2 R 57.435 lane 3"/>
+          <vms index="0">
+            <vms>
+              <vmsMessage index="0">
+                <vmsMessage>
+                  <pictogram>
+                    <pictogramDescription>speed_limit</pictogramDescription>
+                    <speedAttribute>50</speedAttribute>
+                  </pictogram>
+                </vmsMessage>
+              </vmsMessage>
+            </vms>
+          </vms>
+        </vmsUnit>
+        <vmsUnit>
+          <vmsUnitReference targetClass="VmsUnitTable" id="A13 L 12.100 lane 1"/>
+          <vms index="0">
+            <vms>
+              <vmsMessage index="0">
+                <vmsMessage>
+                  <pictogram>
+                    <pictogramDescription>blank</pictogramDescription>
+                  </pictogram>
+                </vmsMessage>
+              </vmsMessage>
+            </vms>
+          </vms>
+        </vmsUnit>
+        <vmsUnit>
+          <vmsUnitReference targetClass="VmsUnitTable" id="N201 R 5.200 lane 1"/>
+          <vms index="0">
+            <vms>
+              <vmsMessage index="0">
+                <vmsMessage>
+                  <pictogram>
+                    <pictogramDescription>lane_closed</pictogramDescription>
+                  </pictogram>
+                </vmsMessage>
+              </vmsMessage>
+            </vms>
+          </vms>
+        </vmsUnit>
+      </payloadPublication>
+    </d2LogicalModel>
+  </SOAP-ENV:Body>
+</SOAP-ENV:Envelope>
