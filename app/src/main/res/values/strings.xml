@@ -47,7 +47,7 @@
     <string name="no_jams">Geen files gemeten.</string>
     <string name="no_closures">Geen afgesloten rijstroken.</string>
     <string name="jam_detail">%1$s lang · km %2$s–%3$s · laagste %4$s km/u</string>
-    <string name="closure_in_jam">Strook %1$s dicht in of na deze file</string>
+    <string name="closure_in_jam">%1$s dicht in of na deze file</string>
     <string name="overview_footer">%1$s meetpunten · %2$s matrixborden · bron: NDW</string>
     <string name="red_cross">Rood kruis</string>
     <string name="merge_left">Pijl: invoegen naar links</string>

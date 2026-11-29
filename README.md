@@ -1,9 +1,19 @@
 # Vrijbaan
 
-Android-app die met open data van het [NDW](https://www.ndw.nu/) (Nationaal
-Dataportaal Wegverkeer) laat zien of in een file verderop een rijstrook is
-afgesloten — en zo ja, welke. De eerste versie toont de actuele stand van de
-matrixborden (rood kruis, invoegpijlen); voorspellen komt in latere iteraties.
+Laat met open data van het [NDW](https://www.ndw.nu/) (Nationaal Dataportaal
+Wegverkeer) zien wat er op de snelweg vóór je ligt: matrixborden per strook,
+files en afgesloten rijstroken. Drie delen:
+
+- `server/`: Python-server die de feeds ophaalt en per GPS-positie uitrekent
+  wat er vóór je ligt (zie [server/README.md](server/README.md)); draait thuis
+  als Home Assistant-add-on op `vrijbaan.debruinhoegee.nl`;
+- `web/`: webapp, door de server geserveerd;
+- `app/`: Android-app, client van dezelfde server, die ook op de achtergrond
+  meerijdt en waarschuwt.
+
+`core/` is de oorspronkelijke Kotlin-kern, waar de server één-op-één uit is
+overgezet; de app gebruikt hem niet meer. De rest van deze README beschrijft
+het domein en die kern.
 
 ## Hoe het werkt
 
@@ -47,9 +57,9 @@ Amsterdam, tussen afrit 6 Maarssen en afrit 5 Breukelen", bij een portaal
 Database) van NDW, dezelfde tabel waar radio en navigatie hun
 verkeersinformatie op baseren. VILD geeft per knooppunt, afrit, kruising en
 tunnel/brug de hectometrering, dus de koppeling gaat op weg en kilometer,
-zonder internet of coördinaten. De app draagt een uittreksel mee
-(`app/src/main/assets/vild_places.csv`, ca. 220 KB); na een nieuwe
-VILD-versie ververs je dat met:
+zonder internet of coördinaten. De server leest een uittreksel
+(`app/src/main/assets/vild_places.csv`, ca. 220 KB; de APK laat het weg); na
+een nieuwe VILD-versie ververs je dat met:
 
 ```bash
 ./gradlew :core:generatePlaces
@@ -70,31 +80,24 @@ Hoe de positie wordt bepaald:
    "vóór je" verschijnt.
 
 Het tabblad **Overzicht** bevat de landelijke lijst met files en afsluitingen,
-met wegfilter, en de instellingen (locatie, verversinterval).
+met wegfilter; **Instellingen** locatie, waarschuwingen en het serveradres.
 
-De configuratietabel met meetlocaties wordt op de telefoon bewaard en hooguit
-eens per week opnieuw gedownload; mislukt dat, dan blijft de oude kopie in
-gebruik.
+## De app: meerijden op de achtergrond
 
-## Automatisch verversen
+Waarom een app naast de webapp: een browser stopt GPS en verversen zodra een
+navigatie-app in beeld is of het scherm uitgaat. De app rijdt mee in een
+foreground service (`driving/DrivingService.kt`) met een vaste melding: die
+toont wat er vóór je ligt ("A2 → Amsterdam", "File over 4,1 km · 31 km/u") en
+heeft een stopknop. Nadert een file of een afgekruiste strook binnen 2 km,
+dan komt er een melding met geluid en, als dat aan staat, een gesproken
+waarschuwing waarbij muziek even zachter gaat; eens per plek
+(`driving/AheadAlerts.kt`). Na 20 minuten zonder snelweg stopt de dienst
+zichzelf; bij het openen van de app start hij weer.
 
-Matrixborden wisselen per minuut, dus data die je bij vertrek ophaalde is
-onderweg waardeloos. Met de keuze **Uit · 1 min · 2 min · 5 min** houdt de app
-zichzelf bij zolang het scherm aan staat (`repeatOnLifecycle(RESUMED)` — in je
-zak verbruikt hij niets). Bovenin staat altijd hoe vers de weergave is:
-"Bijgewerkt 14:32 (2 min geleden)".
-
-Twee keuzes die het onderweg bruikbaar houden:
-
-- **Een mislukte ronde wist niets.** Rijd je door een tunnel, dan blijven de
-  vorige gegevens staan met een waarschuwingsregel erboven. Verouderd met
-  vermelding is bruikbaarder dan een leeg scherm.
-- **Voorwaardelijke aanvragen.** De client onthoudt `ETag` en `Last-Modified`
-  per feed en stuurt ze mee; antwoordt NDW met 304, dan wordt er niets
-  gedownload en niets herparsed. Hoeveel dat scheelt meet
-  `./gradlew :core:validateFeeds` onderaan zijn rapport, inclusief een
-  schatting van het dataverbruik per uur rijden bij elk interval. De app toont
-  zelf ook het verbruik van de sessie.
+Een aanvraag aan de server kost ~1 kB: hooguit één per 3 s bij een nieuwe
+positie en elke 15 s als je stilstaat, zodat een uur rijden onder 1 MB blijft.
+Een mislukte aanvraag (tunnel) wist niets: de vorige weergave blijft staan met
+een waarschuwingsregel erboven.
 
 ## Projectstructuur
 
@@ -118,27 +121,27 @@ core/   Pure Kotlin/JVM-module, geen Android-dependencies:
         - model/SpeedMeasurement.kt  Meetpunt + MONIBAS-locatieheuristiek (weg/km/rijbaan)
         - model/SiteLocation.kt      LocationTable: configuratietabel + heuristiek-fallback
         - model/TrafficJam.kt        JamDetector (clustering) + ClosureCorrelator (koppeling)
-app/    Dunne Android-module (Jetpack Compose, Material 3):
-        - ClosuresViewModel.kt       Ophalen op Dispatchers.IO, UI-state, GPS-matching
+app/    Android-app (Jetpack Compose, Material 3), client van de server:
+        - api/Models.kt              De JSON van de server (kotlinx.serialization)
+        - api/VrijbaanApi.kt         HTTP-client (HttpURLConnection)
+        - driving/DrivingService.kt  Foreground service: GPS, /api/ahead, melding
+        - driving/AheadAlerts.kt     Wanneer waarschuwen; Announcer.kt: melding + spraak
+        - driving/DrivingSession.kt  Toestand van de dienst, gedeeld met de schermen
+        - ClosuresViewModel.kt       Overzicht en instellingen
         - DeviceLocationProvider.kt  Locatie-updates via de platform-LocationManager
-        - MainActivity.kt            Schil: kopbalk, navigatie, effecten (GPS, verversen)
-        - ui/Theme.kt                Kleuren (licht/donker), verkeerskleuren, typografie
-        - ui/Components.kt           Wegschild, matrixbord, snelheidsbalk, tijdlijn
-        - ui/DrivingScreen.kt        Onderweg: kopkaart + tijdlijn van wat er aankomt
-        - ui/OverviewScreen.kt       Landelijke files en afsluitingen
-        - ui/SettingsScreen.kt       Locatie, verversinterval, herkomst gegevens
+        - MainActivity.kt            Schil: kopbalk, navigatie, dienst starten/stoppen
+        - ui/                        Thema, componenten en de drie schermen
 ```
 
-Alle domeinlogica zit in `core`, zodat die zonder Android SDK of emulator
-getest kan worden. Zonder Android SDK wordt de `:app`-module automatisch
-overgeslagen (zie `settings.gradle.kts`), zodat `./gradlew :core:test` overal
-draait — ook in CI.
+Zonder Android SDK wordt de `:app`-module automatisch overgeslagen (zie
+`settings.gradle.kts`), zodat `./gradlew :core:test` overal draait.
 
 ## Schermafbeeldingen
 
 De schermen zijn los van de ViewModel te renderen. Paparazzi tekent ze op de
-JVM met voorbeelddata (nagebootst naar een live situatie op de A1), zonder
-toestel of emulator:
+JVM met echte serverantwoorden uit `app/src/test/resources`, zonder toestel of
+emulator. De workflow `android.yml` maakt ze bij elke build (artefact
+"schermafbeeldingen"):
 
 ```bash
 ./gradlew :app:recordPaparazziDebug   # schrijft app/src/test/snapshots/
@@ -154,6 +157,12 @@ toestel of emulator:
 # App bouwen (Android SDK vereist, via ANDROID_HOME of local.properties):
 ./gradlew :app:assembleDebug
 ```
+
+Zonder lokale SDK bouwt GitHub Actions de app (`android.yml`). Na een push naar
+`main` of `python-server` staat de APK in de pre-release
+[app-laatste](https://github.com/gerritjandebruin/vrijbaan/releases/tag/app-laatste).
+Hij is getekend met de vaste debugsleutel `app/debug.keystore`, zodat een
+nieuwe build als update over de vorige installeert.
 
 ## Kanttekening bij de parsers
 

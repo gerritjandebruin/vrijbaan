@@ -205,7 +205,7 @@ private fun JamCard(jam: Jam) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
                     Icon(Icons.Filled.Warning, null, tint = VrijbaanTheme.traffic.jam, modifier = Modifier.padding(end = 6.dp).width(16.dp))
                     Text(
-                        stringResource(R.string.closure_in_jam, lanes.joinToString(" en ").ifEmpty { "?" }),
+                        stringResource(R.string.closure_in_jam, laneList(lanes)),
                         style = MaterialTheme.typography.labelLarge,
                         color = VrijbaanTheme.traffic.jam,
                     )
@@ -242,4 +242,11 @@ private fun ClosureCard(group: GantryClosures) {
             }
         }
     }
+}
+
+/** "Strook 2", "Stroken 1 en 2", "Stroken 1, 2 en 3". */
+fun laneList(lanes: List<Int>): String = when (lanes.size) {
+    0 -> "Strook ?"
+    1 -> "Strook ${lanes.single()}"
+    else -> "Stroken ${lanes.dropLast(1).joinToString(", ")} en ${lanes.last()}"
 }
