@@ -94,6 +94,16 @@ data class SlowStretch(
     val lengthKm: Double get() = untilDistanceKm - distanceKm
 }
 
+/** Een trajectcontrole op jouw weg en rijbaan, waar je in zit of die vóór je begint. */
+@Serializable
+data class SectionControl(
+    val name: String,
+    @SerialName("distance_km") val distanceKm: Double,
+    @SerialName("until_distance_km") val untilDistanceKm: Double,
+    @SerialName("length_km") val lengthKm: Double,
+    @SerialName("is_here") val isHere: Boolean = false,
+)
+
 /** Toestand voor de rijrichting; de client stuurt hem bij elke aanvraag terug. */
 @Serializable
 data class Tracker(
@@ -143,6 +153,7 @@ data class AheadResponse(
     @SerialName("lookahead_km") val lookaheadKm: Double = 20.0,
     val profile: List<SpeedBucket> = emptyList(),
     val items: List<AheadItem> = emptyList(),
+    @SerialName("section_controls") val sectionControls: List<SectionControl> = emptyList(),
 ) {
     fun roadAhead(): RoadAhead? {
         if (status != "on_road" || position == null) return null
@@ -156,6 +167,7 @@ data class AheadResponse(
             lookaheadKm = lookaheadKm,
             profile = profile,
             items = items,
+            sectionControls = sectionControls,
         )
     }
 }
@@ -171,6 +183,7 @@ data class RoadAhead(
     val profile: List<SpeedBucket>,
     val items: List<AheadItem>,
     val laneSpeedsHere: List<LaneSpeed> = emptyList(),
+    val sectionControls: List<SectionControl> = emptyList(),
 )
 
 @Serializable

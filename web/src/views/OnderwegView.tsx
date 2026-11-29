@@ -10,6 +10,7 @@ import type { PermissionState, usePosition } from '../hooks/usePosition';
 import { RoadShield } from '../components/RoadShield';
 import { GantryRow, MatrixSign } from '../components/MatrixSign';
 import { LaneSpeeds } from '../components/LaneSpeeds';
+import { SectionControlBanner } from '../components/SectionControlBanner';
 import { alertAudioService } from '../alertAudio';
 import { SPEED_BG, formatDistance, formatKm, formatSpeed, speedColor, toSign } from '../format';
 
@@ -246,6 +247,8 @@ export const OnderwegView: React.FC<Props> = ({
             )}
           </div>
         </div>
+
+        {onRoad.direction_known && <SectionControlBanner sections={onRoad.section_controls} />}
 
         {/* Tijdlijn */}
         <div className="w-full bg-slate-900 border border-slate-800/80 rounded-2xl p-4 shadow-md flex-1">

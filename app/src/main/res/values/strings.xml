@@ -30,6 +30,8 @@
     <string name="stat_measured">Gemeten</string>
     <string name="stat_position">Positie</string>
     <string name="stat_lanes">Per strook</string>
+    <string name="section_ahead">Trajectcontrole over %1$s</string>
+    <string name="section_here">Trajectcontrole, nog %1$s</string>
     <string name="ahead_title">Vooruit</string>
     <string name="here">Hier</string>
     <string name="clear_road_title">Vrije baan</string>

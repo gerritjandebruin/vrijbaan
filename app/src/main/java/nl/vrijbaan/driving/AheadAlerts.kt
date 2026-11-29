@@ -38,13 +38,27 @@ class AheadAlerts(private val radiusKm: Double = 2.0) {
             val key = "$id-$road-$side-${(item.km * 2).roundToInt()}"
             key to item
         }
-        alerted.retainAll(candidates.map { it.first }.toSet())
+        val sections = ahead.sectionControls.map { "section-$road-$side-${it.name}" to it }
+        alerted.retainAll((candidates.map { it.first } + sections.map { it.first }).toSet())
 
-        val (key, item) = candidates.firstOrNull { (key, item) ->
-            key !in alerted && item.distanceKm in 0.05..radiusKm
-        } ?: return null
-        alerted += key
-        return describe(key, item)
+        candidates.firstOrNull { (key, item) -> key !in alerted && item.distanceKm in 0.05..radiusKm }
+            ?.let { (key, item) ->
+                alerted += key
+                return describe(key, item)
+            }
+        // Een trajectcontrole meldt hij eens, kort voor het begin. Zit je er al in als de app hem voor het
+        // eerst ziet (net opgestart), dan niet meer: dat is geen nieuws.
+        sections.firstOrNull { (key, section) -> key !in alerted && !section.isHere && section.distanceKm <= 1.0 }
+            ?.let { (key, section) ->
+                alerted += key
+                return Alert(
+                    id = key,
+                    title = "Trajectcontrole over ${distanceText(section.distanceKm)}",
+                    spoken = "Over ${distanceSpoken(section.distanceKm)} begint een trajectcontrole van ${distanceSpoken(section.lengthKm)}.",
+                )
+            }
+        sections.filter { it.second.isHere }.forEach { alerted += it.first }
+        return null
     }
 
     private fun describe(key: String, item: Any): Alert = when (item) {

@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Button
@@ -50,6 +51,7 @@ import nl.vrijbaan.api.GantryAhead
 import nl.vrijbaan.api.LaneSign
 import nl.vrijbaan.api.Place
 import nl.vrijbaan.api.RoadAhead
+import nl.vrijbaan.api.SectionControl
 import nl.vrijbaan.api.SignalAspect
 import nl.vrijbaan.api.SlowStretch
 import nl.vrijbaan.api.SpeedLevel
@@ -119,6 +121,7 @@ private fun RoadAheadContent(
             }
             return@LazyColumn
         }
+        ahead.sectionControls.firstOrNull()?.let { section -> item { SectionControlCard(section) } }
         item { ProfileSection(ahead, lookaheadKm, onLookaheadChange) }
         if (ahead.items.isEmpty()) {
             item { ClearRoad(ahead.lookaheadKm) }
@@ -267,6 +270,37 @@ private fun ProfileSection(ahead: RoadAhead, lookaheadKm: Int, onLookaheadChange
         }
         Spacer(Modifier.height(12.dp))
         SpeedProfileBar(ahead.profile, ahead.lookaheadKm)
+    }
+}
+
+/** Trajectcontrole: zit je erin, dan hoe ver nog tot het eind; anders hoe ver tot het begin. */
+@Composable
+private fun SectionControlCard(section: SectionControl) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+    ) {
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Info, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(28.dp))
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text(
+                    if (section.isHere) {
+                        stringResource(R.string.section_here, formatDistance(section.untilDistanceKm))
+                    } else {
+                        stringResource(R.string.section_ahead, formatDistance(section.distanceKm))
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                Text(
+                    "${section.name} · ${formatDistance(section.lengthKm)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                )
+            }
+        }
     }
 }
 

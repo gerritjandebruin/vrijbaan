@@ -60,6 +60,28 @@ class AheadAlertsTest {
     }
 
     @Test
+    fun sectionControlOnceBeforeItStarts() {
+        val alerts = AheadAlerts()
+        fun at(distance: Double, here: Boolean = false) = ahead(50.0).copy(
+            sectionControls = listOf(nl.vrijbaan.api.SectionControl("A2 Holendrecht - Maarssen", distance, distance + 20.8, 20.8, here)),
+        )
+        assertNull(alerts.check(at(3.0)))
+        val alert = checkNotNull(alerts.check(at(0.8)))
+        assertEquals("Trajectcontrole over 800 m", alert.title)
+        assertEquals("Over 800 meter begint een trajectcontrole van 20,8 kilometer.", alert.spoken)
+        assertNull(alerts.check(at(0.0, here = true)))
+    }
+
+    @Test
+    fun noSectionAlertWhenAlreadyInside() {
+        val alerts = AheadAlerts()
+        val inside = ahead(50.0).copy(
+            sectionControls = listOf(nl.vrijbaan.api.SectionControl("A10", 0.0, 4.0, 9.3, true)),
+        )
+        assertNull(alerts.check(inside))
+    }
+
+    @Test
     fun warnsAgainAfterItCleared() {
         val alerts = AheadAlerts()
         assertNotNull(alerts.check(ahead(53.5, jam(55.0, 53.5))))

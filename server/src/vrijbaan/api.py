@@ -29,6 +29,7 @@ from .jams import ClosureCorrelator
 from .model import Carriageway, ClosedLane
 from .places import PlaceIndex, RoadPlace, places_label
 from .position import DirectionTracker
+from .sections import load_sections, sections_ahead
 from .settings import Settings
 from .state import FeedState, seconds_until_next
 
@@ -153,6 +154,7 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             with suppress(asyncio.CancelledError):
                 await task
 
+    sections = load_sections()
     app = FastAPI(title="Vrijbaan", lifespan=lifespan)
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET"])
     app.state.feed = state
@@ -239,6 +241,17 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
                 for b in result.profile
             ],
             "items": [_item(result, i) for i in result.items],
+            # Los van items, zodat een app die dit nog niet kent het antwoord gewoon kan lezen.
+            "section_controls": [
+                {
+                    "name": s.control.name,
+                    "distance_km": _r(s.distance_km),
+                    "until_distance_km": _r(s.until_distance_km),
+                    "length_km": _r(s.length_km),
+                    "is_here": s.is_here,
+                }
+                for s in sections_ahead(sections, position, lookahead)
+            ],
         }
 
     @app.get("/api/overview")

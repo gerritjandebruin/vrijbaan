@@ -61,6 +61,15 @@ export interface SlowItem {
 
 export type AheadItem = GantryItem | SlowItem;
 
+/** Een trajectcontrole op jouw weg en rijbaan. */
+export interface SectionControl {
+  name: string;
+  distance_km: number;
+  until_distance_km: number;
+  length_km: number;
+  is_here: boolean;
+}
+
 /** Toestand voor de rijrichting; de client stuurt hem bij elke aanvraag terug. */
 export interface Tracker {
   road: string | null;
@@ -81,6 +90,7 @@ export interface OnRoad {
   lookahead_km: number;
   profile: { from_km: number; to_km: number; average_speed_kmh: number | null }[];
   items: AheadItem[];
+  section_controls?: SectionControl[];
 }
 
 export type Ahead =

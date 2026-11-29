@@ -770,5 +770,14 @@
    "lane": 3,
    "average_speed_kmh": 86
   }
+ ],
+ "section_controls": [
+  {
+   "name": "A10 De Nieuwe Meer - Coentunnel",
+   "distance_km": 15.6,
+   "until_distance_km": 24.9,
+   "length_km": 9.3,
+   "is_here": false
+  }
  ]
 }

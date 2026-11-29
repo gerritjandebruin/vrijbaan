@@ -91,6 +91,13 @@ bekend zijn. De meetlussen meten per strook; welke `measuredValue index` bij wel
 in de configuratietabel (alleen de snelheid voor alle voertuigen telt, een spitsstrook komt rechts naast
 de hoogste strook).
 
+`section_controls` zijn de trajectcontroles op jouw weg en rijbaan waar je in zit (`is_here`, met
+`until_distance_km` tot het eind) of die binnen `lookahead` beginnen. Ze staan los van `items`, zodat
+een client die ze niet kent het antwoord gewoon leest. De lijst staat in
+`src/vrijbaan/trajectcontroles.csv` en is met de hand bijgehouden naar de lijst van het OM; alleen
+snelwegen met meetlussen, want elders weet de server niet waar je bent. Of een controle aan staat, is
+niet bekend.
+
 `status` is `on_road`, `off_road` (geen snelweg binnen 100 m) of `awaiting_data`. Strook 1 is de
 linkerstrook. `aspect` is een van `red_cross`, `merge_left`, `merge_right`, `closed_ahead`, `speed_limit`,
 `lane_open`, `end_of_restrictions`, `blank`, `unknown`.
