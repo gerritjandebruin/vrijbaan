@@ -1,0 +1,69 @@
+package nl.vrijbaan
+
+import nl.vrijbaan.api.Carriageway
+import nl.vrijbaan.api.GantryAhead
+import nl.vrijbaan.api.LaneSign
+import nl.vrijbaan.api.PlaceHere
+import nl.vrijbaan.api.RoadAhead
+import nl.vrijbaan.api.RoadPosition
+import nl.vrijbaan.api.SignalAspect
+import nl.vrijbaan.api.SlowStretch
+import nl.vrijbaan.api.SpeedLevel
+import nl.vrijbaan.driving.AheadAlerts
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class AheadAlertsTest {
+
+    private fun ahead(km: Double, vararg items: nl.vrijbaan.api.AheadItem) = RoadAhead(
+        position = RoadPosition("A2", Carriageway.RIGHT, km),
+        place = PlaceHere(),
+        directionKnown = true,
+        speedHereKmh = 100.0,
+        signHereKmh = null,
+        lookaheadKm = 20.0,
+        profile = emptyList(),
+        items = items.toList(),
+    )
+
+    private fun jam(at: Double, from: Double) =
+        SlowStretch(distanceKm = at - from, untilDistanceKm = at - from + 2, km = at, level = SpeedLevel.JAM, averageSpeedKmh = 23.4, minSpeedKmh = 12.0)
+
+    @Test
+    fun warnsOncePerJam() {
+        val alerts = AheadAlerts()
+        assertNull("te ver weg", alerts.check(ahead(50.0, jam(55.0, 50.0))))
+        val alert = checkNotNull(alerts.check(ahead(53.5, jam(55.0, 53.5))))
+        assertEquals("File over 1,5 km", alert.title)
+        assertEquals("File over 1,5 kilometer, 23 kilometer per uur.", alert.spoken)
+        // Dichterbij, en de filekop is iets opgeschoven: geen tweede melding.
+        assertNull(alerts.check(ahead(54.5, jam(55.1, 54.5))))
+    }
+
+    @Test
+    fun slowTrafficIsNoAlert() {
+        val slow = SlowStretch(1.0, 2.0, 51.0, SpeedLevel.SLOW, false, 60.0, 55.0)
+        assertNull(AheadAlerts().check(ahead(50.0, slow)))
+    }
+
+    @Test
+    fun closedLanes() {
+        val gantry = GantryAhead(
+            distanceKm = 0.8, untilDistanceKm = 0.8, km = 50.8, hasClosure = true,
+            lanes = listOf(LaneSign(1, SignalAspect.RED_CROSS), LaneSign(2, SignalAspect.RED_CROSS), LaneSign(3, SignalAspect.SPEED_LIMIT, 70)),
+        )
+        val alert = AheadAlerts().check(ahead(50.0, gantry))!!
+        assertEquals("Stroken 1 en 2 dicht over 800 m", alert.title)
+        assertEquals("Over 800 meter: stroken 1 en 2 dicht.", alert.spoken)
+    }
+
+    @Test
+    fun warnsAgainAfterItCleared() {
+        val alerts = AheadAlerts()
+        assertNotNull(alerts.check(ahead(53.5, jam(55.0, 53.5))))
+        assertNull(alerts.check(ahead(53.6)))
+        assertNotNull(alerts.check(ahead(53.7, jam(55.0, 53.7))))
+    }
+}

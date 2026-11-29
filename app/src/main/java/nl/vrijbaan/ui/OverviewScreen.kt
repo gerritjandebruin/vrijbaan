@@ -37,17 +37,14 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import nl.vrijbaan.ClosuresUiState
 import nl.vrijbaan.R
-import nl.vrijbaan.core.model.Carriageway
-import nl.vrijbaan.core.model.ClosedLane
-import nl.vrijbaan.core.model.JamWithClosures
-import nl.vrijbaan.core.model.LaneSign
-import nl.vrijbaan.core.model.PlaceIndex
+import nl.vrijbaan.api.Closure
+import nl.vrijbaan.api.Jam
+import nl.vrijbaan.api.LaneSign
 
 /** Landelijk overzicht van files en afsluitingen, te filteren op weg. */
 @Composable
 fun OverviewScreen(
     state: ClosuresUiState,
-    places: PlaceIndex,
     roadFilter: String,
     onRoadFilterChange: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -76,20 +73,20 @@ fun OverviewScreen(
                 title = stringResource(R.string.load_failed),
                 body = state.message,
             )
-            is ClosuresUiState.Success -> ResultList(state, places)
+            is ClosuresUiState.Success -> ResultList(state)
         }
     }
 }
 
 /** Afsluitingen op hetzelfde portaal horen bij elkaar: één kaart per portaal. */
-private data class GantryClosures(val first: ClosedLane, val lanes: List<ClosedLane>)
+private data class GantryClosures(val first: Closure, val lanes: List<Closure>)
 
 @Composable
-private fun ResultList(state: ClosuresUiState.Success, places: PlaceIndex) {
+private fun ResultList(state: ClosuresUiState.Success) {
     val gantries = state.closures
-        .groupBy { Triple(it.location.road, it.location.carriageway, it.location.kilometer?.let { km -> (km * 20).roundToInt() }) }
+        .groupBy { Triple(it.road, it.carriageway, it.km?.let { km -> (km * 20).roundToInt() }) }
         .values
-        .map { GantryClosures(it.first(), it.sortedBy { lane -> lane.location.lane ?: Int.MAX_VALUE }) }
+        .map { GantryClosures(it.first(), it.sortedBy { lane -> lane.lane ?: Int.MAX_VALUE }) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -106,13 +103,13 @@ private fun ResultList(state: ClosuresUiState.Success, places: PlaceIndex) {
         if (state.jams.isEmpty()) {
             item { QuietText(stringResource(R.string.no_jams)) }
         }
-        items(state.jams, key = { "jam-${it.jam.road}-${it.jam.carriageway}-${it.jam.kmFrom}" }) { JamCard(it, places) }
+        items(state.jams, key = { "jam-${it.road}-${it.carriageway}-${it.kmFrom}" }) { JamCard(it) }
 
         item { SectionHeader(stringResource(R.string.closures_header)) }
         if (gantries.isEmpty()) {
             item { QuietText(stringResource(R.string.no_closures)) }
         }
-        items(gantries, key = { it.first.signal.unitId }) { ClosureCard(it, places) }
+        items(gantries, key = { it.first.signId }) { ClosureCard(it) }
 
         item {
             Text(
@@ -188,26 +185,23 @@ private fun RoadTitle(road: String, towards: String?, modifier: Modifier = Modif
 }
 
 @Composable
-private fun JamCard(jamWithClosures: JamWithClosures, places: PlaceIndex) {
-    val jam = jamWithClosures.jam
+private fun JamCard(jam: Jam) {
     val color = speedColor(jam.averageSpeedKmh)
     AccentCard(color) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val towards = places.describe(jam.road, (jam.kmFrom + jam.kmTo) / 2, jam.carriageway).towards
-                RoadTitle(jam.road, towards, Modifier.weight(1f))
+                RoadTitle(jam.road, jam.towards, Modifier.weight(1f))
                 Text(nl("%.0f", jam.averageSpeedKmh), style = NumberStyle.copy(fontSize = 26.sp), color = color)
                 Text(" km/u", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            val (from, to) = places.between(jam.road, jam.kmFrom, jam.kmTo, jam.carriageway)
-            placesLabel(from, to)?.let { PlaceLine(it) }
+            jam.label?.let { PlaceLine(it) }
             Text(
                 stringResource(R.string.jam_detail, formatDistance(jam.lengthKm), nl("%.1f", jam.kmFrom), nl("%.1f", jam.kmTo), nl("%.0f", jam.minSpeedKmh)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (jamWithClosures.closuresAhead.isNotEmpty()) {
-                val lanes = jamWithClosures.closuresAhead.mapNotNull { it.location.lane }.distinct().sorted()
+            if (jam.closures.isNotEmpty()) {
+                val lanes = jam.closures.mapNotNull { it.lane }.distinct().sorted()
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
                     Icon(Icons.Filled.Warning, null, tint = VrijbaanTheme.traffic.jam, modifier = Modifier.padding(end = 6.dp).width(16.dp))
                     Text(
@@ -222,26 +216,18 @@ private fun JamCard(jamWithClosures: JamWithClosures, places: PlaceIndex) {
 }
 
 @Composable
-private fun ClosureCard(group: GantryClosures, places: PlaceIndex) {
-    val location = group.first.location
-    val road = location.road
-    val km = location.kilometer
-    val hard = group.lanes.any { it.isHardClosure }
+private fun ClosureCard(group: GantryClosures) {
+    val closure = group.first
+    val hard = group.lanes.any { it.hard }
     AccentCard(if (hard) VrijbaanTheme.traffic.jam else VrijbaanTheme.traffic.slow) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                val towards = if (road != null && km != null && location.carriageway != Carriageway.UNKNOWN) {
-                    places.describe(road, km, location.carriageway).towards
-                } else {
-                    null
-                }
-                RoadTitle(road ?: "?", towards)
-                val near = if (road != null && km != null) places.nearest(road, km, maxKm = 1.5) else null
-                near?.let { PlaceLine("bij ${it.label}") }
+                RoadTitle(closure.road ?: "?", closure.towards)
+                closure.near?.let { PlaceLine("bij ${it.label}") }
                 Text(
                     buildString {
-                        km?.let { append(nl("km %.1f", it)) }
-                        val lanes = group.lanes.mapNotNull { it.location.lane }
+                        closure.km?.let { append(nl("km %.1f", it)) }
+                        val lanes = group.lanes.mapNotNull { it.lane }
                         if (lanes.isNotEmpty()) append(" · strook ${lanes.joinToString(", ")}")
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -251,7 +237,7 @@ private fun ClosureCard(group: GantryClosures, places: PlaceIndex) {
             Spacer(Modifier.width(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 group.lanes.take(4).forEach {
-                    LaneBoard(LaneSign(it.location.lane, it.signal.aspect, it.signal.speedLimitKmh), 34.dp)
+                    LaneBoard(LaneSign(it.lane, it.aspect, null), 34.dp)
                 }
             }
         }

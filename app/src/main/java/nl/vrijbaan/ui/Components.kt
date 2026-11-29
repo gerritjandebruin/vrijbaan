@@ -36,9 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import nl.vrijbaan.core.model.LaneSign
-import nl.vrijbaan.core.model.SignalAspect
-import nl.vrijbaan.core.model.SpeedBucket
+import nl.vrijbaan.api.LaneSign
+import nl.vrijbaan.api.SignalAspect
+import nl.vrijbaan.api.SpeedBucket
 
 /**
  * Wegnummer zoals op de bewegwijzering: rood schild met witte letters voor

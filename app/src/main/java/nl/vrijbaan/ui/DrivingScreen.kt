@@ -44,17 +44,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import nl.vrijbaan.LocationStatus
 import nl.vrijbaan.R
-import nl.vrijbaan.core.model.Carriageway
-import nl.vrijbaan.core.model.GantryAhead
-import nl.vrijbaan.core.model.LaneSign
-import nl.vrijbaan.core.model.PlaceIndex
-import nl.vrijbaan.core.model.RoadAhead
-import nl.vrijbaan.core.model.RoadPlace
-import nl.vrijbaan.core.model.SignalAspect
-import nl.vrijbaan.core.model.SlowStretch
-import nl.vrijbaan.core.model.SpeedLevel
+import nl.vrijbaan.api.Carriageway
+import nl.vrijbaan.api.GantryAhead
+import nl.vrijbaan.api.LaneSign
+import nl.vrijbaan.api.Place
+import nl.vrijbaan.api.RoadAhead
+import nl.vrijbaan.api.SignalAspect
+import nl.vrijbaan.api.SlowStretch
+import nl.vrijbaan.api.SpeedLevel
+import nl.vrijbaan.driving.LocationStatus
 
 /**
  * Het hoofdscherm tijdens het rijden: waar je bent, en daaronder als
@@ -64,7 +63,6 @@ import nl.vrijbaan.core.model.SpeedLevel
 fun DrivingScreen(
     trackingRequested: Boolean,
     status: LocationStatus,
-    places: PlaceIndex,
     lookaheadKm: Int,
     onLookaheadChange: (Int) -> Unit,
     onEnableLocation: () -> Unit,
@@ -94,7 +92,7 @@ fun DrivingScreen(
                 title = stringResource(R.string.location_off_road_title),
                 body = stringResource(R.string.location_off_road),
             )
-            is LocationStatus.OnRoad -> RoadAheadContent(status.ahead, places, lookaheadKm, onLookaheadChange)
+            is LocationStatus.OnRoad -> RoadAheadContent(status.ahead, lookaheadKm, onLookaheadChange)
         }
     }
 }
@@ -102,7 +100,6 @@ fun DrivingScreen(
 @Composable
 private fun RoadAheadContent(
     ahead: RoadAhead,
-    places: PlaceIndex,
     lookaheadKm: Int,
     onLookaheadChange: (Int) -> Unit,
 ) {
@@ -110,7 +107,7 @@ private fun RoadAheadContent(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
     ) {
-        item { HeroCard(ahead, places) }
+        item { HeroCard(ahead) }
         if (!ahead.directionKnown) {
             item {
                 Text(
@@ -130,7 +127,7 @@ private fun RoadAheadContent(
             val first = index == 0
             val last = index == ahead.items.lastIndex
             when (item) {
-                is GantryAhead -> GantryRow(item, first, last)
+                    is GantryAhead -> GantryRow(item, first, last)
                 is SlowStretch -> StretchRow(item, first, last)
             }
         }
@@ -139,9 +136,9 @@ private fun RoadAheadContent(
 
 /** Kop: wegschild, richting, tussen welke afritten, en de snelheden hier. */
 @Composable
-private fun HeroCard(ahead: RoadAhead, places: PlaceIndex) {
+private fun HeroCard(ahead: RoadAhead) {
     val position = ahead.position
-    val here = places.describe(position.road, position.kilometer, position.carriageway)
+    val here = ahead.place
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -165,7 +162,7 @@ private fun HeroCard(ahead: RoadAhead, places: PlaceIndex) {
                     )
                 }
             }
-            placesLabel(here.previous, here.next)?.let {
+            (here.label ?: placesLabel(here.previous, here.next))?.let {
                 PlaceText(
                     it,
                     modifier = Modifier.padding(top = 10.dp),
@@ -205,7 +202,7 @@ private fun HeroCard(ahead: RoadAhead, places: PlaceIndex) {
                 Stat(stringResource(R.string.stat_position), Modifier.weight(1f)) {
                     Column {
                         Text(
-                            nl("km %.1f", position.kilometer),
+                            nl("km %.1f", position.km),
                             style = MaterialTheme.typography.titleLarge,
                         )
                         Text(
@@ -460,7 +457,7 @@ fun EmptyState(
 // --- Plaatsnamen ------------------------------------------------------------
 
 /** "tussen afrit 5 Breukelen en afrit 6 Maarssen", of de helft als er maar één bekend is. */
-fun placesLabel(previous: RoadPlace?, next: RoadPlace?): String? = when {
+fun placesLabel(previous: Place?, next: Place?): String? = when {
     previous != null && next != null -> "tussen ${previous.label} en ${next.label}"
     previous != null -> "na ${previous.label}"
     next != null -> "vóór ${next.label}"

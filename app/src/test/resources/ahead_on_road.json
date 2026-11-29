@@ -1,0 +1,746 @@
+{
+ "updated_at": 1795975758.0366468,
+ "status": "on_road",
+ "tracker": {
+  "road": "A10",
+  "anchor_km": 5.1,
+  "direction": "R"
+ },
+ "position": {
+  "road": "A10",
+  "carriageway": "R",
+  "km": 5.1,
+  "distance_to_road_m": 0.0
+ },
+ "place": {
+  "towards": "Knooppunt Watergraafsmeer",
+  "label": "tussen afrit 16 Volendam en afrit 15 Amsterdam-Nieuwendam",
+  "previous": {
+   "label": "afrit 16 Volendam",
+   "name": "Volendam",
+   "kind": "EXIT",
+   "km": 4.25
+  },
+  "next": {
+   "label": "afrit 15 Amsterdam-Nieuwendam",
+   "name": "Amsterdam-Nieuwendam",
+   "kind": "EXIT",
+   "km": 6.975
+  }
+ },
+ "direction_known": true,
+ "speed_here_kmh": 99.0,
+ "sign_here_kmh": null,
+ "lookahead_km": 20.0,
+ "profile": [
+  {
+   "from_km": 0.0,
+   "to_km": 2.0,
+   "average_speed_kmh": 99.0
+  },
+  {
+   "from_km": 2.0,
+   "to_km": 4.0,
+   "average_speed_kmh": 22.0
+  },
+  {
+   "from_km": 4.0,
+   "to_km": 6.0,
+   "average_speed_kmh": 26.0
+  },
+  {
+   "from_km": 6.0,
+   "to_km": 8.0,
+   "average_speed_kmh": 121.0
+  },
+  {
+   "from_km": 8.0,
+   "to_km": 10.0,
+   "average_speed_kmh": 96.0
+  },
+  {
+   "from_km": 10.0,
+   "to_km": 12.0,
+   "average_speed_kmh": 94.0
+  },
+  {
+   "from_km": 12.0,
+   "to_km": 14.0,
+   "average_speed_kmh": 99.0
+  },
+  {
+   "from_km": 14.0,
+   "to_km": 16.0,
+   "average_speed_kmh": 98.0
+  },
+  {
+   "from_km": 16.0,
+   "to_km": 18.0,
+   "average_speed_kmh": 74.0
+  },
+  {
+   "from_km": 18.0,
+   "to_km": 20.0,
+   "average_speed_kmh": 76.0
+  }
+ ],
+ "items": [
+  {
+   "type": "gantry",
+   "distance_km": 1.86,
+   "until_distance_km": 1.86,
+   "km": 6.96,
+   "gantry_count": 1,
+   "has_closure": false,
+   "speed_limit_kmh": 70,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 70
+    },
+    {
+     "lane": 2,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 70
+    },
+    {
+     "lane": 3,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 70
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 2.1,
+   "until_distance_km": 2.36,
+   "km": 7.2,
+   "gantry_count": 2,
+   "has_closure": false,
+   "speed_limit_kmh": 50,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 50
+    },
+    {
+     "lane": 2,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 50
+    },
+    {
+     "lane": 3,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 50
+    }
+   ]
+  },
+  {
+   "type": "slow",
+   "distance_km": 2.1,
+   "until_distance_km": 2.3,
+   "km": 7.2,
+   "level": "slow",
+   "is_here": false,
+   "average_speed_kmh": 67.7,
+   "min_speed_kmh": 57.1
+  },
+  {
+   "type": "gantry",
+   "distance_km": 2.7,
+   "until_distance_km": 2.7,
+   "km": 7.8,
+   "gantry_count": 1,
+   "has_closure": false,
+   "speed_limit_kmh": 50,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "blank",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 2,
+     "aspect": "blank",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 3,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 50
+    }
+   ]
+  },
+  {
+   "type": "slow",
+   "distance_km": 2.7,
+   "until_distance_km": 5.2,
+   "km": 7.8,
+   "level": "jam",
+   "is_here": false,
+   "average_speed_kmh": 10.3,
+   "min_speed_kmh": 3.1
+  },
+  {
+   "type": "gantry",
+   "distance_km": 2.92,
+   "until_distance_km": 2.92,
+   "km": 8.02,
+   "gantry_count": 1,
+   "has_closure": false,
+   "speed_limit_kmh": 50,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "blank",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 2,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 50
+    },
+    {
+     "lane": 3,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 50
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 3.4,
+   "until_distance_km": 3.4,
+   "km": 8.5,
+   "gantry_count": 1,
+   "has_closure": false,
+   "speed_limit_kmh": 50,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "blank",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 2,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 50
+    },
+    {
+     "lane": 3,
+     "aspect": "blank",
+     "speed_limit_kmh": null
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 3.5,
+   "until_distance_km": 3.5,
+   "km": 8.6,
+   "gantry_count": 1,
+   "has_closure": false,
+   "speed_limit_kmh": 50,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 50
+    },
+    {
+     "lane": 2,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 50
+    },
+    {
+     "lane": 3,
+     "aspect": "blank",
+     "speed_limit_kmh": null
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 3.661,
+   "until_distance_km": 3.661,
+   "km": 8.761,
+   "gantry_count": 1,
+   "has_closure": false,
+   "speed_limit_kmh": 50,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "blank",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 2,
+     "aspect": "blank",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 3,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 50
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 4.1,
+   "until_distance_km": 4.1,
+   "km": 9.2,
+   "gantry_count": 1,
+   "has_closure": false,
+   "speed_limit_kmh": 50,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "blank",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 2,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 50
+    },
+    {
+     "lane": 3,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 50
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 4.272,
+   "until_distance_km": 4.272,
+   "km": 9.372,
+   "gantry_count": 1,
+   "has_closure": true,
+   "speed_limit_kmh": 50,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "red_cross",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 2,
+     "aspect": "merge_right",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 3,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 50
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 4.68,
+   "until_distance_km": 4.68,
+   "km": 9.78,
+   "gantry_count": 1,
+   "has_closure": true,
+   "speed_limit_kmh": null,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "blank",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 2,
+     "aspect": "red_cross",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 3,
+     "aspect": "merge_right",
+     "speed_limit_kmh": null
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 5.2,
+   "until_distance_km": 5.2,
+   "km": 10.3,
+   "gantry_count": 1,
+   "has_closure": true,
+   "speed_limit_kmh": 50,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "red_cross",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 2,
+     "aspect": "red_cross",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 3,
+     "aspect": "red_cross",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 4,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 50
+    }
+   ]
+  },
+  {
+   "type": "slow",
+   "distance_km": 5.8,
+   "until_distance_km": 5.9,
+   "km": 10.9,
+   "level": "slow",
+   "is_here": false,
+   "average_speed_kmh": 54.7,
+   "min_speed_kmh": 53.0
+  },
+  {
+   "type": "gantry",
+   "distance_km": 5.945,
+   "until_distance_km": 5.945,
+   "km": 11.045,
+   "gantry_count": 1,
+   "has_closure": true,
+   "speed_limit_kmh": 70,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "red_cross",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 2,
+     "aspect": "red_cross",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 3,
+     "aspect": "red_cross",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 4,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 70
+    },
+    {
+     "lane": 5,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 70
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 6.17,
+   "until_distance_km": 6.17,
+   "km": 11.27,
+   "gantry_count": 1,
+   "has_closure": true,
+   "speed_limit_kmh": 70,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "red_cross",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 2,
+     "aspect": "red_cross",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 3,
+     "aspect": "red_cross",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 4,
+     "aspect": "red_cross",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 5,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 70
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 6.7,
+   "until_distance_km": 6.7,
+   "km": 11.8,
+   "gantry_count": 1,
+   "has_closure": true,
+   "speed_limit_kmh": null,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "red_cross",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 2,
+     "aspect": "red_cross",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 3,
+     "aspect": "red_cross",
+     "speed_limit_kmh": null
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 7.22,
+   "until_distance_km": 7.22,
+   "km": 12.32,
+   "gantry_count": 1,
+   "has_closure": false,
+   "speed_limit_kmh": null,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "end_of_restrictions",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 2,
+     "aspect": "end_of_restrictions",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 3,
+     "aspect": "end_of_restrictions",
+     "speed_limit_kmh": null
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 11.797,
+   "until_distance_km": 14.669,
+   "km": 16.897,
+   "gantry_count": 7,
+   "has_closure": false,
+   "speed_limit_kmh": null,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "lane_open",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 2,
+     "aspect": "lane_open",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 3,
+     "aspect": "lane_open",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 4,
+     "aspect": "lane_open",
+     "speed_limit_kmh": null
+    },
+    {
+     "lane": 5,
+     "aspect": "blank",
+     "speed_limit_kmh": null
+    }
+   ]
+  },
+  {
+   "type": "slow",
+   "distance_km": 16.4,
+   "until_distance_km": 19.8,
+   "km": 21.5,
+   "level": "slow",
+   "is_here": false,
+   "average_speed_kmh": 75.1,
+   "min_speed_kmh": 71.6
+  },
+  {
+   "type": "gantry",
+   "distance_km": 16.47,
+   "until_distance_km": 16.47,
+   "km": 21.57,
+   "gantry_count": 1,
+   "has_closure": false,
+   "speed_limit_kmh": 80,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    },
+    {
+     "lane": 2,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    },
+    {
+     "lane": 3,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 16.855,
+   "until_distance_km": 16.855,
+   "km": 21.955,
+   "gantry_count": 1,
+   "has_closure": false,
+   "speed_limit_kmh": 80,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    },
+    {
+     "lane": 2,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    },
+    {
+     "lane": 3,
+     "aspect": "blank",
+     "speed_limit_kmh": null
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 17.45,
+   "until_distance_km": 17.8,
+   "km": 22.55,
+   "gantry_count": 2,
+   "has_closure": false,
+   "speed_limit_kmh": 80,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    },
+    {
+     "lane": 2,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    },
+    {
+     "lane": 3,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    },
+    {
+     "lane": 4,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 18.25,
+   "until_distance_km": 18.25,
+   "km": 23.35,
+   "gantry_count": 1,
+   "has_closure": false,
+   "speed_limit_kmh": 80,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    },
+    {
+     "lane": 2,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    },
+    {
+     "lane": 3,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 18.8,
+   "until_distance_km": 19.3,
+   "km": 23.9,
+   "gantry_count": 2,
+   "has_closure": false,
+   "speed_limit_kmh": 80,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    },
+    {
+     "lane": 2,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    },
+    {
+     "lane": 3,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    },
+    {
+     "lane": 4,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    }
+   ]
+  },
+  {
+   "type": "gantry",
+   "distance_km": 19.8,
+   "until_distance_km": 19.8,
+   "km": 24.9,
+   "gantry_count": 1,
+   "has_closure": false,
+   "speed_limit_kmh": 80,
+   "lanes": [
+    {
+     "lane": 1,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    },
+    {
+     "lane": 2,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    },
+    {
+     "lane": 3,
+     "aspect": "speed_limit",
+     "speed_limit_kmh": 80
+    }
+   ]
+  }
+ ]
+}

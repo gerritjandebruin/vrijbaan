@@ -1,0 +1,57 @@
+package nl.vrijbaan
+
+import nl.vrijbaan.api.AheadResponse
+import nl.vrijbaan.api.Carriageway
+import nl.vrijbaan.api.GantryAhead
+import nl.vrijbaan.api.SignalAspect
+import nl.vrijbaan.api.SlowStretch
+import nl.vrijbaan.api.VrijbaanApi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ApiParsingTest {
+
+    @Test
+    fun onRoad() {
+        val ahead = checkNotNull(Fixtures.ahead.roadAhead())
+        assertEquals("A10", ahead.position.road)
+        assertEquals(Carriageway.RIGHT, ahead.position.carriageway)
+        assertEquals("A10", Fixtures.ahead.tracker?.road)
+        assertTrue(ahead.items.any { it is SlowStretch })
+        assertTrue(ahead.items.filterIsInstance<GantryAhead>().any { it.hasClosure })
+        assertEquals(ahead.items.sortedBy { it.distanceKm }, ahead.items)
+    }
+
+    @Test
+    fun offRoad() {
+        val response = VrijbaanApi.json.decodeFromString<AheadResponse>(
+            """{"updated_at":1795975397.9,"status":"off_road","tracker":null}""",
+        )
+        assertNull(response.roadAhead())
+        assertEquals("off_road", response.status)
+    }
+
+    /** Een nieuwere server mag velden en bordwaarden toevoegen zonder dat de app breekt. */
+    @Test
+    fun unknownValues() {
+        val response = VrijbaanApi.json.decodeFromString<AheadResponse>(
+            """
+            {"status":"on_road","new_field":1,"position":{"road":"A2","carriageway":"L","km":50.0},
+             "direction_known":true,
+             "items":[{"type":"gantry","distance_km":1.0,"until_distance_km":1.0,"km":49.0,
+                       "lanes":[{"lane":1,"aspect":"flashing_amber","speed_limit_kmh":null}]}]}
+            """.trimIndent(),
+        )
+        val gantry = response.roadAhead()!!.items.single() as GantryAhead
+        assertEquals(SignalAspect.UNKNOWN, gantry.lanes.single().aspect)
+    }
+
+    @Test
+    fun overview() {
+        assertTrue(Fixtures.overview.jams.isNotEmpty())
+        assertTrue(Fixtures.overview.closures.isNotEmpty())
+        assertTrue(Fixtures.health.ready)
+    }
+}

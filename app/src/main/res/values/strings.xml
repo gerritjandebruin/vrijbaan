@@ -18,7 +18,7 @@
     <string name="location_off">Zonder locatie weet Vrijbaan niet wat er vóór je ligt. Per weg kijken kan wel onder Overzicht.</string>
     <string name="enable_location">Locatie aanzetten</string>
     <string name="location_searching">Positie bepalen…</string>
-    <string name="location_awaiting_data">Verkeersgegevens laden…</string>
+    <string name="location_awaiting_data">Server laadt de verkeersgegevens…</string>
     <string name="location_off_road_title">Geen snelweg in de buurt</string>
     <string name="location_off_road">Vrijbaan kijkt vooruit op wegen met meetlussen en matrixborden. Rijd je de snelweg op, dan verschijnt hier wat er aankomt.</string>
     <string name="direction_unknown">Rijrichting nog onbekend. Na een paar honderd meter rijden verschijnt hier wat er vóór je ligt.</string>
@@ -57,16 +57,14 @@
     <!-- Instellingen -->
     <string name="use_location">Gebruik mijn locatie</string>
     <string name="use_location_detail">Nodig om te zien wat er op jouw weg vóór je ligt.</string>
-    <string name="auto_refresh">Automatisch verversen</string>
-    <string name="interval_off">Uit</string>
-    <string name="interval_1min">1 min</string>
-    <string name="interval_2min">2 min</string>
-    <string name="interval_5min">5 min</string>
-    <string name="data_manual">Alleen verversen als je op de knop drukt.</string>
-    <string name="data_1min">Altijd actueel. Kost ongeveer 120 MB per uur rijden.</string>
-    <string name="data_2min">Kost ongeveer 60 MB per uur rijden.</string>
-    <string name="data_5min">Zuinig: ongeveer 25 MB per uur rijden.</string>
+    <string name="alerts">Waarschuwen</string>
+    <string name="alerts_detail">Melding met geluid bij een file of afgesloten rijstrook binnen 2 km, ook als een navigatie-app in beeld is.</string>
+    <string name="speech">Hardop</string>
+    <string name="speech_detail">De waarschuwing ook uitspreken; muziek gaat dan even zachter.</string>
+    <string name="server_title">Server</string>
+    <string name="server_detail">De Vrijbaan-server haalt de NDW-gegevens op en rekent uit wat er vóór je ligt. Een aanvraag kost ongeveer 1 kB, een uur rijden minder dan 1 MB.</string>
     <string name="data_session">Deze sessie: %1$s</string>
     <string name="about_title">Over de gegevens</string>
-    <string name="about_body">Matrixborden, snelheden en meetlocaties komen live van het Nationaal Dataportaal Wegverkeer (NDW). Plaatsnamen langs de weg komen uit de VILD, de locatietabel van de Nederlandse verkeersinformatie.</string>
+    <string name="about_body">Matrixborden, snelheden en meetlocaties komen live van het Nationaal Dataportaal Wegverkeer (NDW), via de Vrijbaan-server. Plaatsnamen langs de weg komen uit de VILD, de locatietabel van de Nederlandse verkeersinformatie.</string>
+    <string name="stop_driving">Stoppen</string>
 </resources>

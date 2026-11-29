@@ -1,0 +1,809 @@
+{
+ "updated_at": 1795975758.0366468,
+ "jams": [
+  {
+   "road": "A1",
+   "carriageway": "?",
+   "km_from": 22.6,
+   "km_to": 22.8,
+   "length_km": 0.2,
+   "average_speed_kmh": 47.0,
+   "min_speed_kmh": 44.0,
+   "towards": null,
+   "label": "tussen afrit 6 Naarden-Vesting en afrit 8 Blaricum",
+   "closures": []
+  },
+  {
+   "road": "A1",
+   "carriageway": "?",
+   "km_from": 25.093,
+   "km_to": 28.7,
+   "length_km": 3.607,
+   "average_speed_kmh": 45.0,
+   "min_speed_kmh": 41.0,
+   "towards": null,
+   "label": "tussen afrit 8 Blaricum en knp. Eemnes",
+   "closures": []
+  },
+  {
+   "road": "A10",
+   "carriageway": "R",
+   "km_from": 7.8,
+   "km_to": 10.3,
+   "length_km": 2.5,
+   "average_speed_kmh": 10.0,
+   "min_speed_kmh": 3.0,
+   "towards": "Knooppunt Watergraafsmeer",
+   "label": "tussen afrit 15 Amsterdam-Nieuwendam en knp. Watergraafsmeer",
+   "closures": [
+    {
+     "sign_id": "7dc499e2-fbce-4bbc-923a-9ebb411ac4e5",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 9.2,
+     "lane": 1,
+     "aspect": "merge_right",
+     "hard": false,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "Zeeburgertunnel",
+      "name": "Zeeburgertunnel",
+      "kind": "STRUCTURE",
+      "km": 8.925
+     }
+    },
+    {
+     "sign_id": "a456b0b2-709b-42df-a16e-2c20b7240258",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 9.372,
+     "lane": 1,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "Zeeburgertunnel",
+      "name": "Zeeburgertunnel",
+      "kind": "STRUCTURE",
+      "km": 8.925
+     }
+    },
+    {
+     "sign_id": "1497d829-2885-4dde-b1b6-a7360a23ce70",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 9.372,
+     "lane": 2,
+     "aspect": "merge_right",
+     "hard": false,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "Zeeburgertunnel",
+      "name": "Zeeburgertunnel",
+      "kind": "STRUCTURE",
+      "km": 8.925
+     }
+    },
+    {
+     "sign_id": "9578c783-d31f-4492-af9e-22c92ac0d395",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 9.78,
+     "lane": 2,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "afrit 14 Amsterdam-IJburg",
+      "name": "Amsterdam-IJburg",
+      "kind": "EXIT",
+      "km": 9.825
+     }
+    },
+    {
+     "sign_id": "8d384e5c-b896-4575-afdb-78026184c8fe",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 9.78,
+     "lane": 3,
+     "aspect": "merge_right",
+     "hard": false,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "afrit 14 Amsterdam-IJburg",
+      "name": "Amsterdam-IJburg",
+      "kind": "EXIT",
+      "km": 9.825
+     }
+    },
+    {
+     "sign_id": "3b2822ff-80c3-4e5c-a357-06856f0ccf76",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 10.3,
+     "lane": 1,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "afrit 14 Amsterdam-IJburg",
+      "name": "Amsterdam-IJburg",
+      "kind": "EXIT",
+      "km": 9.825
+     }
+    },
+    {
+     "sign_id": "51df8b37-74c1-4364-9971-e35bded7da5c",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 10.3,
+     "lane": 2,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "afrit 14 Amsterdam-IJburg",
+      "name": "Amsterdam-IJburg",
+      "kind": "EXIT",
+      "km": 9.825
+     }
+    },
+    {
+     "sign_id": "d2436be5-30a7-4cca-9295-713225884b04",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 10.3,
+     "lane": 3,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "afrit 14 Amsterdam-IJburg",
+      "name": "Amsterdam-IJburg",
+      "kind": "EXIT",
+      "km": 9.825
+     }
+    },
+    {
+     "sign_id": "fbb68d86-c304-4c3a-9dbe-12e60200099c",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.045,
+     "lane": 1,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "d09411f8-79bb-48ee-beb5-f2b467553994",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.045,
+     "lane": 2,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "885ee228-efd2-4c54-bdc2-0c7625edb909",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.045,
+     "lane": 3,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "22d3aaee-56d2-4372-ace8-53d35eee009c",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.27,
+     "lane": 1,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "0e37294e-f30e-4586-8409-be3a1f56d9ff",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.27,
+     "lane": 2,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "8065e876-4fb8-444b-a225-c7d76834ef1b",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.27,
+     "lane": 3,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "f0941584-0454-4504-979a-f402188bb82c",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.27,
+     "lane": 4,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "0e440064-8f06-479d-9b3a-0492cd9d272a",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.8,
+     "lane": 1,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Amstel",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "638d31b2-5899-4992-8730-5c70741489be",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.8,
+     "lane": 2,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Amstel",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "3a25a309-c102-4406-8115-2279e8b9cf2e",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.8,
+     "lane": 3,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Amstel",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    }
+   ]
+  },
+  {
+   "road": "A10",
+   "carriageway": "?",
+   "km_from": 13.7,
+   "km_to": 13.72,
+   "length_km": 0.02,
+   "average_speed_kmh": 43.0,
+   "min_speed_kmh": 42.0,
+   "towards": null,
+   "label": "tussen afrit 13 Amsterdam-Watergraafsmeer en afrit 12 Amsterdam-Centrum",
+   "closures": [
+    {
+     "sign_id": "7dc499e2-fbce-4bbc-923a-9ebb411ac4e5",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 9.2,
+     "lane": 1,
+     "aspect": "merge_right",
+     "hard": false,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "Zeeburgertunnel",
+      "name": "Zeeburgertunnel",
+      "kind": "STRUCTURE",
+      "km": 8.925
+     }
+    },
+    {
+     "sign_id": "a456b0b2-709b-42df-a16e-2c20b7240258",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 9.372,
+     "lane": 1,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "Zeeburgertunnel",
+      "name": "Zeeburgertunnel",
+      "kind": "STRUCTURE",
+      "km": 8.925
+     }
+    },
+    {
+     "sign_id": "1497d829-2885-4dde-b1b6-a7360a23ce70",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 9.372,
+     "lane": 2,
+     "aspect": "merge_right",
+     "hard": false,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "Zeeburgertunnel",
+      "name": "Zeeburgertunnel",
+      "kind": "STRUCTURE",
+      "km": 8.925
+     }
+    },
+    {
+     "sign_id": "9578c783-d31f-4492-af9e-22c92ac0d395",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 9.78,
+     "lane": 2,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "afrit 14 Amsterdam-IJburg",
+      "name": "Amsterdam-IJburg",
+      "kind": "EXIT",
+      "km": 9.825
+     }
+    },
+    {
+     "sign_id": "8d384e5c-b896-4575-afdb-78026184c8fe",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 9.78,
+     "lane": 3,
+     "aspect": "merge_right",
+     "hard": false,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "afrit 14 Amsterdam-IJburg",
+      "name": "Amsterdam-IJburg",
+      "kind": "EXIT",
+      "km": 9.825
+     }
+    },
+    {
+     "sign_id": "3b2822ff-80c3-4e5c-a357-06856f0ccf76",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 10.3,
+     "lane": 1,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "afrit 14 Amsterdam-IJburg",
+      "name": "Amsterdam-IJburg",
+      "kind": "EXIT",
+      "km": 9.825
+     }
+    },
+    {
+     "sign_id": "51df8b37-74c1-4364-9971-e35bded7da5c",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 10.3,
+     "lane": 2,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "afrit 14 Amsterdam-IJburg",
+      "name": "Amsterdam-IJburg",
+      "kind": "EXIT",
+      "km": 9.825
+     }
+    },
+    {
+     "sign_id": "d2436be5-30a7-4cca-9295-713225884b04",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 10.3,
+     "lane": 3,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "afrit 14 Amsterdam-IJburg",
+      "name": "Amsterdam-IJburg",
+      "kind": "EXIT",
+      "km": 9.825
+     }
+    },
+    {
+     "sign_id": "fbb68d86-c304-4c3a-9dbe-12e60200099c",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.045,
+     "lane": 1,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "d09411f8-79bb-48ee-beb5-f2b467553994",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.045,
+     "lane": 2,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "885ee228-efd2-4c54-bdc2-0c7625edb909",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.045,
+     "lane": 3,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "22d3aaee-56d2-4372-ace8-53d35eee009c",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.27,
+     "lane": 1,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "0e37294e-f30e-4586-8409-be3a1f56d9ff",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.27,
+     "lane": 2,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "8065e876-4fb8-444b-a225-c7d76834ef1b",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.27,
+     "lane": 3,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "f0941584-0454-4504-979a-f402188bb82c",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.27,
+     "lane": 4,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Watergraafsmeer",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "0e440064-8f06-479d-9b3a-0492cd9d272a",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.8,
+     "lane": 1,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Amstel",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "638d31b2-5899-4992-8730-5c70741489be",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.8,
+     "lane": 2,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Amstel",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    },
+    {
+     "sign_id": "3a25a309-c102-4406-8115-2279e8b9cf2e",
+     "road": "A10",
+     "carriageway": "R",
+     "km": 11.8,
+     "lane": 3,
+     "aspect": "red_cross",
+     "hard": true,
+     "towards": "Knooppunt Amstel",
+     "near": {
+      "label": "knp. Watergraafsmeer",
+      "name": "Watergraafsmeer",
+      "kind": "JUNCTION",
+      "km": 11.65
+     }
+    }
+   ]
+  },
+  {
+   "road": "A12",
+   "carriageway": "R",
+   "km_from": 126.9,
+   "km_to": 127.3,
+   "length_km": 0.4,
+   "average_speed_kmh": 45.0,
+   "min_speed_kmh": 43.0,
+   "towards": "Arnhem",
+   "label": "tussen knp. Grijsoord en knp. Waterberg",
+   "closures": []
+  },
+  {
+   "road": "A12",
+   "carriageway": "?",
+   "km_from": 134.0,
+   "km_to": 134.05,
+   "length_km": 0.05,
+   "average_speed_kmh": 29.0,
+   "min_speed_kmh": 26.0,
+   "towards": null,
+   "label": "tussen knp. Velperbroek en IJsselbrug",
+   "closures": []
+  }
+ ],
+ "closures": [
+  {
+   "sign_id": "951f442c-f1d8-4933-a823-0c1d57bf3ea9",
+   "road": "A1",
+   "carriageway": "R",
+   "km": 7.198,
+   "lane": 1,
+   "aspect": "red_cross",
+   "hard": true,
+   "towards": "Amersfoort",
+   "near": {
+    "label": "afrit 2 Diemen",
+    "name": "Diemen",
+    "kind": "EXIT",
+    "km": 6.875
+   }
+  },
+  {
+   "sign_id": "b393892c-5840-45d8-9c05-4a391cdb1b21",
+   "road": "A1",
+   "carriageway": "L",
+   "km": 15.966,
+   "lane": 1,
+   "aspect": "red_cross",
+   "hard": true,
+   "towards": "Amsterdam",
+   "near": {
+    "label": "knp. Muiderberg",
+    "name": "Muiderberg",
+    "kind": "JUNCTION",
+    "km": 15.825
+   }
+  },
+  {
+   "sign_id": "dcdc49eb-da15-4757-89a8-d2dc774943b4",
+   "road": "A1",
+   "carriageway": "R",
+   "km": 46.415,
+   "lane": 3,
+   "aspect": "red_cross",
+   "hard": true,
+   "towards": "Amersfoort",
+   "near": {
+    "label": "afrit 14 Hoevelaken",
+    "name": "Hoevelaken",
+    "kind": "EXIT",
+    "km": 45.7
+   }
+  },
+  {
+   "sign_id": "657a0dc3-5cac-411d-9367-c1d3d03b6750",
+   "road": "A1",
+   "carriageway": "R",
+   "km": 46.96,
+   "lane": 3,
+   "aspect": "red_cross",
+   "hard": true,
+   "towards": "Amersfoort",
+   "near": {
+    "label": "afrit 14 Hoevelaken",
+    "name": "Hoevelaken",
+    "kind": "EXIT",
+    "km": 45.7
+   }
+  },
+  {
+   "sign_id": "167b6d2b-7912-4860-b6c9-964724a1c53e",
+   "road": "A1",
+   "carriageway": "R",
+   "km": 47.37,
+   "lane": 3,
+   "aspect": "red_cross",
+   "hard": true,
+   "towards": "Amersfoort",
+   "near": null
+  },
+  {
+   "sign_id": "2af67b5d-4978-456e-b1ae-4ccc4501618f",
+   "road": "A1",
+   "carriageway": "R",
+   "km": 47.85,
+   "lane": 3,
+   "aspect": "red_cross",
+   "hard": true,
+   "towards": "Amersfoort",
+   "near": null
+  },
+  {
+   "sign_id": "eb07124a-f576-41a7-a9b8-0e9c46c393c0",
+   "road": "A1",
+   "carriageway": "R",
+   "km": 48.27,
+   "lane": 3,
+   "aspect": "red_cross",
+   "hard": true,
+   "towards": "Amersfoort",
+   "near": null
+  },
+  {
+   "sign_id": "24f0e599-5f70-4d44-92ee-1ba52e596a10",
+   "road": "A1",
+   "carriageway": "R",
+   "km": 48.68,
+   "lane": 3,
+   "aspect": "red_cross",
+   "hard": true,
+   "towards": "Amersfoort",
+   "near": null
+  },
+  {
+   "sign_id": "68fea821-2aeb-4b12-8730-e828a5a0201f",
+   "road": "A1",
+   "carriageway": "R",
+   "km": 49.29,
+   "lane": 3,
+   "aspect": "red_cross",
+   "hard": true,
+   "towards": "Amersfoort",
+   "near": null
+  },
+  {
+   "sign_id": "8f6c3da5-c08e-457f-8c1c-ba4da9fd584a",
+   "road": "A1",
+   "carriageway": "R",
+   "km": 49.875,
+   "lane": 3,
+   "aspect": "red_cross",
+   "hard": true,
+   "towards": "Amersfoort",
+   "near": null
+  },
+  {
+   "sign_id": "e86a2092-2212-4bf0-8d8d-c5b3868842e2",
+   "road": "A1",
+   "carriageway": "R",
+   "km": 50.4,
+   "lane": 3,
+   "aspect": "red_cross",
+   "hard": true,
+   "towards": "Amersfoort",
+   "near": null
+  },
+  {
+   "sign_id": "f3be0ae2-d695-45e1-8c8e-1a3daff18e8d",
+   "road": "A1",
+   "carriageway": "R",
+   "km": 51.0,
+   "lane": 3,
+   "aspect": "red_cross",
+   "hard": true,
+   "towards": "Amersfoort",
+   "near": null
+  }
+ ]
+}

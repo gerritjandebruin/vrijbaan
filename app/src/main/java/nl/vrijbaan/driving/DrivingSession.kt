@@ -1,0 +1,45 @@
+package nl.vrijbaan.driving
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import nl.vrijbaan.api.RoadAhead
+
+sealed interface LocationStatus {
+    /** Locatievolgen staat uit, of er is geen toestemming. */
+    data object Disabled : LocationStatus
+
+    /** Volgen staat aan, wachten op de eerste positiebepaling. */
+    data object Searching : LocationStatus
+
+    /** Positie bekend, maar de server heeft nog geen verkeersgegevens. */
+    data object AwaitingData : LocationStatus
+
+    /** Positie bekend, maar geen snelweg in de buurt. */
+    data object OffRoad : LocationStatus
+
+    data class OnRoad(val ahead: RoadAhead) : LocationStatus
+}
+
+data class DrivingState(
+    val status: LocationStatus = LocationStatus.Disabled,
+    /** Wanneer de server de gegevens voor het laatst ververste (epoch-ms). */
+    val updatedAt: Long? = null,
+    /** Fout van de laatste aanvraag; de vorige weergave blijft dan staan (tunnel, slecht bereik). */
+    val error: String? = null,
+    val bytes: Long = 0,
+)
+
+/**
+ * Gedeelde toestand tussen [DrivingService] (die rijdt mee op de achtergrond) en de schermen. Eén per
+ * proces: de dienst schrijft, de UI leest.
+ */
+object DrivingSession {
+    private val mutableState = MutableStateFlow(DrivingState())
+    val state: StateFlow<DrivingState> = mutableState.asStateFlow()
+
+    internal fun update(transform: (DrivingState) -> DrivingState) = mutableState.update(transform)
+
+    internal fun stopped() = mutableState.update { it.copy(status = LocationStatus.Disabled, error = null) }
+}

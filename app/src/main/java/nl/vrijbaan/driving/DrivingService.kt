@@ -1,0 +1,249 @@
+package nl.vrijbaan.driving
+
+import android.app.Notification
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.os.SystemClock
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import nl.vrijbaan.DeviceLocationProvider
+import nl.vrijbaan.MainActivity
+import nl.vrijbaan.R
+import nl.vrijbaan.Settings
+import nl.vrijbaan.api.GantryAhead
+import nl.vrijbaan.api.RoadAhead
+import nl.vrijbaan.api.SlowStretch
+import nl.vrijbaan.api.SpeedLevel
+import nl.vrijbaan.api.Tracker
+import nl.vrijbaan.api.VrijbaanApi
+
+/**
+ * Rijdt mee op de achtergrond: volgt de GPS, vraagt de server wat er vóór je ligt en waarschuwt bij
+ * een file of afsluiting, ook als een navigatie-app in beeld is of het scherm uit staat. Android
+ * staat dat alleen toe in een foreground service met een vaste melding; daarin staat ook een knop om
+ * te stoppen.
+ *
+ * Een aanvraag kost ~1 kB. Hooguit één per [MIN_INTERVAL_MS] bij een nieuwe positie, en elke
+ * [IDLE_INTERVAL_MS] als je stilstaat (in de file komen er geen nieuwe posities, maar wel nieuwe
+ * gegevens). Na [OFF_ROAD_STOP_MS] zonder snelweg stopt de dienst zichzelf; bij het openen van de app
+ * start hij weer.
+ */
+class DrivingService : Service() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private lateinit var settings: Settings
+    private lateinit var api: VrijbaanApi
+    private lateinit var announcer: Announcer
+    private val alerts = AheadAlerts()
+
+    private var started = false
+    private var fix: Fix? = null
+    private var lastBearing: Double? = null
+    private var tracker: Tracker? = null
+    private var lastRequestAt = 0L
+    private var offRoadSince: Long? = null
+    private var request: Job? = null
+
+    private data class Fix(val latitude: Double, val longitude: Double, val bearing: Double?)
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        settings = Settings(this)
+        api = VrijbaanApi(settings.serverUrl)
+        announcer = Announcer(this, openAppIntent())
+        Notifications.createChannels(this)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            settings.tracking = false
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (started) return START_STICKY
+        val locations = DeviceLocationProvider(this)
+        if (!locations.hasPermission()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+        val ok = runCatching {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, drivingNotification(getString(R.string.location_searching), null), type)
+        }.isSuccess
+        if (!ok) {
+            // Bijvoorbeeld gestart terwijl de app niet in beeld was; dan mag een locatiedienst niet.
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        started = true
+        announcer.start()
+        DrivingSession.update { it.copy(status = LocationStatus.Searching, error = null) }
+
+        scope.launch {
+            locations.locationUpdates().collect { location ->
+                // Een kompasrichting bij (bijna) stilstand is ruis; houd dan de laatste bruikbare vast.
+                val bearing = if (location.hasBearing() && location.speed > 1f) location.bearing.toDouble() else null
+                if (bearing != null) lastBearing = bearing
+                fix = Fix(location.latitude, location.longitude, bearing ?: lastBearing)
+                if (SystemClock.elapsedRealtime() - lastRequestAt >= MIN_INTERVAL_MS) requestAhead()
+            }
+        }
+        scope.launch {
+            while (isActive) {
+                delay(5_000)
+                if (fix != null && SystemClock.elapsedRealtime() - lastRequestAt >= IDLE_INTERVAL_MS) requestAhead()
+            }
+        }
+        return START_STICKY
+    }
+
+    private fun requestAhead() {
+        val current = fix ?: return
+        if (request?.isActive == true) return
+        lastRequestAt = SystemClock.elapsedRealtime()
+        request = scope.launch {
+            val response = runCatching {
+                api.ahead(current.latitude, current.longitude, current.bearing, settings.lookaheadKm, tracker)
+            }
+            response.onFailure { e ->
+                DrivingSession.update { it.copy(error = e.message ?: "Server niet bereikbaar", bytes = api.bytesDownloaded) }
+                return@launch
+            }
+            val result = response.getOrThrow()
+            tracker = result.tracker
+            val ahead = result.roadAhead()
+            val status = when {
+                ahead != null -> LocationStatus.OnRoad(ahead)
+                result.status == "awaiting_data" -> LocationStatus.AwaitingData
+                else -> LocationStatus.OffRoad
+            }
+            DrivingSession.update {
+                it.copy(
+                    status = status,
+                    updatedAt = result.updatedAt?.let { s -> (s * 1000).toLong() },
+                    error = null,
+                    bytes = api.bytesDownloaded,
+                )
+            }
+            onStatus(status)
+        }
+    }
+
+    private fun onStatus(status: LocationStatus) {
+        val now = SystemClock.elapsedRealtime()
+        if (status is LocationStatus.OffRoad) {
+            val since = offRoadSince ?: now.also { offRoadSince = it }
+            alerts.reset()
+            if (now - since >= OFF_ROAD_STOP_MS) {
+                stopSelf()
+                return
+            }
+        } else {
+            offRoadSince = null
+        }
+
+        val ahead = (status as? LocationStatus.OnRoad)?.ahead
+        if (ahead != null && settings.alerts) {
+            alerts.check(ahead)?.let { announcer.announce(it, speak = settings.speech) }
+        }
+        val (title, text) = summary(status, ahead)
+        runCatching { NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, drivingNotification(title, text)) }
+    }
+
+    /** Kop en regel voor de vaste melding: "A2 → 's-Hertogenbosch" en "File over 4,1 km · 31 km/u". */
+    private fun summary(status: LocationStatus, ahead: RoadAhead?): Pair<String, String?> {
+        if (ahead == null) {
+            return when (status) {
+                LocationStatus.AwaitingData -> getString(R.string.location_awaiting_data) to null
+                LocationStatus.OffRoad -> getString(R.string.location_off_road_title) to null
+                else -> getString(R.string.location_searching) to null
+            }
+        }
+        val road = ahead.position.road
+        val title = ahead.place.towards?.let { "$road → $it" } ?: road
+        if (!ahead.directionKnown) return title to getString(R.string.direction_pending)
+        val first = ahead.items.firstOrNull { it is SlowStretch || (it is GantryAhead && it.hasClosure) }
+        val text = when (first) {
+            is SlowStretch -> {
+                val what = if (first.level == SpeedLevel.JAM) "File" else "Langzaam"
+                val where = if (first.isHere || first.distanceKm < 0.05) "hier" else "over ${km(first.distanceKm)}"
+                "$what $where · ${first.averageSpeedKmh.roundToInt()} km/u"
+            }
+            is GantryAhead -> "Afsluiting over ${km(first.distanceKm)}"
+            else -> getString(R.string.nothing_ahead, ahead.lookaheadKm.roundToInt().toString())
+        }
+        return title to text
+    }
+
+    private fun km(value: Double) = String.format(java.util.Locale.forLanguageTag("nl-NL"), "%.1f km", value)
+
+    private fun drivingNotification(title: String, text: String?): Notification {
+        val stop = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, DrivingService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        return NotificationCompat.Builder(this, Notifications.CHANNEL_DRIVING)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setContentIntent(openAppIntent())
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .addAction(0, getString(R.string.stop_driving), stop)
+            .build()
+    }
+
+    private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
+        this,
+        0,
+        Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    override fun onDestroy() {
+        scope.cancel()
+        announcer.stop()
+        DrivingSession.stopped()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val ACTION_STOP = "nl.vrijbaan.STOP"
+        private const val NOTIFICATION_ID = 1
+        private const val MIN_INTERVAL_MS = 3_000L
+        private const val IDLE_INTERVAL_MS = 15_000L
+        private const val OFF_ROAD_STOP_MS = 20 * 60_000L
+
+        /** Start meerijden. Alleen aanroepen terwijl de app in beeld is en er locatietoestemming is. */
+        fun start(context: Context) {
+            ContextCompat.startForegroundService(context, Intent(context, DrivingService::class.java))
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, DrivingService::class.java))
+        }
+    }
+}

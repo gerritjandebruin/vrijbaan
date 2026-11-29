@@ -7,4 +7,3 @@ local.properties
 /captures
 .externalNativeBuild
 .cxx
-app/src/test/snapshots/images/nl.vrijbaan_LiveSnapshotTest_*

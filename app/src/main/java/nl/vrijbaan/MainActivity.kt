@@ -1,6 +1,7 @@
 package nl.vrijbaan
 
 import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -53,12 +54,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
+import nl.vrijbaan.driving.DrivingService
+import nl.vrijbaan.driving.DrivingSession
 import nl.vrijbaan.ui.DrivingScreen
 import nl.vrijbaan.ui.OverviewScreen
 import nl.vrijbaan.ui.SettingsScreen
@@ -90,45 +94,46 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
     val locationProvider = remember(context) { DeviceLocationProvider(context) }
     var tab by rememberSaveable { mutableIntStateOf(Destination.DRIVING.ordinal) }
     val destination = Destination.entries[tab]
+    val driving by DrivingSession.state.collectAsStateWithLifecycle()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { granted ->
-        viewModel.trackingRequested = granted.values.any { it }
+        val location = granted[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            granted[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        viewModel.setTracking(location)
     }
-    val requestLocation = {
-        permissionLauncher.launch(
-            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
-        )
+    val requestPermissions = {
+        // Meldingen zijn nodig voor de waarschuwingen en de vaste melding van de achtergronddienst.
+        val wanted = buildList {
+            add(Manifest.permission.ACCESS_FINE_LOCATION)
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        permissionLauncher.launch(wanted.toTypedArray())
     }
     val setTracking = { wanted: Boolean ->
-        if (wanted && !locationProvider.hasPermission()) requestLocation() else viewModel.trackingRequested = wanted
+        if (wanted && !locationProvider.hasPermission()) requestPermissions() else viewModel.setTracking(wanted)
     }
 
-    // Openen en wegrijden: locatie staat standaard aan, dus vraag bij de
-    // eerste start meteen om toestemming in plaats van te wachten op een knop.
+    // Openen en wegrijden: locatie staat standaard aan, dus vraag bij de eerste start meteen om
+    // toestemming in plaats van te wachten op een knop.
     LaunchedEffect(Unit) {
-        if (viewModel.trackingRequested && !locationProvider.hasPermission()) requestLocation()
+        if (viewModel.trackingRequested && !locationProvider.hasPermission()) requestPermissions()
     }
 
+    // Bij elk openen: de stopknop in de melding kan het volgen hebben uitgezet, en een dienst die
+    // zichzelf stopte (lang geen snelweg) start weer. Een locatiedienst mag alleen starten terwijl de
+    // app in beeld is, dus hier en niet vanuit de achtergrond.
+    val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel.trackingRequested) {
-        if (viewModel.trackingRequested && locationProvider.hasPermission()) {
-            viewModel.onLocationTrackingStarted()
-            locationProvider.locationUpdates().collect { location ->
-                viewModel.onLocation(
-                    latitude = location.latitude,
-                    longitude = location.longitude,
-                    // Een kompasrichting bij (bijna) stilstand is ruis; de
-                    // ViewModel houdt dan de laatste bruikbare richting vast.
-                    bearingDegrees = if (location.hasBearing() && location.speed > 1f) {
-                        location.bearing.toDouble()
-                    } else {
-                        null
-                    },
-                )
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.syncTracking()
+            if (viewModel.trackingRequested && locationProvider.hasPermission()) {
+                DrivingService.start(context)
+            } else if (!viewModel.trackingRequested) {
+                DrivingService.stop(context)
             }
-        } else if (!viewModel.trackingRequested) {
-            viewModel.onLocationTrackingStopped()
         }
     }
 
@@ -149,43 +154,32 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
         }
     }
 
-    // Automatisch verversen loopt alleen zolang het scherm zichtbaar is;
-    // in je zak hoeft de app geen data te verbruiken.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(viewModel.refreshIntervalSeconds) {
-        val seconds = viewModel.refreshIntervalSeconds
-        if (seconds <= 0) {
-            if (viewModel.lastUpdatedAt == null) viewModel.refresh()
-            return@LaunchedEffect
-        }
+    // Het overzicht ververst elke minuut zolang de app in beeld is; een aanvraag is een paar kB.
+    LaunchedEffect(Unit) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
-                // Meteen verversen bij openen en bij terugkeren uit de
-                // achtergrond, maar alleen als wat er staat al verlopen is.
                 val updatedAt = viewModel.lastUpdatedAt
                 val age = updatedAt?.let { System.currentTimeMillis() - it }
-                if (age == null || age >= seconds * 1_000L) {
-                    viewModel.refresh(silent = updatedAt != null)
-                }
-                delay(seconds * 1_000L)
+                if (age == null || age >= 60_000L) viewModel.refresh(silent = updatedAt != null)
+                delay(60_000L)
             }
         }
     }
 
+    val onDrivingTab = destination == Destination.DRIVING
     AppScaffold(
         destination = destination,
         onDestinationChange = { tab = it.ordinal },
-        updatedAt = viewModel.lastUpdatedAt,
+        updatedAt = if (onDrivingTab) driving.updatedAt ?: viewModel.lastUpdatedAt else viewModel.lastUpdatedAt,
         now = now,
         refreshing = viewModel.isRefreshing,
-        refreshError = viewModel.lastRefreshError,
+        refreshError = if (onDrivingTab) driving.error else viewModel.lastRefreshError,
         onRefresh = { viewModel.refresh(silent = viewModel.lastUpdatedAt != null) },
     ) { modifier ->
         when (destination) {
             Destination.DRIVING -> DrivingScreen(
                 trackingRequested = viewModel.trackingRequested,
-                status = viewModel.locationStatus,
-                places = viewModel.places,
+                status = driving.status,
                 lookaheadKm = viewModel.lookaheadKm,
                 onLookaheadChange = { viewModel.lookaheadKm = it },
                 onEnableLocation = { setTracking(true) },
@@ -193,7 +187,6 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
             )
             Destination.OVERVIEW -> OverviewScreen(
                 state = viewModel.uiState,
-                places = viewModel.places,
                 roadFilter = viewModel.roadFilter,
                 onRoadFilterChange = {
                     viewModel.roadFilter = it
@@ -204,9 +197,13 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
             Destination.SETTINGS -> SettingsScreen(
                 trackingRequested = viewModel.trackingRequested,
                 onTrackingChange = setTracking,
-                refreshIntervalSeconds = viewModel.refreshIntervalSeconds,
-                onRefreshIntervalChange = { viewModel.refreshIntervalSeconds = it },
-                bytesThisSession = viewModel.bytesThisSession,
+                alerts = viewModel.alerts,
+                onAlertsChange = { viewModel.alerts = it },
+                speech = viewModel.speech,
+                onSpeechChange = { viewModel.speech = it },
+                serverUrl = viewModel.serverUrl,
+                onServerUrlChange = { viewModel.serverUrl = it },
+                bytesThisSession = driving.bytes + viewModel.bytesThisSession,
                 modifier = modifier,
             )
         }

@@ -1,0 +1,206 @@
+package nl.vrijbaan.api
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/*
+ * De JSON van de Vrijbaan-server (server/ in deze repo), één-op-één. Zie server/README.md voor de
+ * betekenis van de velden. Onbekende velden worden genegeerd en een onbekende bordwaarde wordt
+ * UNKNOWN (zie [VrijbaanApi.json]), zodat een nieuwere server een oudere app niet breekt.
+ */
+
+@Serializable
+enum class Carriageway {
+    @SerialName("R") RIGHT,
+    @SerialName("L") LEFT,
+    @SerialName("?") UNKNOWN,
+}
+
+@Serializable
+enum class SignalAspect {
+    @SerialName("red_cross") RED_CROSS,
+    @SerialName("merge_left") MERGE_LEFT,
+    @SerialName("merge_right") MERGE_RIGHT,
+    @SerialName("closed_ahead") CLOSED_AHEAD,
+    @SerialName("speed_limit") SPEED_LIMIT,
+    @SerialName("lane_open") LANE_OPEN,
+    @SerialName("end_of_restrictions") END_OF_RESTRICTIONS,
+    @SerialName("blank") BLANK,
+    @SerialName("unknown") UNKNOWN,
+}
+
+@Serializable
+data class Place(
+    val label: String,
+    val name: String = label,
+    val kind: String = "",
+    val km: Double = 0.0,
+)
+
+@Serializable
+data class LaneSign(
+    val lane: Int? = null,
+    val aspect: SignalAspect = SignalAspect.UNKNOWN,
+    @SerialName("speed_limit_kmh") val speedLimitKmh: Int? = null,
+)
+
+@Serializable
+sealed interface AheadItem {
+    val distanceKm: Double
+    val untilDistanceKm: Double
+    val km: Double
+}
+
+/** Een reeks gelijke portalen vóór je. */
+@Serializable
+@SerialName("gantry")
+data class GantryAhead(
+    @SerialName("distance_km") override val distanceKm: Double,
+    @SerialName("until_distance_km") override val untilDistanceKm: Double,
+    override val km: Double,
+    @SerialName("gantry_count") val gantryCount: Int = 1,
+    @SerialName("has_closure") val hasClosure: Boolean = false,
+    @SerialName("speed_limit_kmh") val speedLimitKmh: Int? = null,
+    val lanes: List<LaneSign> = emptyList(),
+) : AheadItem
+
+@Serializable
+enum class SpeedLevel {
+    @SerialName("slow") SLOW,
+    @SerialName("jam") JAM,
+}
+
+/** Een stuk weg vóór je waar het langzaam gaat of vaststaat. */
+@Serializable
+@SerialName("slow")
+data class SlowStretch(
+    @SerialName("distance_km") override val distanceKm: Double,
+    @SerialName("until_distance_km") override val untilDistanceKm: Double,
+    override val km: Double,
+    val level: SpeedLevel = SpeedLevel.SLOW,
+    @SerialName("is_here") val isHere: Boolean = false,
+    @SerialName("average_speed_kmh") val averageSpeedKmh: Double,
+    @SerialName("min_speed_kmh") val minSpeedKmh: Double,
+) : AheadItem {
+    val lengthKm: Double get() = untilDistanceKm - distanceKm
+}
+
+/** Toestand voor de rijrichting; de client stuurt hem bij elke aanvraag terug. */
+@Serializable
+data class Tracker(
+    val road: String? = null,
+    @SerialName("anchor_km") val anchorKm: Double = 0.0,
+    val direction: Carriageway = Carriageway.UNKNOWN,
+)
+
+@Serializable
+data class RoadPosition(
+    val road: String,
+    val carriageway: Carriageway = Carriageway.UNKNOWN,
+    val km: Double,
+    @SerialName("distance_to_road_m") val distanceToRoadM: Double = 0.0,
+)
+
+@Serializable
+data class PlaceHere(
+    val towards: String? = null,
+    val label: String? = null,
+    val previous: Place? = null,
+    val next: Place? = null,
+)
+
+@Serializable
+data class SpeedBucket(
+    @SerialName("from_km") val fromKm: Double,
+    @SerialName("to_km") val toKm: Double,
+    @SerialName("average_speed_kmh") val averageSpeedKmh: Double? = null,
+)
+
+/**
+ * Antwoord van `/api/ahead`. Bij `off_road` en `awaiting_data` zijn alleen [status] en [updatedAt]
+ * gevuld; [RoadAhead] is de `on_road`-variant met alles erin.
+ */
+@Serializable
+data class AheadResponse(
+    val status: String,
+    @SerialName("updated_at") val updatedAt: Double? = null,
+    val tracker: Tracker? = null,
+    val position: RoadPosition? = null,
+    val place: PlaceHere? = null,
+    @SerialName("direction_known") val directionKnown: Boolean = false,
+    @SerialName("speed_here_kmh") val speedHereKmh: Double? = null,
+    @SerialName("sign_here_kmh") val signHereKmh: Int? = null,
+    @SerialName("lookahead_km") val lookaheadKm: Double = 20.0,
+    val profile: List<SpeedBucket> = emptyList(),
+    val items: List<AheadItem> = emptyList(),
+) {
+    fun roadAhead(): RoadAhead? {
+        if (status != "on_road" || position == null) return null
+        return RoadAhead(
+            position = position,
+            place = place ?: PlaceHere(),
+            directionKnown = directionKnown,
+            speedHereKmh = speedHereKmh,
+            signHereKmh = signHereKmh,
+            lookaheadKm = lookaheadKm,
+            profile = profile,
+            items = items,
+        )
+    }
+}
+
+/** Wat er op jouw weg in jouw richting vóór je ligt. */
+data class RoadAhead(
+    val position: RoadPosition,
+    val place: PlaceHere,
+    val directionKnown: Boolean,
+    val speedHereKmh: Double?,
+    val signHereKmh: Int?,
+    val lookaheadKm: Double,
+    val profile: List<SpeedBucket>,
+    val items: List<AheadItem>,
+)
+
+@Serializable
+data class Closure(
+    @SerialName("sign_id") val signId: String,
+    val road: String? = null,
+    val carriageway: Carriageway = Carriageway.UNKNOWN,
+    val km: Double? = null,
+    val lane: Int? = null,
+    val aspect: SignalAspect = SignalAspect.UNKNOWN,
+    val hard: Boolean = false,
+    val towards: String? = null,
+    val near: Place? = null,
+)
+
+@Serializable
+data class Jam(
+    val road: String,
+    val carriageway: Carriageway = Carriageway.UNKNOWN,
+    @SerialName("km_from") val kmFrom: Double,
+    @SerialName("km_to") val kmTo: Double,
+    @SerialName("length_km") val lengthKm: Double,
+    @SerialName("average_speed_kmh") val averageSpeedKmh: Double,
+    @SerialName("min_speed_kmh") val minSpeedKmh: Double,
+    val towards: String? = null,
+    val label: String? = null,
+    val closures: List<Closure> = emptyList(),
+)
+
+@Serializable
+data class Overview(
+    @SerialName("updated_at") val updatedAt: Double? = null,
+    val jams: List<Jam> = emptyList(),
+    val closures: List<Closure> = emptyList(),
+)
+
+@Serializable
+data class Health(
+    val ready: Boolean = false,
+    @SerialName("updated_at") val updatedAt: Double? = null,
+    @SerialName("location_table_size") val locationTableSize: Int = 0,
+    val signals: Int = 0,
+    val measurements: Int = 0,
+    @SerialName("last_error") val lastError: String? = null,
+)
