@@ -166,7 +166,7 @@ emulator. De workflow `android.yml` maakt ze bij elke build (artefact
 ```
 
 Zonder lokale SDK bouwt GitHub Actions de app (`android.yml`). Na een push naar
-`main` of `python-server` staat de APK in de pre-release
+`main` staat de APK in de pre-release
 [app-laatste](https://github.com/gerritjandebruin/vrijbaan/releases/tag/app-laatste).
 Hij is getekend met de vaste debugsleutel `app/debug.keystore`, zodat een
 nieuwe build als update over de vorige installeert.
