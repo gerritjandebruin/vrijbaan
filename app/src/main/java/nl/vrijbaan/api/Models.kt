@@ -44,6 +44,13 @@ data class LaneSign(
     @SerialName("speed_limit_kmh") val speedLimitKmh: Int? = null,
 )
 
+/** Gemiddelde snelheid op één rijstrook; strook 1 is de linkerstrook. */
+@Serializable
+data class LaneSpeed(
+    val lane: Int,
+    @SerialName("average_speed_kmh") val averageSpeedKmh: Double,
+)
+
 @Serializable
 sealed interface AheadItem {
     val distanceKm: Double
@@ -81,6 +88,8 @@ data class SlowStretch(
     @SerialName("is_here") val isHere: Boolean = false,
     @SerialName("average_speed_kmh") val averageSpeedKmh: Double,
     @SerialName("min_speed_kmh") val minSpeedKmh: Double,
+    /** Per rijstrook over het wegvak; leeg als minder dan twee stroken bekend zijn. */
+    val lanes: List<LaneSpeed> = emptyList(),
 ) : AheadItem {
     val lengthKm: Double get() = untilDistanceKm - distanceKm
 }
@@ -129,6 +138,7 @@ data class AheadResponse(
     val place: PlaceHere? = null,
     @SerialName("direction_known") val directionKnown: Boolean = false,
     @SerialName("speed_here_kmh") val speedHereKmh: Double? = null,
+    @SerialName("lane_speeds_here") val laneSpeedsHere: List<LaneSpeed> = emptyList(),
     @SerialName("sign_here_kmh") val signHereKmh: Int? = null,
     @SerialName("lookahead_km") val lookaheadKm: Double = 20.0,
     val profile: List<SpeedBucket> = emptyList(),
@@ -141,6 +151,7 @@ data class AheadResponse(
             place = place ?: PlaceHere(),
             directionKnown = directionKnown,
             speedHereKmh = speedHereKmh,
+            laneSpeedsHere = laneSpeedsHere,
             signHereKmh = signHereKmh,
             lookaheadKm = lookaheadKm,
             profile = profile,
@@ -159,6 +170,7 @@ data class RoadAhead(
     val lookaheadKm: Double,
     val profile: List<SpeedBucket>,
     val items: List<AheadItem>,
+    val laneSpeedsHere: List<LaneSpeed> = emptyList(),
 )
 
 @Serializable

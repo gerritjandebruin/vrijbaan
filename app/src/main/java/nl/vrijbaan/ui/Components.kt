@@ -37,6 +37,7 @@ import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import nl.vrijbaan.api.LaneSign
+import nl.vrijbaan.api.LaneSpeed
 import nl.vrijbaan.api.SignalAspect
 import nl.vrijbaan.api.SpeedBucket
 
@@ -242,6 +243,36 @@ fun SpeedProfileBar(profile: List<SpeedBucket>, lookaheadKm: Double, modifier: M
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Snelheid per rijstrook naast elkaar, links de linkerstrook, zoals je de weg voor je ziet. Laat bij een
+ * afritfile zien welke strook vaststaat terwijl het gemiddelde nog "langzaam" zegt.
+ */
+@Composable
+fun LaneSpeeds(lanes: List<LaneSpeed>, modifier: Modifier = Modifier, height: Dp = 26.dp) {
+    if (lanes.size < 2) return
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        lanes.forEach { lane ->
+            Box(
+                modifier = Modifier
+                    .height(height)
+                    .width(height * 1.45f)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(speedColor(lane.averageSpeedKmh)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    nl("%.0f", lane.averageSpeedKmh),
+                    color = Color.Black.copy(alpha = 0.78f),
+                    fontSize = (height.value * 0.46f).sp,
+                    fontWeight = FontWeight.Bold,
+                    style = NumberStyle,
+                    maxLines = 1,
                 )
             }
         }

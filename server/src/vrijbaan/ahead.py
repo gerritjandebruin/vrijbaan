@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
@@ -18,6 +19,8 @@ class RoadSpeed:
     carriageway: Carriageway
     kilometer: float
     speed_kmh: float
+    # (strook, km/u), 1 = linkerstrook; leeg als de tabel de stroken niet kent.
+    lane_speeds: tuple[tuple[int, float], ...] = ()
 
 
 def resolve_road_speeds(measurements: list[SpeedMeasurement], table: LocationTable) -> list[RoadSpeed]:
@@ -29,7 +32,13 @@ def resolve_road_speeds(measurements: list[SpeedMeasurement], table: LocationTab
         location = table.resolve(m.site_id)
         if location is not None:
             result.append(
-                RoadSpeed(location.road, location.carriageway, location.kilometer, m.average_speed_kmh)
+                RoadSpeed(
+                    location.road,
+                    location.carriageway,
+                    location.kilometer,
+                    m.average_speed_kmh,
+                    m.lane_speeds(table.get(m.site_id)),
+                )
             )
     return result
 
@@ -84,6 +93,8 @@ class SlowStretch:
     average_speed_kmh: float
     min_speed_kmh: float
     level: SpeedLevel
+    # Gemiddelde per rijstrook over het wegvak, (strook, km/u); leeg als de stroken onbekend zijn.
+    lane_speeds: tuple[tuple[int, float], ...] = ()
 
     @property
     def length_km(self) -> float:
@@ -114,6 +125,7 @@ class RoadAhead:
     sign_here_kmh: int | None
     profile: list[SpeedBucket]
     items: list[AheadItem]
+    lane_speeds_here: tuple[tuple[int, float], ...] = ()
 
     @property
     def direction_known(self) -> bool:
@@ -124,6 +136,17 @@ class RoadAhead:
         if self.position.carriageway == Carriageway.LEFT:
             return self.position.kilometer - distance_km
         return self.position.kilometer + distance_km
+
+
+def _lane_averages(points: Iterable[RoadSpeed]) -> tuple[tuple[int, float], ...]:
+    """Gemiddelde snelheid per rijstrook over een reeks meetpunten; alleen bij meer dan één strook."""
+    per_lane: dict[int, list[float]] = {}
+    for point in points:
+        for lane, speed in point.lane_speeds:
+            per_lane.setdefault(lane, []).append(speed)
+    if len(per_lane) < 2:
+        return ()
+    return tuple((lane, sum(v) / len(v)) for lane, v in sorted(per_lane.items()))
 
 
 def _round_half_up(x: float) -> int:
@@ -172,7 +195,8 @@ class RoadAheadBuilder:
         ]
 
         near = [p for p in own_speeds if abs(p[1]) <= 1.0]
-        speed_here = min(near, key=lambda p: abs(p[1]))[0].speed_kmh if near else None
+        nearest = min(near, key=lambda p: abs(p[1]))[0] if near else None
+        speed_here = nearest.speed_kmh if nearest else None
 
         gantries = self._gantries(own_signs)
         behind = [g for g in gantries if -3.0 <= g.distance_km <= 0.0]
@@ -187,7 +211,13 @@ class RoadAheadBuilder:
         ]
         items.sort(key=lambda i: i.distance_km)
         return RoadAhead(
-            position, self.lookahead_km, speed_here, sign_here, self._profile(speeds_ahead), items
+            position,
+            self.lookahead_km,
+            speed_here,
+            sign_here,
+            self._profile(speeds_ahead),
+            items,
+            nearest.lane_speeds if nearest else (),
         )
 
     @staticmethod
@@ -282,6 +312,7 @@ class RoadAheadBuilder:
                         average_speed_kmh=sum(speeds) / len(speeds),
                         min_speed_kmh=min(speeds),
                         level=group_level,
+                        lane_speeds=_lane_averages(p[0] for p in group),
                     )
                 )
             group.clear()

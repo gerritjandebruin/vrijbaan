@@ -179,12 +179,24 @@ class MeasurementLocation:
 
 @dataclass(frozen=True)
 class SpeedMeasurement:
-    """Eén meetlocatie uit trafficspeed: gewogen gemiddelde snelheid en intensiteit."""
+    """Eén meetlocatie uit trafficspeed: gewogen gemiddelde snelheid en intensiteit.
+
+    `speeds_by_index` is de snelheid per `measuredValue index`, alleen waar voertuigen gemeten zijn.
+    Welke rijstrook bij welke index hoort, staat in de configuratietabel (`SiteLocation.speed_lanes`).
+    """
 
     site_id: str
     average_speed_kmh: float | None
     flow_vehicles_per_hour: int | None = None
     measurement_time: str | None = None
+    speeds_by_index: tuple[tuple[int, float], ...] = ()
+
+    def lane_speeds(self, site: SiteLocation | None) -> tuple[tuple[int, float], ...]:
+        """Snelheid per rijstrook (1 = linkerstrook), op strooknummer; leeg zonder tabel."""
+        if site is None or not site.speed_lanes or not self.speeds_by_index:
+            return ()
+        lanes = dict(site.speed_lanes)
+        return tuple(sorted((lanes[i], v) for i, v in self.speeds_by_index if i in lanes))
 
 
 @dataclass(frozen=True)
@@ -197,6 +209,8 @@ class SiteLocation:
     latitude: float | None = None
     longitude: float | None = None
     name: str | None = None
+    # measuredValue-index -> rijstrook (1 = linkerstrook), voor de snelheid van alle voertuigen.
+    speed_lanes: tuple[tuple[int, int], ...] = ()
 
 
 _NAME_CODE = re.compile(r"^(\d{3})(hrr|hrl|[a-z]{3})(\d{6})$", re.IGNORECASE)

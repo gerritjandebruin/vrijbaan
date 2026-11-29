@@ -48,7 +48,9 @@ lijst in Flitsmeister, alleen wat er op jouw weg in jouw rijrichting aankomt:
   snelheid per stuk weg, groen/oranje/rood);
 - een lijst op afstand: portalen met matrixborden (per strook getekend, gelijke
   opeenvolgende portalen samengevoegd tot één regel) en wegvakken met langzaam
-  verkeer (< 80 km/u) of file (< 50 km/u).
+  verkeer (< 80 km/u) of file (< 50 km/u), met de gemiddelde snelheid per
+  rijstrook (links de linkerstrook), zodat je bij een afritfile ziet welke
+  strook vaststaat. Bovenaan staat hetzelfde voor het meetpunt waar je nu bent.
 
 Overal staan naast de hectometrering ook plaatsnamen: bovenaan "A2 →
 Amsterdam, tussen afrit 6 Maarssen en afrit 5 Breukelen", bij een portaal

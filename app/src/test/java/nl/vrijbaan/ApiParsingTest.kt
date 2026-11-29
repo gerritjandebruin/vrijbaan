@@ -22,6 +22,9 @@ class ApiParsingTest {
         assertTrue(ahead.items.any { it is SlowStretch })
         assertTrue(ahead.items.filterIsInstance<GantryAhead>().any { it.hasClosure })
         assertEquals(ahead.items.sortedBy { it.distanceKm }, ahead.items)
+        assertEquals(listOf(1, 2, 3), ahead.laneSpeedsHere.map { it.lane })
+        val jam = ahead.items.filterIsInstance<SlowStretch>().first { it.lanes.isNotEmpty() }
+        assertEquals(4.0, jam.lanes.last().averageSpeedKmh, 0.0)
     }
 
     @Test

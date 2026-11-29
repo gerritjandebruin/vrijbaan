@@ -75,7 +75,15 @@ def _item(ahead: RoadAhead, item: GantryAhead | SlowStretch) -> dict[str, Any]:
         "is_here": item.is_here,
         "average_speed_kmh": _r(item.average_speed_kmh, 1),
         "min_speed_kmh": _r(item.min_speed_kmh, 1),
+        "lanes": _lanes(item.lane_speeds),
     }
+
+
+def _lanes(lane_speeds: tuple[tuple[int, float], ...]) -> list[dict[str, Any]]:
+    """Snelheid per rijstrook, alleen als er meer dan één strook bekend is."""
+    if len(lane_speeds) < 2:
+        return []
+    return [{"lane": lane, "average_speed_kmh": _r(speed, 0)} for lane, speed in lane_speeds]
 
 
 def _closure(closure: ClosedLane, places: PlaceIndex) -> dict[str, Any]:
@@ -219,6 +227,7 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             },
             "direction_known": result.direction_known,
             "speed_here_kmh": _r(result.speed_here_kmh, 0),
+            "lane_speeds_here": _lanes(result.lane_speeds_here),
             "sign_here_kmh": result.sign_here_kmh,
             "lookahead_km": result.lookahead_km,
             "profile": [

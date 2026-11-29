@@ -9,6 +9,7 @@ import type { Settings } from '../settings';
 import type { PermissionState, usePosition } from '../hooks/usePosition';
 import { RoadShield } from '../components/RoadShield';
 import { GantryRow, MatrixSign } from '../components/MatrixSign';
+import { LaneSpeeds } from '../components/LaneSpeeds';
 import { alertAudioService } from '../alertAudio';
 import { SPEED_BG, formatDistance, formatKm, formatSpeed, speedColor, toSign } from '../format';
 
@@ -228,6 +229,11 @@ export const OnderwegView: React.FC<Props> = ({
                 </span>
               )}
             </p>
+            {onRoad.lane_speeds_here && onRoad.lane_speeds_here.length > 1 && (
+              <div className="mt-1.5">
+                <LaneSpeeds lanes={onRoad.lane_speeds_here} size="xs" />
+              </div>
+            )}
           </div>
           <div className="shrink-0 flex flex-col items-center">
             <span className="text-[10px] uppercase font-bold text-slate-400 mb-1 tracking-wider">Bord</span>
@@ -297,6 +303,11 @@ export const OnderwegView: React.FC<Props> = ({
                             <p className="text-xs text-slate-400">
                               gemiddeld {formatSpeed(item.average_speed_kmh)}, laagste {formatSpeed(item.min_speed_kmh)}
                             </p>
+                            {item.lanes && item.lanes.length > 1 && (
+                              <div className="mt-2">
+                                <LaneSpeeds lanes={item.lanes} />
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>

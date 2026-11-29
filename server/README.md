@@ -76,13 +76,20 @@ Antwoord (ingekort):
   "profile": [{"from_km": 0.0, "to_km": 2.0, "average_speed_kmh": 101}],
   "items": [
     {"type": "slow", "distance_km": 4.1, "until_distance_km": 6.3, "level": "jam",
-     "average_speed_kmh": 31, "min_speed_kmh": 18, "is_here": false},
+     "average_speed_kmh": 31, "min_speed_kmh": 18, "is_here": false,
+     "lanes": [{"lane": 1, "average_speed_kmh": 44}, {"lane": 2, "average_speed_kmh": 18}]},
     {"type": "gantry", "distance_km": 6.0, "until_distance_km": 6.6, "gantry_count": 3, "km": 119.2,
      "has_closure": true, "lanes": [{"lane": 1, "aspect": "speed_limit", "speed_limit_kmh": 70},
                                     {"lane": 4, "aspect": "red_cross", "speed_limit_kmh": null}]}
   ]
 }
 ```
+
+`lanes` bij een langzaam wegvak is de gemiddelde snelheid per rijstrook over dat wegvak, en
+`lane_speeds_here` hetzelfde bij het dichtstbijzijnde meetpunt; beide leeg als minder dan twee stroken
+bekend zijn. De meetlussen meten per strook; welke `measuredValue index` bij welke strook hoort, staat
+in de configuratietabel (alleen de snelheid voor alle voertuigen telt, een spitsstrook komt rechts naast
+de hoogste strook).
 
 `status` is `on_road`, `off_road` (geen snelweg binnen 100 m) of `awaiting_data`. Strook 1 is de
 linkerstrook. `aspect` is een van `red_cross`, `merge_left`, `merge_right`, `closed_ahead`, `speed_limit`,

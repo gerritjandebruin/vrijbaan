@@ -40,6 +40,12 @@ export interface GantryItem {
   lanes: Lane[];
 }
 
+/** Gemiddelde snelheid op één rijstrook; strook 1 is de linkerstrook. */
+export interface LaneSpeed {
+  lane: number;
+  average_speed_kmh: number;
+}
+
 export interface SlowItem {
   type: 'slow';
   distance_km: number;
@@ -49,6 +55,8 @@ export interface SlowItem {
   is_here: boolean;
   average_speed_kmh: number;
   min_speed_kmh: number;
+  /** Per rijstrook over het wegvak; leeg als minder dan twee stroken bekend zijn. */
+  lanes?: LaneSpeed[];
 }
 
 export type AheadItem = GantryItem | SlowItem;
@@ -68,6 +76,7 @@ export interface OnRoad {
   place: { towards: string | null; label: string | null; previous: Place | null; next: Place | null };
   direction_known: boolean;
   speed_here_kmh: number | null;
+  lane_speeds_here?: LaneSpeed[];
   sign_here_kmh: number | null;
   lookahead_km: number;
   profile: { from_km: number; to_km: number; average_speed_kmh: number | null }[];

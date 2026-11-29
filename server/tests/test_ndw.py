@@ -3,7 +3,14 @@ from pathlib import Path
 
 from pytest import approx
 
-from vrijbaan.model import Carriageway, MeasurementLocation, SignalAspect, SignalLocation, detect_closures
+from vrijbaan.model import (
+    Carriageway,
+    MeasurementLocation,
+    SignalAspect,
+    SignalLocation,
+    SpeedMeasurement,
+    detect_closures,
+)
 from vrijbaan.ndw import (
     ConditionalCache,
     FeedResult,
@@ -190,6 +197,8 @@ def test_snelweglus_weegt_snelheid_per_strook_naar_de_intensiteit_ervoor():
     )
     assert site.average_speed_kmh == approx((120.0 * 240 + 100.0 * 720) / 960)
     assert site.flow_vehicles_per_hour == 960
+    # Per index de snelheid, alleen waar voertuigen reden; de strook komt uit de tabel.
+    assert site.speeds_by_index == ((2, 120.0), (4, 100.0))
 
 
 def test_waarden_met_data_error_tellen_nergens_mee():
@@ -235,6 +244,41 @@ def test_naam_zonder_kilometer_laat_het_veld_leeg_resolve_vult_aan_uit_heuristie
     site = t.get("RWS01_MONIBAS_0091hrr0139ra")
     assert (site.road, site.kilometer, site.carriageway) == ("A9", None, R)
     assert t.resolve("RWS01_MONIBAS_0091hrr0139ra") == MeasurementLocation("A9", 13.9, R)
+
+
+def _characteristic(index, lane, kind="trafficSpeed", vehicle="<vehicleType>anyVehicle</vehicleType>"):
+    return (
+        f'<measurementSpecificCharacteristics index="{index}"><measurementSpecificCharacteristics>'
+        f"<specificLane>{lane}</specificLane><specificMeasurementValueType>{kind}</specificMeasurementValueType>"
+        f"<specificVehicleCharacteristics>{vehicle}</specificVehicleCharacteristics>"
+        f"</measurementSpecificCharacteristics></measurementSpecificCharacteristics>"
+    )
+
+
+def test_koppelt_snelheidsindex_aan_rijstrook_alleen_voor_alle_voertuigen():
+    length_class = "<lengthCharacteristic><vehicleLength>5.6</vehicleLength></lengthCharacteristic>"
+    characteristics = "".join(
+        [
+            _characteristic(1, "lane1", "trafficFlow"),
+            _characteristic(2, "lane1"),
+            _characteristic(3, "lane2", vehicle=length_class),
+            _characteristic(4, "lane2"),
+            _characteristic(6, "hardShoulder"),
+        ]
+    )
+    t = parse_location_table(
+        xml(f"""<d2LogicalModel><measurementSiteRecord id="RWS01_MONIBAS_0021hrl0088ra">
+          <measurementSiteName><values><value lang="nl">A2 km 8.800 Li</value></values></measurementSiteName>
+          {characteristics}
+        </measurementSiteRecord></d2LogicalModel>""")
+    )
+    site = t.get("RWS01_MONIBAS_0021hrl0088ra")
+    # Een spitsstrook komt rechts naast de hoogste strook.
+    assert site.speed_lanes == ((2, 1), (4, 2), (6, 3))
+    measurement = SpeedMeasurement(
+        "RWS01_MONIBAS_0021hrl0088ra", 90.0, speeds_by_index=((2, 120.0), (6, 40.0))
+    )
+    assert measurement.lane_speeds(site) == ((1, 120.0), (3, 40.0))
 
 
 def test_reistijdtrajecten_worden_overgeslagen_alleen_meetpunten_blijven():

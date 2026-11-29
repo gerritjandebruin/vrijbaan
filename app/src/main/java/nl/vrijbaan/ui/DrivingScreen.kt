@@ -213,6 +213,18 @@ private fun HeroCard(ahead: RoadAhead) {
                     }
                 }
             }
+            if (ahead.laneSpeedsHere.size > 1) {
+                Row(modifier = Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.stat_lanes).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        letterSpacing = 1.sp,
+                        modifier = Modifier.padding(end = 12.dp),
+                    )
+                    LaneSpeeds(ahead.laneSpeedsHere, height = 22.dp)
+                }
+            }
         }
     }
 }
@@ -362,6 +374,7 @@ private fun StretchRow(stretch: SlowStretch, first: Boolean, last: Boolean) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            LaneSpeeds(stretch.lanes, Modifier.padding(top = 4.dp))
         }
     }
 }

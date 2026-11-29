@@ -121,6 +121,16 @@ def test_langzame_meetpunten_vormen_een_file_met_afstand_tot_de_staart():
     assert jam.min_speed_kmh == 20.0
 
 
+def test_een_file_krijgt_de_gemiddelde_snelheid_per_strook():
+    speeds = [
+        replace(speed(52.0, 40.0), lane_speeds=((1, 90.0), (2, 20.0))),
+        replace(speed(52.5, 30.0), lane_speeds=((1, 70.0), (2, 10.0))),
+    ]
+    ahead = builder.build(RIGHT, [], speeds)
+    (stretch,) = ahead.items
+    assert stretch.lane_speeds == ((1, 80.0), (2, 15.0))
+
+
 def test_een_los_langzaam_meetpunt_is_ruis():
     assert builder.build(RIGHT, [], [speed(54.0, 30.0), speed(55.0, 110.0)]).items == []
 

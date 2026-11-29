@@ -29,6 +29,7 @@
     <string name="stat_sign">Bord</string>
     <string name="stat_measured">Gemeten</string>
     <string name="stat_position">Positie</string>
+    <string name="stat_lanes">Per strook</string>
     <string name="ahead_title">Vooruit</string>
     <string name="here">Hier</string>
     <string name="clear_road_title">Vrije baan</string>

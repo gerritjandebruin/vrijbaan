@@ -181,7 +181,21 @@
    "level": "jam",
    "is_here": false,
    "average_speed_kmh": 10.3,
-   "min_speed_kmh": 3.1
+   "min_speed_kmh": 3.1,
+   "lanes": [
+    {
+     "lane": 1,
+     "average_speed_kmh": 31
+    },
+    {
+     "lane": 2,
+     "average_speed_kmh": 9
+    },
+    {
+     "lane": 3,
+     "average_speed_kmh": 4
+    }
+   ]
   },
   {
    "type": "gantry",
@@ -741,6 +755,20 @@
      "speed_limit_kmh": 80
     }
    ]
+  }
+ ],
+ "lane_speeds_here": [
+  {
+   "lane": 1,
+   "average_speed_kmh": 112
+  },
+  {
+   "lane": 2,
+   "average_speed_kmh": 101
+  },
+  {
+   "lane": 3,
+   "average_speed_kmh": 86
   }
  ]
 }
