@@ -102,9 +102,18 @@ data class SectionControl(
     @SerialName("until_distance_km") val untilDistanceKm: Double,
     @SerialName("length_km") val lengthKm: Double,
     @SerialName("is_here") val isHere: Boolean = false,
+    /** Wat nu geldt, met de tijdregels uit OpenStreetMap toegepast. */
     @SerialName("max_speed_kmh") val maxSpeedKmh: Int? = null,
+    @SerialName("max_speed_base_kmh") val maxSpeedBaseKmh: Int? = null,
+    /** Bijv. "130 19:00-06:00, anders 100"; null als er geen tijdregel is. */
+    @SerialName("max_speed_note") val maxSpeedNote: String? = null,
+    @SerialName("max_speed_depends_on_signs") val maxSpeedDependsOnSigns: Boolean = false,
     @SerialName("max_speed_conditional") val maxSpeedConditional: String? = null,
     @SerialName("osm_id") val osmId: Long = 0,
+    /** De huidige sectie: het OM middelt per sectie, niet over het hele traject. */
+    @SerialName("section_osm_id") val sectionOsmId: Long = osmId,
+    @SerialName("section_until_km") val sectionUntilKm: Double? = null,
+    @SerialName("section_length_km") val sectionLengthKm: Double? = null,
 )
 
 /** Toestand voor de rijrichting; de client stuurt hem bij elke aanvraag terug. */

@@ -103,8 +103,13 @@ wegdelen van elke relatie bouwt de server de route van begin tot eind:
 - **vóór je**: begin en eind gekoppeld aan weg en hectometrering, dus alleen op wegen met meetlussen.
 
 OpenStreetMap deelt een traject op in secties zoals het OM ze handhaaft; aaneensluitende secties
-komen als één traject terug (`section_count`, `length_km` van het geheel). `max_speed_kmh` en
-`max_speed_conditional` (bijvoorbeeld `130 @ (19:00-06:00)`) komen uit de relatie. Of een controle aan
+komen als één traject terug (`section_count`, `length_km` van het geheel). `max_speed_kmh` is wat
+nu geldt: de tijdregels uit `maxspeed:conditional` (bijvoorbeeld `130 @ (19:00-06:00)`) worden in
+Nederlandse tijd toegepast, met `max_speed_note` als leesbare uitleg. Een regel met een voorwaarde
+tussen aanhalingstekens ("bij grote verkeersdrukte") kan de server niet beoordelen: dan geldt de
+basissnelheid en staat `max_speed_depends_on_signs` aan. `section_osm_id`, `section_until_km` en
+`section_length_km` beschrijven de huidige sectie; het OM middelt per sectie, en daarmee rekent de
+client je gemiddelde, de toegestane snelheid tot het eind en de minimale resttijd uit. Of een controle aan
 staat, is niet bekend. Ontbreekt er een of klopt er iets niet, verbeter het dan in OpenStreetMap.
 
 `status` is `on_road`, `off_road` (geen snelweg binnen 100 m) of `awaiting_data`. Strook 1 is de

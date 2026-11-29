@@ -70,9 +70,18 @@ export interface SectionControl {
   length_km: number;
   section_count: number;
   is_here: boolean;
+  /** Wat nu geldt, met de tijdregels uit OpenStreetMap toegepast. */
   max_speed_kmh: number | null;
+  max_speed_base_kmh?: number | null;
+  /** Bijv. "130 19:00-06:00, anders 100". */
+  max_speed_note?: string | null;
+  max_speed_depends_on_signs?: boolean;
   max_speed_conditional: string | null;
   osm_id: number;
+  /** De huidige sectie: het OM middelt per sectie, niet over het hele traject. */
+  section_osm_id?: number;
+  section_until_km?: number | null;
+  section_length_km?: number | null;
   source: string;
 }
 

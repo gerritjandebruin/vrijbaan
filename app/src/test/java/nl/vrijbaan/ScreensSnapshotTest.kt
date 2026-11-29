@@ -84,6 +84,24 @@ class ScreensSnapshotTest {
         DrivingScreen(true, LocationStatus.OnRoad(clear), 10, {}, {}, it)
     }
 
+    /** Midden in een trajectcontrole: te snel gereden, dus rustiger aan tot het eind. */
+    @Test
+    fun drivingInSectionControl() = shell(Destination.DRIVING) {
+        val section = nl.vrijbaan.api.SectionControl(
+            name = "Trajectcontrole A2 rechts", distanceKm = 0.0, untilDistanceKm = 12.4, lengthKm = 15.4,
+            isHere = true, maxSpeedKmh = 100, maxSpeedBaseKmh = 100, maxSpeedNote = "130 19:00-06:00, anders 100",
+            osmId = 17422852, sectionOsmId = 17422852, sectionUntilKm = 1.3, sectionLengthKm = 4.3,
+        )
+        val ahead = checkNotNull(Fixtures.ahead.roadAhead()).copy(sectionControls = listOf(section))
+        val progress = nl.vrijbaan.driving.SectionProgress(
+            sectionId = 17422852, name = section.name, limitKmh = 100, limitNote = section.maxSpeedNote,
+            limitDependsOnSigns = false, sectionLengthKm = 4.3, sectionRemainingKm = 1.3, trajectRemainingKm = 12.4,
+            measuredKm = 3.0, measuredSeconds = 104.0, fromStart = true, startedAtWallMs = 1_760_000_000_000,
+            averageKmh = 103.8, allowedKmh = 92.0, minRemainingSeconds = 50.8, computedAtMs = 1_760_000_045_000,
+        )
+        DrivingScreen(true, LocationStatus.OnRoad(ahead), 20, {}, {}, it, progress)
+    }
+
     @Test
     fun drivingLocationOff() = shell(Destination.DRIVING) {
         DrivingScreen(false, LocationStatus.Disabled, 20, {}, {}, it)

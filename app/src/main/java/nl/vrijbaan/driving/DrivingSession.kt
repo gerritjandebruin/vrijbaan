@@ -30,6 +30,8 @@ data class DrivingState(
     /** Fout van de laatste aanvraag; de vorige weergave blijft dan staan (tunnel, slecht bereik). */
     val error: String? = null,
     val bytes: Long = 0,
+    /** Hoe je ervoor staat in de trajectcontrole waar je nu in rijdt; null als je er niet in zit. */
+    val section: SectionProgress? = null,
 )
 
 /**
@@ -42,5 +44,5 @@ object DrivingSession {
 
     internal fun update(transform: (DrivingState) -> DrivingState) = mutableState.update(transform)
 
-    internal fun stopped() = mutableState.update { it.copy(status = LocationStatus.Disabled, error = null) }
+    internal fun stopped() = mutableState.update { it.copy(status = LocationStatus.Disabled, error = null, section = null) }
 }

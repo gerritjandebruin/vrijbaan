@@ -82,6 +82,9 @@ class SectionAhead:
     until_distance_km: float  # tot het eind van de laatste aansluitende sectie
     length_km: float = 0.0  # lengte van het hele traject
     section_count: int = 1
+    #: Tot het eind van de huidige (of eerste) sectie. Het OM meet het gemiddelde per sectie, dus
+    #: hierover rekent de client de toegestane snelheid uit.
+    section_until_km: float | None = None
 
     @property
     def is_here(self) -> bool:
@@ -111,10 +114,15 @@ def merge_chain(found: list[SectionAhead]) -> list[SectionAhead]:
                     item.until_distance_km,
                     last.length_km + extra,
                     last.section_count + 1,
+                    last.section_until_km,
                 )
             continue
         total = item.section.length_km if item.is_here else own
-        result.append(SectionAhead(item.section, item.distance_km, item.until_distance_km, total))
+        result.append(
+            SectionAhead(
+                item.section, item.distance_km, item.until_distance_km, total, 1, item.until_distance_km
+            )
+        )
     return result
 
 

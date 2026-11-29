@@ -56,6 +56,16 @@ import nl.vrijbaan.api.SignalAspect
 import nl.vrijbaan.api.SlowStretch
 import nl.vrijbaan.api.SpeedLevel
 import nl.vrijbaan.driving.LocationStatus
+import nl.vrijbaan.driving.SectionProgress
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import kotlinx.coroutines.delay
 
 /**
  * Het hoofdscherm tijdens het rijden: waar je bent, en daaronder als
@@ -69,6 +79,7 @@ fun DrivingScreen(
     onLookaheadChange: (Int) -> Unit,
     onEnableLocation: () -> Unit,
     modifier: Modifier = Modifier,
+    sectionProgress: SectionProgress? = null,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         if (!trackingRequested) {
@@ -92,7 +103,9 @@ fun DrivingScreen(
             is LocationStatus.OffRoad -> {
                 val section = status.sections.firstOrNull()
                 if (section != null) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp)) { SectionControlCard(section) }
+                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        if (section.isHere && sectionProgress != null) SectionProgressCard(sectionProgress) else SectionControlCard(section)
+                    }
                 } else {
                     EmptyState(
                         icon = Icons.Filled.Place,
@@ -101,7 +114,7 @@ fun DrivingScreen(
                     )
                 }
             }
-            is LocationStatus.OnRoad -> RoadAheadContent(status.ahead, lookaheadKm, onLookaheadChange)
+            is LocationStatus.OnRoad -> RoadAheadContent(status.ahead, lookaheadKm, onLookaheadChange, sectionProgress)
         }
     }
 }
@@ -111,6 +124,7 @@ private fun RoadAheadContent(
     ahead: RoadAhead,
     lookaheadKm: Int,
     onLookaheadChange: (Int) -> Unit,
+    sectionProgress: SectionProgress?,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -128,7 +142,11 @@ private fun RoadAheadContent(
             }
             return@LazyColumn
         }
-        ahead.sectionControls.firstOrNull()?.let { section -> item { SectionControlCard(section) } }
+        ahead.sectionControls.firstOrNull()?.let { section ->
+            item {
+                if (section.isHere && sectionProgress != null) SectionProgressCard(sectionProgress) else SectionControlCard(section)
+            }
+        }
         item { ProfileSection(ahead, lookaheadKm, onLookaheadChange) }
         if (ahead.items.isEmpty()) {
             item { ClearRoad(ahead.lookaheadKm) }
@@ -319,6 +337,157 @@ private fun SectionControlCard(section: SectionControl) {
         }
     }
 }
+
+/**
+ * In een trajectcontrole: de voortgang door de sectie, je gemiddelde, hoe hard je gemiddeld nog mag en
+ * hoe lang je minstens nog onderweg moet zijn tot het eind van de sectie. De tijd telt per seconde door.
+ */
+@Composable
+fun SectionProgressCard(progress: SectionProgress, modifier: Modifier = Modifier) {
+    var now by remember(progress.computedAtMs) { mutableLongStateOf(progress.computedAtMs) }
+    LaunchedEffect(progress.computedAtMs) {
+        while (true) {
+            delay(1_000)
+            now = System.currentTimeMillis()
+        }
+    }
+    val traffic = VrijbaanTheme.traffic
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val limit = progress.limitKmh
+    val average = progress.averageKmh
+    val averageColor = when {
+        average == null || limit == null -> muted
+        average > limit -> traffic.jam
+        average > limit - 3 -> traffic.slow
+        else -> traffic.free
+    }
+    val allowed = progress.allowedKmh
+    val allowedColor = when {
+        allowed == null || limit == null -> muted
+        allowed < limit - 10 -> traffic.jam
+        allowed < limit -> traffic.slow
+        else -> traffic.free
+    }
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier.fillMaxWidth().padding(top = 12.dp),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.section_title).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = muted,
+                        letterSpacing = 1.sp,
+                    )
+                    Text(
+                        progress.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        stringResource(
+                            R.string.section_remaining,
+                            formatDistance(progress.sectionRemainingKm),
+                            formatDistance(progress.trajectRemainingKm),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = muted,
+                    )
+                }
+                limit?.let { SpeedSign(it, 52.dp) }
+            }
+            SectionBar(progress.fraction, averageColor, Modifier.padding(vertical = 14.dp))
+            Row {
+                SectionStat(stringResource(R.string.section_average), average?.let { nl("%.0f", it) } ?: "–", "km/u", averageColor, Modifier.weight(1f))
+                SectionStat(stringResource(R.string.section_allowed), allowed?.let { nl("%.0f", it) } ?: "–", "km/u gem.", allowedColor, Modifier.weight(1f))
+                SectionStat(
+                    stringResource(R.string.section_min_time),
+                    progress.minRemainingSecondsAt(now)?.let(::formatDuration) ?: "–",
+                    "",
+                    MaterialTheme.colorScheme.onSurface,
+                    Modifier.weight(1f),
+                )
+            }
+            val notes = buildList {
+                if (progress.isTooFast && limit != null) add(stringResource(R.string.section_too_fast, limit))
+                if (!progress.fromStart) add(stringResource(R.string.section_measured_since, clockText(progress.startedAtWallMs)))
+                progress.limitNote?.let { add("Maximum: $it") }
+                if (progress.limitDependsOnSigns) add(stringResource(R.string.section_signs))
+            }
+            notes.forEach {
+                Text(
+                    it,
+                    modifier = Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (it.startsWith("Te snel")) traffic.jam else muted,
+                )
+            }
+            Text(
+                stringResource(R.string.osm_attribution),
+                modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = muted.copy(alpha = 0.7f),
+            )
+        }
+    }
+}
+
+/** Balk met hoeveel van de sectie achter je ligt, in de kleur van je gemiddelde. */
+@Composable
+private fun SectionBar(fraction: Double, color: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(10.dp)
+            .clip(RoundedCornerShape(5.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth(fraction.toFloat().coerceIn(0.02f, 1f))
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(5.dp))
+                .background(color),
+        )
+    }
+}
+
+@Composable
+private fun SectionStat(label: String, value: String, unit: String, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 1.sp)
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(value, style = NumberStyle.copy(fontSize = 30.sp), color = color)
+            if (unit.isNotEmpty()) {
+                Text(
+                    " $unit",
+                    modifier = Modifier.padding(bottom = 5.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** 4:05, of 1:02:30 boven het uur. */
+fun formatDuration(seconds: Double): String {
+    val total = seconds.toLong()
+    val h = total / 3600
+    val m = (total % 3600) / 60
+    val s = total % 60
+    return if (h > 0) String.format(Dutch, "%d:%02d:%02d", h, m, s) else String.format(Dutch, "%d:%02d", m, s)
+}
+
+private fun clockText(wallMs: Long): String =
+    java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+        .withZone(java.time.ZoneId.systemDefault())
+        .format(java.time.Instant.ofEpochMilli(wallMs))
 
 @Composable
 private fun ClearRoad(lookaheadKm: Double) {

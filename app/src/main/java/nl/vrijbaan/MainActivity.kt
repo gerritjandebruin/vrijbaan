@@ -184,6 +184,7 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
                 onLookaheadChange = { viewModel.lookaheadKm = it },
                 onEnableLocation = { setTracking(true) },
                 modifier = modifier,
+                sectionProgress = driving.section,
             )
             Destination.OVERVIEW -> OverviewScreen(
                 state = viewModel.uiState,

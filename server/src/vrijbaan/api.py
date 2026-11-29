@@ -32,6 +32,7 @@ from .places import PlaceIndex, RoadPlace, places_label
 from .position import DirectionTracker
 from .sections import ATTRIBUTION, SectionAhead
 from .settings import Settings
+from .speedrules import SpeedNow, effective_speed
 from .state import FeedState, seconds_until_next
 
 log = logging.getLogger(__name__)
@@ -82,22 +83,35 @@ def _item(ahead: RoadAhead, item: GantryAhead | SlowStretch) -> dict[str, Any]:
 
 
 def _sections(sections: list[SectionAhead]) -> list[dict[str, Any]]:
-    return [
-        {
-            "name": s.section.name,
-            "road": s.section.road,
-            "distance_km": _r(s.distance_km),
-            "until_distance_km": _r(s.until_distance_km),
-            "length_km": _r(s.length_km),
-            "section_count": s.section_count,
-            "is_here": s.is_here,
-            "max_speed_kmh": s.section.max_speed_kmh,
-            "max_speed_conditional": s.section.max_speed_conditional,
-            "osm_id": s.section.osm_id,
-            "source": ATTRIBUTION,
-        }
-        for s in sections
-    ]
+    result = []
+    for s in sections:
+        speed = effective_speed(s.section.max_speed_kmh, s.section.max_speed_conditional)
+        result.append(_section(s, speed))
+    return result
+
+
+def _section(s: SectionAhead, speed: SpeedNow) -> dict[str, Any]:
+    return {
+        "name": s.section.name,
+        "road": s.section.road,
+        "distance_km": _r(s.distance_km),
+        "until_distance_km": _r(s.until_distance_km),
+        "length_km": _r(s.length_km),
+        "section_count": s.section_count,
+        "is_here": s.is_here,
+        # Wat nu geldt, met tijdregels uit OpenStreetMap toegepast (Europe/Amsterdam).
+        "max_speed_kmh": speed.kmh,
+        "max_speed_base_kmh": s.section.max_speed_kmh,
+        "max_speed_note": speed.note,
+        "max_speed_depends_on_signs": speed.depends_on_signs,
+        "max_speed_conditional": s.section.max_speed_conditional,
+        # De huidige sectie: het OM middelt per sectie, niet over het hele traject.
+        "section_osm_id": s.section.osm_id,
+        "section_until_km": _r(s.section_until_km),
+        "section_length_km": _r(s.section.length_km),
+        "osm_id": s.section.osm_id,
+        "source": ATTRIBUTION,
+    }
 
 
 def _lanes(lane_speeds: tuple[tuple[int, float], ...]) -> list[dict[str, Any]]:

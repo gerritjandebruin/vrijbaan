@@ -33,6 +33,14 @@
     <string name="section_ahead">Trajectcontrole over %1$s</string>
     <string name="section_here">Trajectcontrole, nog %1$s</string>
     <string name="osm_attribution">Trajecten: © OpenStreetMap-bijdragers</string>
+    <string name="section_title">Trajectcontrole</string>
+    <string name="section_average">Gemiddeld</string>
+    <string name="section_allowed">Mag nog</string>
+    <string name="section_min_time">Minimaal nog</string>
+    <string name="section_remaining">Deze sectie nog %1$s · traject nog %2$s</string>
+    <string name="section_measured_since">Gemeten vanaf %1$s: het begin van deze sectie viel buiten beeld.</string>
+    <string name="section_signs">Bij drukte bepalen de borden de snelheid.</string>
+    <string name="section_too_fast">Te snel: rijd rustiger tot het gemiddelde weer onder de %1$d zakt.</string>
     <string name="ahead_title">Vooruit</string>
     <string name="here">Hier</string>
     <string name="clear_road_title">Vrije baan</string>

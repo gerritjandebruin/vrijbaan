@@ -1,33 +1,117 @@
 import { Gauge } from 'lucide-react';
 import type { SectionControl } from '../api';
 import { formatDistance } from '../format';
+import { formatDuration, useSectionProgress } from '../hooks/useSectionProgress';
 import { MatrixSign } from './MatrixSign';
 
+function color(value: number | null, limit: number | null, margin: number): string {
+  if (value === null || limit === null) return 'text-slate-400';
+  if (value > limit) return 'text-rose-400';
+  if (value > limit - margin) return 'text-amber-400';
+  return 'text-emerald-400';
+}
+
+function allowedColor(allowed: number | null, limit: number | null): string {
+  if (allowed === null || limit === null) return 'text-slate-400';
+  if (allowed < limit - 10) return 'text-rose-400';
+  if (allowed < limit) return 'text-amber-400';
+  return 'text-emerald-400';
+}
+
+function Stat({ label, value, unit, className }: { label: string; value: string; unit?: string; className: string }) {
+  return (
+    <div className="flex-1 min-w-0">
+      <div className="text-[10px] uppercase tracking-wider font-bold text-slate-400">{label}</div>
+      <div className="flex items-baseline gap-1">
+        <span className={`text-3xl font-black font-mono ${className}`}>{value}</span>
+        {unit && <span className="text-[10px] text-slate-400">{unit}</span>}
+      </div>
+    </div>
+  );
+}
+
 /**
- * Trajectcontrole: zit je erin, dan hoe ver nog tot het eind; anders hoe ver tot het begin. Alleen de
- * eerste; aaneensluitende secties voegt de server al samen tot één traject.
+ * Trajectcontrole. Vóór je: hoe ver tot het begin. Erin: voortgang door de sectie, je gemiddelde, hoe
+ * hard je gemiddeld nog mag en hoe lang je minstens nog onderweg moet zijn (telt per seconde door).
  */
 export function SectionControlBanner({ sections }: { sections?: SectionControl[] }) {
+  const progress = useSectionProgress(sections);
   const section = sections?.[0];
   if (!section) return null;
-  return (
-    <div className="w-full flex items-center gap-3 rounded-2xl border border-sky-800/60 bg-sky-950/50 px-4 py-3 text-sky-100">
-      <Gauge className="w-5 h-5 text-sky-300 shrink-0" />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold">
-          {section.is_here
-            ? `Trajectcontrole, nog ${formatDistance(section.until_distance_km)}`
-            : `Trajectcontrole over ${formatDistance(section.distance_km)}`}
-        </p>
-        <p className="text-xs text-sky-300/80 truncate">
-          {section.name} · {formatDistance(section.length_km)}
-          {section.max_speed_conditional ? ` · ${section.max_speed_conditional}` : ''}
-        </p>
-        <p className="text-[10px] text-sky-400/60">Trajecten: {section.source}</p>
+
+  if (!progress) {
+    return (
+      <div className="w-full flex items-center gap-3 rounded-2xl border border-sky-800/60 bg-sky-950/50 px-4 py-3 text-sky-100">
+        <Gauge className="w-5 h-5 text-sky-300 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold">
+            {section.is_here
+              ? `Trajectcontrole, nog ${formatDistance(section.until_distance_km)}`
+              : `Trajectcontrole over ${formatDistance(section.distance_km)}`}
+          </p>
+          <p className="text-xs text-sky-300/80 truncate">
+            {section.name} · {formatDistance(section.length_km)}
+          </p>
+          {section.max_speed_note && <p className="text-xs text-sky-300/80">Maximum: {section.max_speed_note}</p>}
+          <p className="text-[10px] text-sky-400/60">Trajecten: {section.source}</p>
+        </div>
+        {section.max_speed_kmh !== null && (
+          <MatrixSign sign={{ lane: null, symbol: 'speed', speed: section.max_speed_kmh }} size="md" />
+        )}
       </div>
-      {section.max_speed_kmh !== null && (
-        <MatrixSign sign={{ lane: null, symbol: 'speed', speed: section.max_speed_kmh }} size="md" />
-      )}
+    );
+  }
+
+  const limit = progress.limitKmh;
+  const avg = progress.averageKmh;
+  const barColor =
+    avg === null || limit === null ? 'bg-slate-500' : avg > limit ? 'bg-rose-500' : avg > limit - 3 ? 'bg-amber-500' : 'bg-emerald-500';
+  const started = new Date(progress.startedAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+  return (
+    <div className="w-full rounded-2xl border border-sky-800/60 bg-slate-900 p-4 text-slate-100 shadow-md">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="text-[10px] uppercase tracking-wider font-bold text-sky-300">Trajectcontrole</div>
+          <div className="text-base font-bold truncate">{section.name}</div>
+          <div className="text-xs text-slate-400">
+            Deze sectie nog {formatDistance(progress.sectionRemainingKm)} · traject nog{' '}
+            {formatDistance(section.until_distance_km)}
+          </div>
+        </div>
+        {limit !== null && <MatrixSign sign={{ lane: null, symbol: 'speed', speed: limit }} size="md" />}
+      </div>
+
+      <div className="my-3 h-2.5 rounded-full bg-slate-800 overflow-hidden" aria-label="Voortgang door de sectie">
+        <div
+          className={`h-full rounded-full ${barColor} transition-all duration-700`}
+          style={{ width: `${Math.max(2, progress.fraction * 100)}%` }}
+        />
+      </div>
+
+      <div className="flex gap-3">
+        <Stat label="Gemiddeld" value={avg === null ? '–' : String(Math.round(avg))} unit="km/u" className={color(avg, limit, 3)} />
+        <Stat
+          label="Mag nog"
+          value={progress.allowedKmh === null ? '–' : String(Math.round(progress.allowedKmh))}
+          unit="km/u gem."
+          className={allowedColor(progress.allowedKmh, limit)}
+        />
+        <Stat
+          label="Minimaal nog"
+          value={progress.minRemainingSeconds === null ? '–' : formatDuration(progress.minRemainingSeconds)}
+          className="text-slate-100"
+        />
+      </div>
+
+      <div className="mt-2 space-y-0.5 text-xs text-slate-400">
+        {avg !== null && limit !== null && avg > limit && (
+          <p className="text-rose-400">Te snel: rijd rustiger tot het gemiddelde weer onder de {limit} zakt.</p>
+        )}
+        {!progress.fromStart && <p>Gemeten vanaf {started}: het begin van deze sectie viel buiten beeld.</p>}
+        {section.max_speed_note && <p>Maximum: {section.max_speed_note}</p>}
+        {section.max_speed_depends_on_signs && <p>Bij drukte bepalen de borden de snelheid.</p>}
+        <p className="text-[10px] text-slate-500">Trajecten: {section.source}</p>
+      </div>
     </div>
   );
 }

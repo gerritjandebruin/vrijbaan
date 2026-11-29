@@ -52,6 +52,7 @@ class DrivingService : Service() {
     private lateinit var api: VrijbaanApi
     private lateinit var announcer: Announcer
     private val alerts = AheadAlerts()
+    private val sectionTracker = SectionTracker()
 
     private var started = false
     private var fix: Fix? = null
@@ -136,12 +137,19 @@ class DrivingService : Service() {
                 result.status == "awaiting_data" -> LocationStatus.AwaitingData
                 else -> LocationStatus.OffRoad(result.sectionControls)
             }
+            val sections = when (status) {
+                is LocationStatus.OnRoad -> status.ahead.sectionControls
+                is LocationStatus.OffRoad -> status.sections
+                else -> emptyList()
+            }
+            val progress = sectionTracker.update(sections)
             DrivingSession.update {
                 it.copy(
                     status = status,
                     updatedAt = result.updatedAt?.let { s -> (s * 1000).toLong() },
                     error = null,
                     bytes = api.bytesDownloaded,
+                    section = progress,
                 )
             }
             onStatus(status)
@@ -201,7 +209,12 @@ class DrivingService : Service() {
 
     private fun sectionText(section: SectionControl): String {
         val limit = section.maxSpeedKmh?.let { " · max $it" } ?: ""
-        return if (section.isHere) {
+        val progress = DrivingSession.state.value.section
+        return if (section.isHere && progress != null) {
+            val average = progress.averageKmh?.let { "gem. ${it.roundToInt()}" } ?: "gem. –"
+            val allowed = progress.allowedKmh?.let { " · mag ${it.roundToInt()}" } ?: ""
+            "Trajectcontrole: $average$allowed$limit"
+        } else if (section.isHere) {
             "Trajectcontrole, nog ${km(section.untilDistanceKm)}$limit"
         } else {
             "Trajectcontrole over ${km(section.distanceKm)}$limit"
