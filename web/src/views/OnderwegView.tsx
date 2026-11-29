@@ -190,6 +190,17 @@ export const OnderwegView: React.FC<Props> = ({
   }
 
   if (!onRoad) {
+    // Op een N-weg zonder meetlussen kan je toch in een trajectcontrole rijden.
+    if (ahead.section_controls?.length) {
+      return (
+        <>
+          {header}
+          <div className="w-full max-w-lg mx-auto px-3.5 pt-2">
+            <SectionControlBanner sections={ahead.section_controls} />
+          </div>
+        </>
+      );
+    }
     return (
       <>
         {header}

@@ -91,12 +91,21 @@ bekend zijn. De meetlussen meten per strook; welke `measuredValue index` bij wel
 in de configuratietabel (alleen de snelheid voor alle voertuigen telt, een spitsstrook komt rechts naast
 de hoogste strook).
 
-`section_controls` zijn de trajectcontroles op jouw weg en rijbaan waar je in zit (`is_here`, met
-`until_distance_km` tot het eind) of die binnen `lookahead` beginnen. Ze staan los van `items`, zodat
-een client die ze niet kent het antwoord gewoon leest. De lijst staat in
-`src/vrijbaan/trajectcontroles.csv` en is met de hand bijgehouden naar de lijst van het OM; alleen
-snelwegen met meetlussen, want elders weet de server niet waar je bent. Of een controle aan staat, is
-niet bekend.
+`section_controls` zijn de trajectcontroles waar je in rijdt (`is_here`, met `until_distance_km` tot
+het eind) of die op jouw weg en rijbaan binnen `lookahead` beginnen, ook bij `off_road`. Ze staan los
+van `items`, zodat een client die ze niet kent het antwoord gewoon leest. Bron is OpenStreetMap
+(relaties `type=enforcement` + `enforcement=average_speed`, via Overpass, wekelijks ververst en bewaard
+in `data/trajectcontroles.json`); vermeld bij gebruik "© OpenStreetMap-bijdragers" (ODbL). Uit de
+wegdelen van elke relatie bouwt de server de route van begin tot eind:
+
+- **erin**: binnen 40 m van de route en in de rijrichting ervan (de client moet dus `bearing` meesturen,
+  bij stilstand de laatst bekende). Dat werkt op elke weg, ook zonder meetlussen;
+- **vóór je**: begin en eind gekoppeld aan weg en hectometrering, dus alleen op wegen met meetlussen.
+
+OpenStreetMap deelt een traject op in secties zoals het OM ze handhaaft; aaneensluitende secties
+komen als één traject terug (`section_count`, `length_km` van het geheel). `max_speed_kmh` en
+`max_speed_conditional` (bijvoorbeeld `130 @ (19:00-06:00)`) komen uit de relatie. Of een controle aan
+staat, is niet bekend. Ontbreekt er een of klopt er iets niet, verbeter het dan in OpenStreetMap.
 
 `status` is `on_road`, `off_road` (geen snelweg binnen 100 m) of `awaiting_data`. Strook 1 is de
 linkerstrook. `aspect` is een van `red_cross`, `merge_left`, `merge_right`, `closed_ahead`, `speed_limit`,

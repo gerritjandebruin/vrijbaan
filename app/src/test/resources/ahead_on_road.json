@@ -773,11 +773,17 @@
  ],
  "section_controls": [
   {
-   "name": "A10 De Nieuwe Meer - Coentunnel",
+   "name": "Trajectcontrole A10 rechts",
+   "road": "A10",
    "distance_km": 15.6,
-   "until_distance_km": 24.9,
-   "length_km": 9.3,
-   "is_here": false
+   "until_distance_km": 20.8,
+   "length_km": 5.2,
+   "section_count": 4,
+   "is_here": false,
+   "max_speed_kmh": 80,
+   "max_speed_conditional": null,
+   "osm_id": 7219393,
+   "source": "© OpenStreetMap-bijdragers"
   }
  ]
 }

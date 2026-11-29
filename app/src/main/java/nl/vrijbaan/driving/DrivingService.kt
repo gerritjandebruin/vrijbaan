@@ -28,6 +28,7 @@ import nl.vrijbaan.R
 import nl.vrijbaan.Settings
 import nl.vrijbaan.api.GantryAhead
 import nl.vrijbaan.api.RoadAhead
+import nl.vrijbaan.api.SectionControl
 import nl.vrijbaan.api.SlowStretch
 import nl.vrijbaan.api.SpeedLevel
 import nl.vrijbaan.api.Tracker
@@ -133,7 +134,7 @@ class DrivingService : Service() {
             val status = when {
                 ahead != null -> LocationStatus.OnRoad(ahead)
                 result.status == "awaiting_data" -> LocationStatus.AwaitingData
-                else -> LocationStatus.OffRoad
+                else -> LocationStatus.OffRoad(result.sectionControls)
             }
             DrivingSession.update {
                 it.copy(
@@ -151,7 +152,9 @@ class DrivingService : Service() {
         val now = SystemClock.elapsedRealtime()
         if (status is LocationStatus.OffRoad) {
             val since = offRoadSince ?: now.also { offRoadSince = it }
-            alerts.reset()
+            if (settings.alerts) alerts.checkSections(status.sections)?.let { announcer.announce(it, speak = settings.speech) }
+            // Op een N-weg met trajectcontrole rij je wel, ook al is het geen snelweg.
+            if (status.sections.isNotEmpty()) offRoadSince = now
             if (now - since >= OFF_ROAD_STOP_MS) {
                 stopSelf()
                 return
@@ -173,13 +176,16 @@ class DrivingService : Service() {
         if (ahead == null) {
             return when (status) {
                 LocationStatus.AwaitingData -> getString(R.string.location_awaiting_data) to null
-                LocationStatus.OffRoad -> getString(R.string.location_off_road_title) to null
+                is LocationStatus.OffRoad -> status.sections.firstOrNull()
+                    ?.let { it.name to sectionText(it) }
+                    ?: (getString(R.string.location_off_road_title) to null)
                 else -> getString(R.string.location_searching) to null
             }
         }
         val road = ahead.position.road
         val title = ahead.place.towards?.let { "$road → $it" } ?: road
         if (!ahead.directionKnown) return title to getString(R.string.direction_pending)
+        ahead.sectionControls.firstOrNull { it.isHere }?.let { return title to sectionText(it) }
         val first = ahead.items.firstOrNull { it is SlowStretch || (it is GantryAhead && it.hasClosure) }
         val text = when (first) {
             is SlowStretch -> {
@@ -191,6 +197,15 @@ class DrivingService : Service() {
             else -> getString(R.string.nothing_ahead, ahead.lookaheadKm.roundToInt().toString())
         }
         return title to text
+    }
+
+    private fun sectionText(section: SectionControl): String {
+        val limit = section.maxSpeedKmh?.let { " · max $it" } ?: ""
+        return if (section.isHere) {
+            "Trajectcontrole, nog ${km(section.untilDistanceKm)}$limit"
+        } else {
+            "Trajectcontrole over ${km(section.distanceKm)}$limit"
+        }
     }
 
     private fun km(value: Double) = String.format(java.util.Locale.forLanguageTag("nl-NL"), "%.1f km", value)

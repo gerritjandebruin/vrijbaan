@@ -32,6 +32,7 @@
     <string name="stat_lanes">Per strook</string>
     <string name="section_ahead">Trajectcontrole over %1$s</string>
     <string name="section_here">Trajectcontrole, nog %1$s</string>
+    <string name="osm_attribution">Trajecten: © OpenStreetMap-bijdragers</string>
     <string name="ahead_title">Vooruit</string>
     <string name="here">Hier</string>
     <string name="clear_road_title">Vrije baan</string>
@@ -68,6 +69,6 @@
     <string name="server_detail">De Vrijbaan-server haalt de NDW-gegevens op en rekent uit wat er vóór je ligt. Een aanvraag kost ongeveer 1 kB, een uur rijden minder dan 1 MB.</string>
     <string name="data_session">Deze sessie: %1$s</string>
     <string name="about_title">Over de gegevens</string>
-    <string name="about_body">Matrixborden, snelheden en meetlocaties komen live van het Nationaal Dataportaal Wegverkeer (NDW), via de Vrijbaan-server. Plaatsnamen langs de weg komen uit de VILD, de locatietabel van de Nederlandse verkeersinformatie.</string>
+    <string name="about_body">Matrixborden, snelheden en meetlocaties komen live van het Nationaal Dataportaal Wegverkeer (NDW), via de Vrijbaan-server. Plaatsnamen langs de weg komen uit de VILD, de locatietabel van de Nederlandse verkeersinformatie. Trajectcontroles komen uit OpenStreetMap (© OpenStreetMap-bijdragers, ODbL); of een controle aan staat, is niet bekend.</string>
     <string name="stop_driving">Stoppen</string>
 </resources>

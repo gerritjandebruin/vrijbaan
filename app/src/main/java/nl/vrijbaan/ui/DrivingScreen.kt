@@ -89,11 +89,18 @@ fun DrivingScreen(
                 title = stringResource(R.string.location_awaiting_data),
                 busy = true,
             )
-            LocationStatus.OffRoad -> EmptyState(
-                icon = Icons.Filled.Place,
-                title = stringResource(R.string.location_off_road_title),
-                body = stringResource(R.string.location_off_road),
-            )
+            is LocationStatus.OffRoad -> {
+                val section = status.sections.firstOrNull()
+                if (section != null) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp)) { SectionControlCard(section) }
+                } else {
+                    EmptyState(
+                        icon = Icons.Filled.Place,
+                        title = stringResource(R.string.location_off_road_title),
+                        body = stringResource(R.string.location_off_road),
+                    )
+                }
+            }
             is LocationStatus.OnRoad -> RoadAheadContent(status.ahead, lookaheadKm, onLookaheadChange)
         }
     }
@@ -284,7 +291,7 @@ private fun SectionControlCard(section: SectionControl) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Info, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(14.dp))
-            Column {
+            Column(modifier = Modifier.weight(1f, fill = false)) {
                 Text(
                     if (section.isHere) {
                         stringResource(R.string.section_here, formatDistance(section.untilDistanceKm))
@@ -299,6 +306,15 @@ private fun SectionControlCard(section: SectionControl) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
                 )
+                Text(
+                    stringResource(R.string.osm_attribution),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.6f),
+                )
+            }
+            section.maxSpeedKmh?.let {
+                Spacer(Modifier.weight(1f))
+                SpeedSign(it, 44.dp)
             }
         }
     }

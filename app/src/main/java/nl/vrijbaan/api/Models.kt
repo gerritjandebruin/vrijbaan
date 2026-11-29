@@ -102,6 +102,9 @@ data class SectionControl(
     @SerialName("until_distance_km") val untilDistanceKm: Double,
     @SerialName("length_km") val lengthKm: Double,
     @SerialName("is_here") val isHere: Boolean = false,
+    @SerialName("max_speed_kmh") val maxSpeedKmh: Int? = null,
+    @SerialName("max_speed_conditional") val maxSpeedConditional: String? = null,
+    @SerialName("osm_id") val osmId: Long = 0,
 )
 
 /** Toestand voor de rijrichting; de client stuurt hem bij elke aanvraag terug. */

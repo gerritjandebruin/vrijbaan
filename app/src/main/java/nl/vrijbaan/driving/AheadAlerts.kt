@@ -4,6 +4,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import nl.vrijbaan.api.GantryAhead
 import nl.vrijbaan.api.RoadAhead
+import nl.vrijbaan.api.SectionControl
 import nl.vrijbaan.api.SignalAspect
 import nl.vrijbaan.api.SlowStretch
 import nl.vrijbaan.api.SpeedLevel
@@ -38,27 +39,53 @@ class AheadAlerts(private val radiusKm: Double = 2.0) {
             val key = "$id-$road-$side-${(item.km * 2).roundToInt()}"
             key to item
         }
-        val sections = ahead.sectionControls.map { "section-$road-$side-${it.name}" to it }
-        alerted.retainAll((candidates.map { it.first } + sections.map { it.first }).toSet())
+        alerted.retainAll(candidates.map { it.first }.toSet() + sectionKeys(ahead.sectionControls) + itemless)
 
         candidates.firstOrNull { (key, item) -> key !in alerted && item.distanceKm in 0.05..radiusKm }
             ?.let { (key, item) ->
                 alerted += key
                 return describe(key, item)
             }
-        // Een trajectcontrole meldt hij eens, kort voor het begin. Zit je er al in als de app hem voor het
-        // eerst ziet (net opgestart), dan niet meer: dat is geen nieuws.
-        sections.firstOrNull { (key, section) -> key !in alerted && !section.isHere && section.distanceKm <= 1.0 }
-            ?.let { (key, section) ->
-                alerted += key
-                return Alert(
-                    id = key,
-                    title = "Trajectcontrole over ${distanceText(section.distanceKm)}",
-                    spoken = "Over ${distanceSpoken(section.distanceKm)} begint een trajectcontrole van ${distanceSpoken(section.lengthKm)}.",
-                )
+        return checkSections(ahead.sectionControls)
+    }
+
+    /** Sleutels die niet uit de lijst vóór je komen, zodat [check] ze niet wist. */
+    private val itemless = mutableSetOf<String>()
+
+    private fun sectionKeys(sections: List<SectionControl>) = sections.map { "section-${it.osmId}" }.toSet()
+
+    /**
+     * Een trajectcontrole meldt hij eens: kort voor het begin, of bij het inrijden als hij hem pas dan
+     * ziet (een N-weg zonder meetlussen, waar alleen "erin" bekend is). Zit je al verder in het traject
+     * als de app hem voor het eerst ziet (net opgestart), dan niet: dat is geen nieuws.
+     */
+    fun checkSections(sections: List<SectionControl>): Alert? {
+        val keys = sectionKeys(sections)
+        itemless.retainAll(keys)
+        alerted.removeAll { it.startsWith("section-") && it !in keys }
+        val (key, section) = sections.map { "section-${it.osmId}" to it }.firstOrNull { (key, section) ->
+            key !in alerted && if (section.isHere) {
+                section.untilDistanceKm >= section.lengthKm - 0.5
+            } else {
+                section.distanceKm <= 1.0 && sections.none { it.isHere }
             }
-        sections.filter { it.second.isHere }.forEach { alerted += it.first }
-        return null
+        } ?: run {
+            sections.filter { it.isHere }.forEach { alerted += "section-${it.osmId}"; itemless += "section-${it.osmId}" }
+            return null
+        }
+        alerted += key
+        itemless += key
+        val limit = section.maxSpeedKmh?.let { ", maximaal $it" } ?: ""
+        val total = distanceSpoken(section.lengthKm)
+        return if (section.isHere) {
+            Alert(key, "Trajectcontrole, ${distanceText(section.lengthKm)}", "Trajectcontrole van $total$limit.")
+        } else {
+            Alert(
+                key,
+                "Trajectcontrole over ${distanceText(section.distanceKm)}",
+                "Over ${distanceSpoken(section.distanceKm)} begint een trajectcontrole van $total$limit.",
+            )
+        }
     }
 
     private fun describe(key: String, item: Any): Alert = when (item) {

@@ -64,10 +64,16 @@ export type AheadItem = GantryItem | SlowItem;
 /** Een trajectcontrole op jouw weg en rijbaan. */
 export interface SectionControl {
   name: string;
+  road: string | null;
   distance_km: number;
   until_distance_km: number;
   length_km: number;
+  section_count: number;
   is_here: boolean;
+  max_speed_kmh: number | null;
+  max_speed_conditional: string | null;
+  osm_id: number;
+  source: string;
 }
 
 /** Toestand voor de rijrichting; de client stuurt hem bij elke aanvraag terug. */
@@ -95,7 +101,13 @@ export interface OnRoad {
 
 export type Ahead =
   | OnRoad
-  | { status: 'off_road' | 'awaiting_data'; updated_at: number | null; tracker: null };
+  | {
+      status: 'off_road' | 'awaiting_data';
+      updated_at: number | null;
+      tracker: null;
+      /** Ook naast de snelweg (N-weg zonder meetlussen) kun je in een trajectcontrole rijden. */
+      section_controls?: SectionControl[];
+    };
 
 export interface Closure {
   sign_id: string;

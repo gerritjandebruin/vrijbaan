@@ -81,6 +81,16 @@ class AheadAlertsTest {
         assertNull(alerts.check(inside))
     }
 
+    /** Op een N-weg zonder meetlussen ziet de app een traject pas als je erin rijdt. */
+    @Test
+    fun sectionControlWhenEnteringOffRoad() {
+        val alerts = AheadAlerts()
+        val entering = listOf(nl.vrijbaan.api.SectionControl("Trajectcontrole N381 rechts", 0.0, 9.2, 9.3, true, 100, null, 20035910))
+        val alert = checkNotNull(alerts.checkSections(entering))
+        assertEquals("Trajectcontrole van 9,3 kilometer, maximaal 100.", alert.spoken)
+        assertNull(alerts.checkSections(entering.map { it.copy(untilDistanceKm = 8.0) }))
+    }
+
     @Test
     fun warnsAgainAfterItCleared() {
         val alerts = AheadAlerts()

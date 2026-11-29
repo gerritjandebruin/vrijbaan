@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import nl.vrijbaan.api.RoadAhead
+import nl.vrijbaan.api.SectionControl
 
 sealed interface LocationStatus {
     /** Locatievolgen staat uit, of er is geen toestemming. */
@@ -16,8 +17,8 @@ sealed interface LocationStatus {
     /** Positie bekend, maar de server heeft nog geen verkeersgegevens. */
     data object AwaitingData : LocationStatus
 
-    /** Positie bekend, maar geen snelweg in de buurt. */
-    data object OffRoad : LocationStatus
+    /** Positie bekend, maar geen snelweg in de buurt; wel eventueel een trajectcontrole (N-weg). */
+    data class OffRoad(val sections: List<SectionControl> = emptyList()) : LocationStatus
 
     data class OnRoad(val ahead: RoadAhead) : LocationStatus
 }

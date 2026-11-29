@@ -29,7 +29,7 @@ from .jams import ClosureCorrelator
 from .model import Carriageway, ClosedLane
 from .places import PlaceIndex, RoadPlace, places_label
 from .position import DirectionTracker
-from .sections import load_sections, sections_ahead
+from .sections import ATTRIBUTION, SectionAhead
 from .settings import Settings
 from .state import FeedState, seconds_until_next
 
@@ -80,6 +80,25 @@ def _item(ahead: RoadAhead, item: GantryAhead | SlowStretch) -> dict[str, Any]:
     }
 
 
+def _sections(sections: list[SectionAhead]) -> list[dict[str, Any]]:
+    return [
+        {
+            "name": s.section.name,
+            "road": s.section.road,
+            "distance_km": _r(s.distance_km),
+            "until_distance_km": _r(s.until_distance_km),
+            "length_km": _r(s.length_km),
+            "section_count": s.section_count,
+            "is_here": s.is_here,
+            "max_speed_kmh": s.section.max_speed_kmh,
+            "max_speed_conditional": s.section.max_speed_conditional,
+            "osm_id": s.section.osm_id,
+            "source": ATTRIBUTION,
+        }
+        for s in sections
+    ]
+
+
 def _lanes(lane_speeds: tuple[tuple[int, float], ...]) -> list[dict[str, Any]]:
     """Snelheid per rijstrook, alleen als er meer dan één strook bekend is."""
     if len(lane_speeds) < 2:
@@ -110,6 +129,18 @@ def _closure(closure: ClosedLane, places: PlaceIndex) -> dict[str, Any]:
 def create_app(state: FeedState | None = None, *, background: bool = True) -> FastAPI:
     settings = state.settings if state else Settings()
     state = state or FeedState(settings)
+
+    async def keep_sections() -> None:
+        """Trajectcontroles bij het starten en daarna wekelijks; mislukt het, dan over een uur opnieuw."""
+        while True:
+            if state.sections_due():
+                try:
+                    await asyncio.to_thread(state.load_sections)
+                except Exception as e:  # noqa: BLE001 - zonder trajectcontroles werkt de rest gewoon
+                    log.warning("Trajectcontroles ophalen mislukt: %s", e)
+                    await asyncio.sleep(3600)
+                    continue
+            await asyncio.sleep(3600)
 
     async def keep_fresh() -> None:
         while state.snapshot.matcher is None:
@@ -147,14 +178,15 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
         logging.getLogger("httpx").setLevel(logging.WARNING)
         if not len(state.places):
             await asyncio.to_thread(state.load_places)
-        task = asyncio.create_task(keep_fresh()) if background else None
+        tasks = (
+            [asyncio.create_task(keep_fresh()), asyncio.create_task(keep_sections())] if background else []
+        )
         yield
-        if task:
+        for task in tasks:
             task.cancel()
             with suppress(asyncio.CancelledError):
                 await task
 
-    sections = load_sections()
     app = FastAPI(title="Vrijbaan", lifespan=lifespan)
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET"])
     app.state.feed = state
@@ -173,6 +205,7 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             "signals": len(snap.signals),
             "measurements": len(snap.measurements),
             "places": len(state.places),
+            "section_controls": len(state.sections),
             "last_error": state.last_error,
             "last_refresh_seconds": _r(state.last_refresh_seconds, 2),
             "bytes_downloaded": state.client.bytes_downloaded,
@@ -194,7 +227,9 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             return {**base, "status": "awaiting_data", "tracker": None}
         matched = snap.matcher.match(lat, lon, bearing)
         if matched is None:
-            return {**base, "status": "off_road", "tracker": None}
+            # Ook naast de snelweg (een N-weg zonder meetlussen) kan je in een trajectcontrole rijden.
+            here = state.section_index().find(lat, lon, bearing, None, lookahead)
+            return {**base, "status": "off_road", "tracker": None, "section_controls": _sections(here)}
 
         # Het verloop van de hectometrering is de betrouwbaarste bron voor de rijrichting; kompas en
         # dichtstbijzijnde meetpunt zijn de terugval zolang je nog niet ver genoeg gereden hebt.
@@ -242,16 +277,7 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             ],
             "items": [_item(result, i) for i in result.items],
             # Los van items, zodat een app die dit nog niet kent het antwoord gewoon kan lezen.
-            "section_controls": [
-                {
-                    "name": s.control.name,
-                    "distance_km": _r(s.distance_km),
-                    "until_distance_km": _r(s.until_distance_km),
-                    "length_km": _r(s.length_km),
-                    "is_here": s.is_here,
-                }
-                for s in sections_ahead(sections, position, lookahead)
-            ],
+            "section_controls": _sections(state.section_index().find(lat, lon, bearing, position, lookahead)),
         }
 
     @app.get("/api/overview")

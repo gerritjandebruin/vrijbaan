@@ -51,11 +51,11 @@ lijst in Flitsmeister, alleen wat er op jouw weg in jouw rijrichting aankomt:
   verkeer (< 80 km/u) of file (< 50 km/u), met de gemiddelde snelheid per
   rijstrook (links de linkerstrook), zodat je bij een afritfile ziet welke
   strook vaststaat. Bovenaan staat hetzelfde voor het meetpunt waar je nu bent.
-- trajectcontroles op je weg: hoe ver tot het begin, of hoe ver nog tot het eind
-  als je erin zit. De lijst (`server/src/vrijbaan/trajectcontroles.csv`) is met
-  de hand bijgehouden naar de lijst van het OM, alleen voor snelwegen met
-  meetlussen; of een controle aan staat, weet Vrijbaan niet. De app waarschuwt
-  één keer, kort voor het begin.
+- trajectcontroles: hoe ver tot het begin, of hoe ver nog tot het eind als je
+  erin zit, met de maximumsnelheid. Bron is OpenStreetMap (© OpenStreetMap-
+  bijdragers); erin rijden herkent de server op elke weg, vooruit kijken alleen
+  op wegen met meetlussen. Of een controle aan staat, weet Vrijbaan niet. De app
+  waarschuwt één keer, kort voor het begin of bij het inrijden.
 
 Overal staan naast de hectometrering ook plaatsnamen: bovenaan "A2 →
 Amsterdam, tussen afrit 6 Maarssen en afrit 5 Breukelen", bij een portaal

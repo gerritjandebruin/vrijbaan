@@ -20,6 +20,7 @@ from .model import ClosedLane, LocationTable, MatrixSignal, SpeedMeasurement, de
 from .ndw import NdwClient
 from .places import PlaceIndex
 from .position import RoadMatcher
+from .sections import Section, SectionIndex, fetch_sections
 from .settings import Settings
 
 log = logging.getLogger(__name__)
@@ -65,6 +66,9 @@ class FeedState:
         self.snapshot = Snapshot()
         self.last_error: str | None = None
         self.last_refresh_seconds: float | None = None
+        self.sections: list[Section] = []
+        self.sections_loaded_at: float | None = None
+        self._section_index: SectionIndex | None = None
         self._lock = threading.Lock()
 
     def load_places(self) -> None:
@@ -86,6 +90,27 @@ class FeedState:
         self.set_location_table(
             self.client.fetch_location_table(cache, self.settings.location_table_max_age_seconds)
         )
+
+    def load_sections(self) -> None:
+        """Trajectcontroles uit OpenStreetMap (gecachet, hooguit een week oud)."""
+        cache = self.settings.data_dir / "trajectcontroles.json"
+        self.sections = fetch_sections(cache, self.settings.sections_max_age_seconds)
+        self.sections_loaded_at = time.time()
+        self._section_index = None
+        log.info("Trajectcontroles: %d uit OpenStreetMap", len(self.sections))
+
+    def sections_due(self) -> bool:
+        loaded = self.sections_loaded_at
+        return loaded is None or time.time() - loaded >= self.settings.sections_max_age_seconds
+
+    def section_index(self) -> SectionIndex:
+        """Opnieuw gebouwd zodra de trajecten of de wegkoppeling (configuratietabel) veranderen."""
+        matcher = self.snapshot.matcher
+        index = self._section_index
+        if index is None or index.matcher is not matcher:
+            index = SectionIndex(self.sections, matcher)
+            self._section_index = index
+        return index
 
     def refresh(self) -> tuple[bool, bool]:
         """Eén ronde; geeft per feed (borden, snelheden) of er een nieuwe versie was.
