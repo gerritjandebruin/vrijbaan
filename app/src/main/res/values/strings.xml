@@ -41,6 +41,8 @@
     <string name="section_measured_since">Gemeten vanaf %1$s: het begin van deze sectie viel buiten beeld.</string>
     <string name="section_signs">Bij drukte bepalen de borden de snelheid.</string>
     <string name="section_free">vrij</string>
+    <string name="section_fine">Boete pas vanaf gemiddeld %1$d gemeten (marge OM); jij nu %2$s.</string>
+    <string name="section_fine_unknown">Boete pas vanaf gemiddeld %1$d gemeten (marge OM).</string>
     <string name="section_distance">Afstand</string>
     <string name="section_time">Tijd</string>
     <string name="section_bars_hint">Loopt de tijdbalk vóór de afstandsbalk, dan zit je gemiddeld onder de %1$d.</string>

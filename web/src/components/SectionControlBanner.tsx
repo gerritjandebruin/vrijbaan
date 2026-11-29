@@ -1,7 +1,7 @@
 import { Gauge } from 'lucide-react';
 import type { SectionControl } from '../api';
 import { formatDistance } from '../format';
-import { formatDuration, useSectionProgress } from '../hooks/useSectionProgress';
+import { fineThresholdKmh, formatDuration, useSectionProgress } from '../hooks/useSectionProgress';
 import { MatrixSign } from './MatrixSign';
 
 function color(value: number | null, limit: number | null, margin: number): string {
@@ -128,6 +128,12 @@ export function SectionControlBanner({ sections }: { sections?: SectionControl[]
       <div className="mt-2 space-y-0.5 text-xs text-slate-400">
         {avg !== null && limit !== null && avg > limit && (
           <p className="text-rose-400">Te snel: rijd rustiger tot het gemiddelde weer onder de {limit} zakt.</p>
+        )}
+        {limit !== null && (
+          <p className={avg !== null && avg >= fineThresholdKmh(limit) ? 'text-rose-400' : undefined}>
+            Boete pas vanaf gemiddeld {fineThresholdKmh(limit)} gemeten (marge OM)
+            {avg !== null ? `; jij nu ${Math.round(avg)}.` : '.'}
+          </p>
         )}
         {limit !== null && progress.timeFraction !== null && (
           <p>Loopt de tijdbalk vóór de afstandsbalk, dan zit je gemiddeld onder de {limit}.</p>

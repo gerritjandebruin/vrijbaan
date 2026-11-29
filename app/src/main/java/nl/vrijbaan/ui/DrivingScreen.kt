@@ -57,6 +57,7 @@ import nl.vrijbaan.api.SlowStretch
 import nl.vrijbaan.api.SpeedLevel
 import nl.vrijbaan.driving.LocationStatus
 import nl.vrijbaan.driving.SectionProgress
+import nl.vrijbaan.driving.fineThresholdKmh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.LaunchedEffect
@@ -438,6 +439,16 @@ fun SectionProgressCard(progress: SectionProgress, modifier: Modifier = Modifier
             }
             val notes = buildList {
                 if (progress.isTooFast && limit != null) add(stringResource(R.string.section_too_fast, limit))
+                if (limit != null) {
+                    val threshold = fineThresholdKmh(limit)
+                    add(
+                        if (average != null) {
+                            stringResource(R.string.section_fine, threshold, nl("%.0f", average))
+                        } else {
+                            stringResource(R.string.section_fine_unknown, threshold)
+                        },
+                    )
+                }
                 if (limit != null && timeFraction != null) add(stringResource(R.string.section_bars_hint, limit))
                 if (!progress.fromStart) add(stringResource(R.string.section_measured_since, clockText(progress.startedAtWallMs)))
                 progress.limitNote?.let { add("Maximum: $it") }
@@ -448,7 +459,11 @@ fun SectionProgressCard(progress: SectionProgress, modifier: Modifier = Modifier
                     it,
                     modifier = Modifier.padding(top = 8.dp),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (it.startsWith("Te snel")) traffic.jam else muted,
+                    color = when {
+                        it.startsWith("Te snel") -> traffic.jam
+                        it.startsWith("Boete") && average != null && limit != null && average >= fineThresholdKmh(limit) -> traffic.jam
+                        else -> muted
+                    },
                 )
             }
             Text(

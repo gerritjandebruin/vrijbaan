@@ -1,6 +1,22 @@
 package nl.vrijbaan.driving
 
+import kotlin.math.ceil
 import nl.vrijbaan.api.SectionControl
+
+/**
+ * Vanaf welke gemeten (gemiddelde) snelheid het OM een boete geeft bij maximum [limitKmh]: eerst gaat er
+ * een meetcorrectie af (3 km/u tot en met 100, daarboven 3 procent, naar boven afgerond), en pas vanaf
+ * 4 km/u te hard na die correctie volgt een boete. Bijvoorbeeld 80 → 87, 100 → 108, 130 → 139.
+ * Bron: om.nl, "Marges en meetcorrecties". Geen extra ruimte: harder dan het bord blijft te hard.
+ */
+fun fineThresholdKmh(limitKmh: Int): Int {
+    var measured = limitKmh
+    while (true) {
+        val correction = if (measured <= 100) 3 else ceil(measured * 0.03).toInt()
+        if (measured - correction >= limitKmh + 4) return measured
+        measured++
+    }
+}
 
 /**
  * Hoe je ervoor staat in de sectie van een trajectcontrole waar je in rijdt. Het OM middelt per sectie,

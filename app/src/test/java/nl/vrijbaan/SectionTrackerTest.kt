@@ -2,6 +2,7 @@ package nl.vrijbaan
 
 import nl.vrijbaan.api.SectionControl
 import nl.vrijbaan.driving.SectionTracker
+import nl.vrijbaan.driving.fineThresholdKmh
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -69,6 +70,14 @@ class SectionTrackerTest {
         assertFalse(p0.fromStart)
         val p = checkNotNull(at(36, 2.0))  // 1 km in 36 s = 100 km/u
         assertEquals(100.0, p.averageKmh!!, 0.5)
+    }
+
+    @Test
+    fun fineThresholdFollowsTheOmExamples() {
+        assertEquals(87, fineThresholdKmh(80))
+        assertEquals(108, fineThresholdKmh(100))
+        assertEquals(128, fineThresholdKmh(120))  // OM-voorbeeld: 128 gemeten bij 120 is 4 km/u te hard
+        assertEquals(139, fineThresholdKmh(130))
     }
 
     @Test

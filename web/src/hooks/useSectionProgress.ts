@@ -98,6 +98,18 @@ export function useSectionProgress(sections: SectionControl[] | undefined): Sect
   };
 }
 
+/**
+ * Vanaf welke gemeten (gemiddelde) snelheid het OM een boete geeft: eerst een meetcorrectie (3 km/u tot
+ * en met 100, daarboven 3 procent naar boven afgerond), dan pas vanaf 4 km/u te hard. 80 → 87, 100 → 108,
+ * 130 → 139. Bron: om.nl, "Marges en meetcorrecties". Geen extra ruimte: harder dan het bord blijft te hard.
+ */
+export function fineThresholdKmh(limit: number): number {
+  for (let measured = limit; ; measured++) {
+    const correction = measured <= 100 ? 3 : Math.ceil(measured * 0.03);
+    if (measured - correction >= limit + 4) return measured;
+  }
+}
+
 export function formatDuration(seconds: number): string {
   const total = Math.floor(seconds);
   const h = Math.floor(total / 3600);
