@@ -98,6 +98,7 @@ class ScreensSnapshotTest {
             limitDependsOnSigns = false, sectionLengthKm = 4.3, sectionRemainingKm = 1.3, trajectRemainingKm = 12.4,
             measuredKm = 3.0, measuredSeconds = 104.0, fromStart = true, startedAtWallMs = 1_760_000_000_000,
             averageKmh = 103.8, allowedKmh = 92.0, minRemainingSeconds = 50.8, computedAtMs = 1_760_000_045_000,
+            minTotalSeconds = 154.8,
         )
         DrivingScreen(true, LocationStatus.OnRoad(ahead), 20, {}, {}, it, progress)
     }

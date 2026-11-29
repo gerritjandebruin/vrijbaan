@@ -40,6 +40,10 @@
     <string name="section_remaining">Deze sectie nog %1$s · traject nog %2$s</string>
     <string name="section_measured_since">Gemeten vanaf %1$s: het begin van deze sectie viel buiten beeld.</string>
     <string name="section_signs">Bij drukte bepalen de borden de snelheid.</string>
+    <string name="section_free">vrij</string>
+    <string name="section_distance">Afstand</string>
+    <string name="section_time">Tijd</string>
+    <string name="section_bars_hint">Loopt de tijdbalk vóór de afstandsbalk, dan zit je gemiddeld onder de %1$d.</string>
     <string name="section_too_fast">Te snel: rijd rustiger tot het gemiddelde weer onder de %1$d zakt.</string>
     <string name="ahead_title">Vooruit</string>
     <string name="here">Hier</string>

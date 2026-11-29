@@ -10,9 +10,12 @@ import nl.vrijbaan.api.SectionControl
  *   positie pas halverwege herkend), dan gaat het gemiddelde over het stuk sinds de eerste meting.
  * @param averageKmh Gemiddelde snelheid over het gemeten stuk; null zolang dat te kort is.
  * @param allowedKmh Hoe hard je gemiddeld nog mag tot het eind van de sectie zonder dat het gemiddelde
- *   boven [limitKmh] komt; nooit meer dan [limitKmh], want harder dan het bord blijft te hard.
+ *   boven [limitKmh] komt. Kan hoger zijn dan het bord als je eerder langzamer reed; null als er geen
+ *   grens meer is ([unlimited]) of geen maximumsnelheid bekend is.
+ * @param unlimited Je reed al zo langzaam dat het gemiddelde niet meer boven [limitKmh] kan komen.
  * @param minRemainingSeconds Hoe lang je minstens nog over de rest van de sectie moet doen, gemeten op
  *   [computedAtMs]; 0 als je al zo langzaam reed dat het niet meer uitmaakt.
+ * @param minTotalSeconds Hoe lang het gemeten stuk plus de rest minstens moet duren bij [limitKmh].
  */
 data class SectionProgress(
     val sectionId: Long,
@@ -31,10 +34,25 @@ data class SectionProgress(
     val allowedKmh: Double?,
     val minRemainingSeconds: Double?,
     val computedAtMs: Long,
+    val unlimited: Boolean = false,
+    val minTotalSeconds: Double? = null,
 ) {
-    /** Hoeveel van de sectie al achter je ligt, 0..1. */
-    val fraction: Double
-        get() = if (sectionLengthKm <= 0) 0.0 else (1 - sectionRemainingKm / sectionLengthKm).coerceIn(0.0, 1.0)
+    /** Gemeten stuk plus de rest; bij een meting vanaf het begin de hele sectie. */
+    val measuredTotalKm: Double get() = measuredKm + sectionRemainingKm
+
+    /** Afstandsbalk: hoeveel van het gemeten stuk plus de rest al achter je ligt, 0..1. */
+    val distanceFraction: Double
+        get() = if (measuredTotalKm <= 0) 0.0 else (measuredKm / measuredTotalKm).coerceIn(0.0, 1.0)
+
+    /** Verstreken tijd op het moment [nowMs]. */
+    fun elapsedSecondsAt(nowMs: Long): Double = measuredSeconds + (nowMs - computedAtMs) / 1000.0
+
+    /**
+     * Tijdbalk: verstreken tijd als deel van de minimale tijd. Loopt hij gelijk met of vóór de
+     * afstandsbalk, dan zit je gemiddeld op of onder het maximum.
+     */
+    fun timeFractionAt(nowMs: Long): Double? =
+        minTotalSeconds?.takeIf { it > 0 }?.let { (elapsedSecondsAt(nowMs) / it).coerceIn(0.0, 1.0) }
 
     /** Minimaal nog te rijden tijd op het moment [nowMs] (telt door tussen twee antwoorden van de server). */
     fun minRemainingSecondsAt(nowMs: Long): Double? =
@@ -81,11 +99,14 @@ class SectionTracker(private val clock: () -> Long = System::currentTimeMillis) 
         val limit = here.maxSpeedKmh
         var allowed: Double? = null
         var minRemaining: Double? = null
+        var minTotal: Double? = null
+        var unlimited = false
         if (limit != null && limit > 0) {
             // Snelste toegestane tijd over het gemeten stuk plus de rest, min wat je al reed.
-            val budget = (measuredKm + remaining) / limit * 3600 - measuredSeconds
+            minTotal = (measuredKm + remaining) / limit * 3600
+            val budget = minTotal - measuredSeconds
             minRemaining = budget.coerceAtLeast(0.0)
-            allowed = if (budget <= 0 || remaining <= 0) limit.toDouble() else minOf(limit.toDouble(), remaining / budget * 3600)
+            if (budget <= 0 || remaining <= 0) unlimited = true else allowed = remaining / budget * 3600
         }
         return SectionProgress(
             sectionId = here.sectionOsmId,
@@ -104,6 +125,8 @@ class SectionTracker(private val clock: () -> Long = System::currentTimeMillis) 
             allowedKmh = allowed,
             minRemainingSeconds = minRemaining,
             computedAtMs = now,
+            unlimited = unlimited,
+            minTotalSeconds = minTotal,
         )
     }
 

@@ -363,11 +363,14 @@ fun SectionProgressCard(progress: SectionProgress, modifier: Modifier = Modifier
     }
     val allowed = progress.allowedKmh
     val allowedColor = when {
+        progress.unlimited -> traffic.free
         allowed == null || limit == null -> muted
         allowed < limit - 10 -> traffic.jam
         allowed < limit -> traffic.slow
         else -> traffic.free
     }
+    val timeFraction = progress.timeFractionAt(now)
+    val distanceFraction = progress.distanceFraction
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -400,10 +403,31 @@ fun SectionProgressCard(progress: SectionProgress, modifier: Modifier = Modifier
                 }
                 limit?.let { SpeedSign(it, 52.dp) }
             }
-            SectionBar(progress.fraction, averageColor, Modifier.padding(vertical = 14.dp))
+            Column(modifier = Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BarRow(
+                    stringResource(R.string.section_distance),
+                    distanceFraction,
+                    MaterialTheme.colorScheme.primary,
+                    "${formatDistance(progress.measuredKm)} / ${formatDistance(progress.measuredTotalKm)}",
+                )
+                if (timeFraction != null) {
+                    BarRow(
+                        stringResource(R.string.section_time),
+                        timeFraction,
+                        if (timeFraction + 0.005 >= distanceFraction) traffic.free else traffic.jam,
+                        "${formatDuration(progress.elapsedSecondsAt(now))} / ${formatDuration(progress.minTotalSeconds ?: 0.0)}",
+                    )
+                }
+            }
             Row {
                 SectionStat(stringResource(R.string.section_average), average?.let { nl("%.0f", it) } ?: "–", "km/u", averageColor, Modifier.weight(1f))
-                SectionStat(stringResource(R.string.section_allowed), allowed?.let { nl("%.0f", it) } ?: "–", "km/u gem.", allowedColor, Modifier.weight(1f))
+                SectionStat(
+                    stringResource(R.string.section_allowed),
+                    if (progress.unlimited) stringResource(R.string.section_free) else allowed?.let { nl("%.0f", it) } ?: "–",
+                    if (progress.unlimited) "" else "km/u gem.",
+                    allowedColor,
+                    Modifier.weight(1f),
+                )
                 SectionStat(
                     stringResource(R.string.section_min_time),
                     progress.minRemainingSecondsAt(now)?.let(::formatDuration) ?: "–",
@@ -414,6 +438,7 @@ fun SectionProgressCard(progress: SectionProgress, modifier: Modifier = Modifier
             }
             val notes = buildList {
                 if (progress.isTooFast && limit != null) add(stringResource(R.string.section_too_fast, limit))
+                if (limit != null && timeFraction != null) add(stringResource(R.string.section_bars_hint, limit))
                 if (!progress.fromStart) add(stringResource(R.string.section_measured_since, clockText(progress.startedAtWallMs)))
                 progress.limitNote?.let { add("Maximum: $it") }
                 if (progress.limitDependsOnSigns) add(stringResource(R.string.section_signs))
@@ -436,7 +461,29 @@ fun SectionProgressCard(progress: SectionProgress, modifier: Modifier = Modifier
     }
 }
 
-/** Balk met hoeveel van de sectie achter je ligt, in de kleur van je gemiddelde. */
+/** Label, balk en waarde op één regel: "Afstand ███░░ 2,9 / 4,3 km". */
+@Composable
+private fun BarRow(label: String, fraction: Double, color: Color, value: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            label.uppercase(),
+            modifier = Modifier.width(64.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            letterSpacing = 1.sp,
+        )
+        SectionBar(fraction, color, Modifier.weight(1f))
+        Text(
+            value,
+            modifier = Modifier.width(104.dp).padding(start = 8.dp),
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+        )
+    }
+}
+
+/** Een gevulde balk, 0..1. */
 @Composable
 private fun SectionBar(fraction: Double, color: Color, modifier: Modifier = Modifier) {
     Box(

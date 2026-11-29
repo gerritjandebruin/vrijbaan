@@ -15,8 +15,18 @@ export interface SectionProgress {
   fromStart: boolean;
   startedAt: number;
   averageKmh: number | null;
-  /** Hoe hard je gemiddeld nog mag tot het eind; nooit meer dan het bord. */
+  /** Hoe hard je gemiddeld nog mag tot het eind; kan hoger zijn dan het bord na langzaam rijden. */
   allowedKmh: number | null;
+  /** Je reed al zo langzaam dat het gemiddelde niet meer boven het maximum kan komen. */
+  unlimited: boolean;
+  measuredKm: number;
+  measuredTotalKm: number;
+  elapsedSeconds: number;
+  /** Hoe lang het gemeten stuk plus de rest minstens moet duren. */
+  minTotalSeconds: number | null;
+  distanceFraction: number;
+  /** Verstreken tijd als deel van de minimale tijd; vóór de afstandsbalk = onder het maximum. */
+  timeFraction: number | null;
   /** Hoe lang je minstens nog onderweg moet zijn tot het eind van de sectie, nu. */
   minRemainingSeconds: number | null;
 }
@@ -57,11 +67,16 @@ export function useSectionProgress(sections: SectionControl[] | undefined): Sect
   const limit = here.max_speed_kmh;
   let allowedKmh: number | null = null;
   let minRemainingSeconds: number | null = null;
+  let minTotalSeconds: number | null = null;
+  let unlimited = false;
   if (limit) {
-    const budget = ((measuredKm + remaining) / limit) * 3600 - measuredSeconds;
+    minTotalSeconds = ((measuredKm + remaining) / limit) * 3600;
+    const budget = minTotalSeconds - measuredSeconds;
     minRemainingSeconds = Math.max(0, budget);
-    allowedKmh = budget <= 0 || remaining <= 0 ? limit : Math.min(limit, (remaining / budget) * 3600);
+    if (budget <= 0 || remaining <= 0) unlimited = true;
+    else allowedKmh = (remaining / budget) * 3600;
   }
+  const measuredTotalKm = measuredKm + remaining;
   return {
     section: here,
     limitKmh: limit,
@@ -72,6 +87,13 @@ export function useSectionProgress(sections: SectionControl[] | undefined): Sect
     startedAt: s.at,
     averageKmh,
     allowedKmh,
+    unlimited,
+    measuredKm,
+    measuredTotalKm,
+    elapsedSeconds: measuredSeconds,
+    minTotalSeconds,
+    distanceFraction: measuredTotalKm > 0 ? Math.min(1, measuredKm / measuredTotalKm) : 0,
+    timeFraction: minTotalSeconds ? Math.min(1, measuredSeconds / minTotalSeconds) : null,
     minRemainingSeconds,
   };
 }

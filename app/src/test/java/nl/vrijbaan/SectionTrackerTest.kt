@@ -40,13 +40,26 @@ class SectionTrackerTest {
         assertEquals(156.0, p.minRemainingSeconds!!, 0.5)
         assertEquals(90.0, p.allowedKmh!!, 0.5)
         assertEquals(156.0 - 10.0, p.minRemainingSecondsAt(70_000)!!, 0.5)
+        // Afstand 2,1 van 6 km, tijd 60 van 216 s: de tijdbalk loopt achter, dus te snel.
+        assertEquals(0.35, p.distanceFraction, 0.001)
+        assertEquals(60.0 / 216.0, p.timeFractionAt(60_000)!!, 0.001)
     }
 
     @Test
-    fun slowDrivingNeverAllowsMoreThanTheSign() {
+    fun allowedSpeedMayExceedTheSignAfterSlowDriving() {
+        at(0, 6.0)
+        val p = checkNotNull(at(90, 4.0))  // 2 km in 90 s = 80 km/u
+        // 6 km in minstens 216 s; nog 126 s over 4 km = 114 km/u gemiddeld.
+        assertEquals(114.3, p.allowedKmh!!, 0.1)
+        assertFalse(p.unlimited)
+    }
+
+    @Test
+    fun slowEnoughMeansNoLimitLeft() {
         at(0, 6.0)
         val p = checkNotNull(at(300, 3.0))  // 3 km in 5 min = 36 km/u (file)
-        assertEquals(100.0, p.allowedKmh!!, 0.0)
+        assertTrue(p.unlimited)
+        assertNull(p.allowedKmh)
         assertEquals(0.0, p.minRemainingSeconds!!, 0.0)
     }
 
