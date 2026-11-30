@@ -1,6 +1,6 @@
 [project]
 name = "vrijbaan-server"
-version = "0.1.13"
+version = "0.1.14"
 description = "Server voor Vrijbaan: NDW-matrixborden en gemeten snelheden, per positie samengevat"
 readme = "README.md"
 requires-python = ">=3.12"
