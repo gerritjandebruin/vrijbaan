@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import json
 import os
 import re
@@ -41,6 +42,8 @@ ROOT = Path(__file__).resolve().parents[1]
 HA_URL = os.environ.get("HA_URL", "https://ha-ne.debruinhoegee.nl")
 PUBLIC_URL = os.environ.get("VRIJBAAN_URL", "https://vrijbaan.debruinhoegee.nl")
 ADDON = "1db1c9e2_vrijbaan"
+#: Bestanden die het script schrijft houden Unix-regeleinden, ook op Windows.
+LF = "\n"
 REPOSITORY = "1db1c9e2"
 
 
@@ -63,7 +66,7 @@ def fail(text: str) -> None:
 
 def current_version() -> str:
     text = (ROOT / "server" / "pyproject.toml").read_text("utf-8")
-    match = re.search(r'^version = "(\d+)\.(\d+)\.(\d+)"', text, re.M)
+    match = re.search(r'^version = "(\d+)\.(\d+)\.(\d+)"', text, re.MULTILINE)
     if not match:
         fail("geen versie in server/pyproject.toml")
     return ".".join(match.groups())
@@ -92,8 +95,8 @@ def check_clean() -> None:
 def tag_release(version: str) -> None:
     pyproject = ROOT / "server" / "pyproject.toml"
     text = pyproject.read_text("utf-8")
-    pyproject.write_text(re.sub(r'^version = ".*"', f'version = "{version}"', text, count=1, flags=re.M), "utf-8", newline="
-")
+    new = re.sub(r'^version = ".*"', f'version = "{version}"', text, count=1, flags=re.MULTILINE)
+    pyproject.write_text(new, "utf-8", newline=LF)
     run("uv", "lock", "-q", cwd=ROOT / "server")
     run("git", "add", "server/pyproject.toml", "server/uv.lock")
     run("git", "commit", "-q", "-m", f"Versie {version}")
@@ -105,8 +108,18 @@ def wait_for_image(version: str) -> None:
     tag = f"v{version}"
     for _ in range(60):
         runs = json.loads(
-            run("gh", "run", "list", "--workflow", "server-image.yml", "--limit", "10",
-                "--json", "databaseId,headBranch", capture=True)
+            run(
+                "gh",
+                "run",
+                "list",
+                "--workflow",
+                "server-image.yml",
+                "--limit",
+                "10",
+                "--json",
+                "databaseId,headBranch",
+                capture=True,
+            )
         )
         ids = [r["databaseId"] for r in runs if r["headBranch"] == tag]
         if ids:
@@ -130,13 +143,12 @@ def update_addon_repo(addons: Path, version: str, change: str) -> None:
     run("git", "pull", "-q", "--ff-only", cwd=addons)
     config = addons / "vrijbaan" / "config.yaml"
     text = config.read_text("utf-8")
-    config.write_text(re.sub(r'^version: ".*"', f'version: "{version}"', text, count=1, flags=re.M), "utf-8", newline="
-")
+    new = re.sub(r'^version: ".*"', f'version: "{version}"', text, count=1, flags=re.MULTILINE)
+    config.write_text(new, "utf-8", newline=LF)
     changelog = addons / "vrijbaan" / "CHANGELOG.md"
     log = changelog.read_text("utf-8")
     entry = f"## {version}\n\n- {change}\n\n"
-    changelog.write_text(log.replace("# Changelog\n\n", f"# Changelog\n\n{entry}", 1), "utf-8", newline="
-")
+    changelog.write_text(log.replace("# Changelog\n\n", f"# Changelog\n\n{entry}", 1), "utf-8", newline=LF)
     run("git", "add", "vrijbaan/config.yaml", "vrijbaan/CHANGELOG.md", cwd=addons)
     run("git", "commit", "-q", "-m", f"Vrijbaan {version}", cwd=addons)
     run("git", "push", "-q", cwd=addons)
@@ -165,9 +177,9 @@ async def supervisor(token: str, *calls: tuple[str, str]) -> list[dict]:
             fail("Home Assistant weigerde het token")
         results = []
         for n, (endpoint, method) in enumerate(calls, 1):
-            await ws.send(json.dumps(
-                {"id": n, "type": "supervisor/api", "endpoint": endpoint, "method": method, "timeout": 900}
-            ))
+            await ws.send(
+                json.dumps({"id": n, "type": "supervisor/api", "endpoint": endpoint, "method": method, "timeout": 900})
+            )
             while True:
                 reply = json.loads(await ws.recv())
                 if reply.get("id") == n:
@@ -185,10 +197,9 @@ async def update_home_assistant(token: str, version: str) -> None:
     await supervisor(token, ("/store/reload", "post"))
     if await store_version(token) != version:
         print("winkel ziet de nieuwe versie nog niet; Supervisor herstarten", flush=True)
-        try:
+        # De verbinding valt weg tijdens de herstart.
+        with contextlib.suppress(Exception):
             await supervisor(token, ("/supervisor/restart", "post"))
-        except Exception:  # noqa: BLE001 - de verbinding valt weg tijdens de herstart
-            pass
         for _ in range(30):
             await asyncio.sleep(10)
             try:
@@ -246,8 +257,20 @@ def install_apk() -> None:
     apk.unlink(missing_ok=True)
     # De APK van main is gebouwd door android.yml; wacht tot die run klaar is.
     runs = json.loads(
-        run("gh", "run", "list", "--workflow", "android.yml", "--branch", "main", "--limit", "1",
-            "--json", "databaseId", capture=True)
+        run(
+            "gh",
+            "run",
+            "list",
+            "--workflow",
+            "android.yml",
+            "--branch",
+            "main",
+            "--limit",
+            "1",
+            "--json",
+            "databaseId",
+            capture=True,
+        )
     )
     if runs:
         try:
