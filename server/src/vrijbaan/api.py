@@ -16,8 +16,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 from contextlib import asynccontextmanager, suppress
+from importlib import metadata
 from typing import Annotated, Any
 
 from fastapi import FastAPI, Query
@@ -141,6 +143,16 @@ def _closure(closure: ClosedLane, places: PlaceIndex) -> dict[str, Any]:
     }
 
 
+def _version() -> str:
+    """De versie van het image (tag), anders die van het pakket."""
+    if version := os.environ.get("VRIJBAAN_VERSION"):
+        return version
+    try:
+        return metadata.version("vrijbaan-server")
+    except metadata.PackageNotFoundError:
+        return "dev"
+
+
 def create_app(state: FeedState | None = None, *, background: bool = True) -> FastAPI:
     settings = state.settings if state else Settings()
     state = state or FeedState(settings)
@@ -214,6 +226,7 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
     def health() -> dict[str, Any]:
         snap = state.snapshot
         return {
+            "version": _version(),
             "ready": snap.ready,
             "updated_at": snap.updated_at,
             "age_seconds": _r(time.time() - snap.updated_at, 0) if snap.updated_at else None,

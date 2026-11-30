@@ -39,6 +39,8 @@ ENV VRIJBAAN_DATA_DIR=/data \
 
 ARG BUILD_ARCH=amd64
 ARG BUILD_VERSION=dev
+# /api/health meldt deze versie; het uitrolscript wacht daarop.
+ENV VRIJBAAN_VERSION=${BUILD_VERSION}
 LABEL io.hass.type="addon" \
       io.hass.arch="${BUILD_ARCH}" \
       io.hass.version="${BUILD_VERSION}" \

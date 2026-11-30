@@ -171,6 +171,22 @@ Zonder lokale SDK bouwt GitHub Actions de app (`android.yml`). Na een push naar
 Hij is getekend met de vaste debugsleutel `app/debug.keystore`, zodat een
 nieuwe build als update over de vorige installeert.
 
+## Uitrollen
+
+Eén commando, vanaf een schone `main`:
+
+```bash
+uv run tools/release.py "What changes (English, for the add-on CHANGELOG)" --apk
+```
+
+Het script hoogt de versie op (patch, of `--version 0.2.0`), tagt en pusht, wacht op het image, werkt
+de add-on in `../hassio-addons` bij (versie en CHANGELOG), laat Home Assistant de update installeren en
+wacht tot `/api/health` de nieuwe versie meldt; met `--apk` zet het daarna de nieuwste app op de
+telefoon die via adb verbonden is. Het Home Assistant-token komt uit `HA_TOKEN` of het bestand in
+`HA_TOKEN_FILE`. Twee eigenaardigheden van Home Assistant vangt het af: de add-onwinkel ziet een
+nieuwe versie soms pas na een herstart van de Supervisor, en na een update blijft Home Assistant een
+update aanbieden tot de Supervisor-integratie herladen is.
+
 ## Kanttekening bij de parsers
 
 De parsers zijn gekalibreerd op de live feeds (validatierun 2026-08-28):
