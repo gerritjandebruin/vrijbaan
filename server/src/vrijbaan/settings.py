@@ -37,6 +37,10 @@ class Settings:
     #: Was er nog niets nieuws (304), dan zo vaak opnieuw proberen, elke `refresh_retry_seconds`.
     refresh_retries: int = 6
     refresh_retry_seconds: float = 5.0
+    #: Weigert NDW (429/503) zonder Retry-After, dan zo lang wachten, bij elke volgende weigering het
+    #: dubbele, tot hooguit `rate_limit_max_seconds`.
+    rate_limit_seconds: float = 300.0
+    rate_limit_max_seconds: float = 3600.0
     #: De gebouwde webapp (`npm run build` in web/); de server serveert hem op / als hij bestaat.
     web_dir: Path = field(
         default_factory=lambda: Path(os.environ.get("VRIJBAAN_WEB_DIR", _SERVER_DIR.parent / "web" / "dist"))

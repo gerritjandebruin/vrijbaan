@@ -30,6 +30,7 @@ from fastapi.staticfiles import StaticFiles
 from .ahead import GantryAhead, RoadAhead, RoadAheadBuilder, SlowStretch
 from .jams import ClosureCorrelator
 from .model import Carriageway, ClosedLane
+from .ndw import NdwRateLimited
 from .places import PlaceIndex, RoadPlace, places_label
 from .position import DirectionTracker
 from .sections import ATTRIBUTION, SectionAhead
@@ -181,25 +182,45 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             except Exception as e:  # noqa: BLE001 - doorgaan en het later opnieuw proberen
                 state.last_error = f"Configuratietabel: {e}"
                 log.warning(state.last_error)
-                await asyncio.sleep(60)
+                await asyncio.sleep(settings.rate_limit_seconds if isinstance(e, NdwRateLimited) else 60)
+        backoff = 0.0
         while True:
-            # Net na het publicatiemoment ophalen. Is een feed nog niet vernieuwd (304), dan een paar
-            # keer kort daarna opnieuw; dat kost NDW en de server vrijwel niets.
+            # Net na het publicatiemoment ophalen. Is een feed nog niet vernieuwd (304), dan alleen die
+            # een paar keer kort daarna opnieuw. Bij een fout niet: dan pas bij het volgende moment.
             fresh = {"signals": False, "speeds": False}
             for attempt in range(settings.refresh_retries + 1):
                 try:
-                    signals_new, speeds_new = await asyncio.to_thread(state.refresh)
+                    signals_new, speeds_new = await asyncio.to_thread(
+                        state.refresh, not fresh["signals"], not fresh["speeds"]
+                    )
                     fresh["signals"] |= signals_new
                     fresh["speeds"] |= speeds_new
+                    backoff = 0.0
+                except NdwRateLimited as e:
+                    # NDW blokkeert het hele IP-adres; elke aanvraag tijdens de blokkade verlengt hem.
+                    backoff = min(
+                        settings.rate_limit_max_seconds,
+                        max(e.retry_after or 0.0, backoff * 2 or settings.rate_limit_seconds),
+                    )
+                    state.last_error = f"{e}; volgende poging over {backoff / 60:.0f} min"
+                    log.warning("Verversen geweigerd: %s", state.last_error)
+                    break
                 except Exception as e:  # noqa: BLE001 - een mislukte ronde wist niets
                     state.last_error = str(e) or type(e).__name__
                     log.warning("Verversen mislukt: %s", state.last_error)
+                    break
                 if all(fresh.values()) or attempt == settings.refresh_retries:
                     break
                 await asyncio.sleep(settings.refresh_retry_seconds)
-            await asyncio.sleep(
-                seconds_until_next(time.time(), settings.refresh_seconds, settings.refresh_offset_seconds)
-            )
+            wait = seconds_until_next(time.time(), settings.refresh_seconds, settings.refresh_offset_seconds)
+            if backoff:
+                wait = (
+                    seconds_until_next(
+                        time.time() + backoff, settings.refresh_seconds, settings.refresh_offset_seconds
+                    )
+                    + backoff
+                )
+            await asyncio.sleep(wait)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):

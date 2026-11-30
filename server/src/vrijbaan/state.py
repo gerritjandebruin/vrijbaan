@@ -18,6 +18,7 @@ from .ahead import RoadSpeed, resolve_road_speeds
 from .jams import JamDetector, TrafficJam
 from .model import ClosedLane, LocationTable, MatrixSignal, SpeedMeasurement, detect_closures
 from .ndw import NdwClient
+from .ndw.client import NOT_MODIFIED
 from .places import PlaceIndex
 from .position import RoadMatcher
 from .sections import Section, SectionIndex, fetch_sections
@@ -112,17 +113,19 @@ class FeedState:
             self._section_index = index
         return index
 
-    def refresh(self) -> tuple[bool, bool]:
-        """Eén ronde; geeft per feed (borden, snelheden) of er een nieuwe versie was.
+    def refresh(self, fetch_signals: bool = True, fetch_speeds: bool = True) -> tuple[bool, bool]:
+        """Eén ronde over de gevraagde feeds; geeft per feed (borden, snelheden) of er een nieuwe versie was.
 
         Gooit bij een fout; de vorige stand blijft dan staan.
         """
         started = time.monotonic()
         # Beide feeds tegelijk: het downloaden overlapt, en lxml parseert grotendeels buiten de GIL.
         with ThreadPoolExecutor(max_workers=2) as pool:
-            signals_job = pool.submit(self.client.fetch_matrix_signals_if_changed)
-            speeds_job = pool.submit(self.client.fetch_speed_measurements_if_changed)
-            signals, measurements = signals_job.result(), speeds_job.result()
+            client = self.client
+            signals_job = pool.submit(client.fetch_matrix_signals_if_changed) if fetch_signals else None
+            speeds_job = pool.submit(client.fetch_speed_measurements_if_changed) if fetch_speeds else None
+            signals = signals_job.result() if signals_job else NOT_MODIFIED
+            measurements = speeds_job.result() if speeds_job else NOT_MODIFIED
         with self._lock:
             new = replace(self.snapshot, updated_at=time.time())
             if signals.value is not None:

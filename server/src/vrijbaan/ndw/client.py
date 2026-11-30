@@ -37,6 +37,32 @@ class NdwError(Exception):
     pass
 
 
+class NdwRateLimited(NdwError):
+    """NDW weigert (429/503): eerst een tijd niets meer vragen. `retry_after` uit de header, als die er is."""
+
+    def __init__(self, message: str, retry_after: float | None = None):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+def _retry_after(value: str | None) -> float | None:
+    if not value:
+        return None
+    if value.strip().isdigit():
+        return float(value.strip())
+    moment = _epoch(value)
+    return None if moment is None else max(0.0, moment - time.time())
+
+
+def _raise_for(response: httpx.Response, url: str) -> None:
+    if response.status_code in (429, 503):
+        raise NdwRateLimited(
+            f"NDW-feed gaf HTTP {response.status_code} voor {url}",
+            _retry_after(response.headers.get("Retry-After")),
+        )
+    raise NdwError(f"NDW-feed gaf HTTP {response.status_code} voor {url}")
+
+
 class ConditionalCache:
     """Onthoudt per URL de validatie-headers van de vorige respons. Thread-safe."""
 
@@ -129,7 +155,7 @@ class NdwClient:
         if response.status_code == 304:
             return NOT_MODIFIED
         if not response.is_success:
-            raise NdwError(f"NDW-feed gaf HTTP {response.status_code} voor {url}")
+            _raise_for(response, url)
         content = response.content
         self._count(len(content))
         value = parse(_decompressed(url, io.BytesIO(content)))
@@ -152,7 +178,7 @@ class NdwClient:
         partial = target.with_name(target.name + ".part")
         with self._http.stream("GET", url) as response:
             if not response.is_success:
-                raise NdwError(f"NDW-feed gaf HTTP {response.status_code} voor {url}")
+                _raise_for(response, url)
             with partial.open("wb") as fh:
                 for chunk in response.iter_raw():
                     fh.write(chunk)

@@ -51,3 +51,32 @@ def test_een_304_laat_de_vorige_stand_staan():
     assert state.refresh() == (False, False)
     assert len(state.snapshot.measurements) == 1
     assert state.snapshot.speeds_published_at == MINUTE + 10
+
+
+def test_alleen_de_gevraagde_feeds_worden_opgehaald():
+    class Counting(FakeClient):
+        calls = 0
+
+        def fetch_matrix_signals_if_changed(self):
+            self.calls += 1
+            return super().fetch_matrix_signals_if_changed()
+
+    client = Counting(NOT_MODIFIED, NOT_MODIFIED)
+    state = FeedState(Settings(), client=client)
+    assert state.refresh(fetch_signals=False) == (False, False)
+    assert client.calls == 0
+
+
+def test_een_weigering_van_ndw_wordt_herkend():
+    import httpx
+    import pytest
+
+    from vrijbaan.ndw import NdwClient, NdwRateLimited
+
+    def answer(request):
+        return httpx.Response(429, headers={"Retry-After": "120"})
+
+    client = NdwClient(http=httpx.Client(transport=httpx.MockTransport(answer)))
+    with pytest.raises(NdwRateLimited) as raised:
+        client.fetch_matrix_signals_if_changed()
+    assert raised.value.retry_after == 120
