@@ -173,19 +173,28 @@ nieuwe build als update over de vorige installeert.
 
 ## Uitrollen
 
-Eén commando, vanaf een schone `main`:
+Een versie gaat live via een tag; de rest doet GitHub Actions:
+
+1. `server-image.yml` test, bouwt het image en zet het op GHCR;
+2. de job "addon" zet daarna in `hassio-addons` de versie van de add-on gelijk aan de tag, met de tekst
+   van de (geannoteerde) tag als regel in de CHANGELOG. Hij schrijft met een deploy key die alleen op
+   die repo mag pushen (secret `HASSIO_ADDONS_DEPLOY_KEY`);
+3. Home Assistant werkt de add-on zelf bij (automatisch bijwerken staat aan), bij zijn eigen periodieke
+   controle; dat kan een paar uur duren.
+
+Niet wachten kan met het uitrolscript, vanaf een schone `main`:
 
 ```bash
 uv run tools/release.py "What changes (English, for the add-on CHANGELOG)" --apk
 ```
 
-Het script hoogt de versie op (patch, of `--version 0.2.0`), tagt en pusht, wacht op het image, werkt
-de add-on in `../hassio-addons` bij (versie en CHANGELOG), laat Home Assistant de update installeren en
-wacht tot `/api/health` de nieuwe versie meldt; met `--apk` zet het daarna de nieuwste app op de
-telefoon die via adb verbonden is. Het Home Assistant-token komt uit `HA_TOKEN` of het bestand in
-`HA_TOKEN_FILE`. Twee eigenaardigheden van Home Assistant vangt het af: de add-onwinkel ziet een
-nieuwe versie soms pas na een herstart van de Supervisor, en na een update blijft Home Assistant een
-update aanbieden tot de Supervisor-integratie herladen is.
+Het hoogt de versie op (patch, of `--version 0.2.0`), zet de tag en pusht, wacht op de workflow, laat
+Home Assistant de update meteen installeren en wacht tot `/api/health` de nieuwe versie meldt; met
+`--apk` zet het daarna de nieuwste app op de telefoon die via adb verbonden is. Het Home
+Assistant-token komt uit `HA_TOKEN` of het bestand in `HA_TOKEN_FILE`. Twee eigenaardigheden van Home
+Assistant vangt het af: de add-onwinkel ziet een nieuwe versie soms pas na een herstart van de
+Supervisor, en na een update blijft Home Assistant een update aanbieden tot de Supervisor-integratie
+herladen is.
 
 ## Kanttekening bij de parsers
 

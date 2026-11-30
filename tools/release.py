@@ -10,15 +10,14 @@ Stappen, elk alleen als de vorige lukte:
 
 1. controleren: op `main`, niets ongecommit, gelijk met GitHub;
 2. versie ophogen (patch, of `--version 0.2.0`) in `server/pyproject.toml`, `uv lock`, committen,
-   taggen `vX.Y.Z` en pushen;
-3. wachten tot de workflow `server-image.yml` het image voor de tag heeft gebouwd;
-4. in de add-onrepo (`--addons`, standaard `../hassio-addons`) `vrijbaan/config.yaml` en
-   `vrijbaan/CHANGELOG.md` bijwerken, committen en pushen;
-5. in Home Assistant: de add-onwinkel verversen (zo nodig de Supervisor herstarten, die pikt een nieuwe
+   een geannoteerde tag `vX.Y.Z` zetten met de beschrijving als tekst, en pushen;
+3. wachten tot de workflow `server-image.yml` klaar is: die bouwt het image en zet daarna zelf de
+   versie en de CHANGELOG van de add-on in hassio-addons (job "addon", met de tekst van de tag);
+4. in Home Assistant: de add-onwinkel verversen (zo nodig de Supervisor herstarten, die pikt een nieuwe
    versie anders soms niet op), de add-on bijwerken en de Supervisor-integratie herladen, zodat Home
    Assistant geen update meer aanbiedt die er niet is;
-6. wachten tot `/api/health` de nieuwe versie meldt;
-7. met `--apk`: de nieuwste APK uit de pre-release `app-laatste` op de telefoon zetten (adb).
+5. wachten tot `/api/health` de nieuwe versie meldt;
+6. met `--apk`: de nieuwste APK uit de pre-release `app-laatste` op de telefoon zetten (adb).
 
 Het Home Assistant-token (long-lived, beheerder) komt uit `HA_TOKEN`, of uit het bestand in
 `HA_TOKEN_FILE`; het wordt nergens getoond. Nodig: git, gh (ingelogd), uv, en voor `--apk` adb.
@@ -92,7 +91,7 @@ def check_clean() -> None:
         fail("main loopt niet gelijk met origin/main; eerst pullen of pushen")
 
 
-def tag_release(version: str) -> None:
+def tag_release(version: str, change: str) -> None:
     pyproject = ROOT / "server" / "pyproject.toml"
     text = pyproject.read_text("utf-8")
     new = re.sub(r'^version = ".*"', f'version = "{version}"', text, count=1, flags=re.MULTILINE)
@@ -100,7 +99,7 @@ def tag_release(version: str) -> None:
     run("uv", "lock", "-q", cwd=ROOT / "server")
     run("git", "add", "server/pyproject.toml", "server/uv.lock")
     run("git", "commit", "-q", "-m", f"Versie {version}")
-    run("git", "tag", f"v{version}")
+    run("git", "tag", "-a", f"v{version}", "-m", change)
     run("git", "push", "-q", "origin", "main", f"v{version}")
 
 
@@ -131,27 +130,7 @@ def wait_for_image(version: str) -> None:
     try:
         run("gh", "run", "watch", str(ids[0]), "--exit-status", "--interval", "20", capture=True)
     except subprocess.CalledProcessError:
-        fail(f"de build van {tag} is mislukt: gh run view {ids[0]} --log-failed")
-
-
-# -- add-onrepo -------------------------------------------------------------------------------------------
-
-
-def update_addon_repo(addons: Path, version: str, change: str) -> None:
-    if run("git", "status", "--porcelain", cwd=addons, capture=True):
-        fail(f"{addons} heeft ongecommitte wijzigingen")
-    run("git", "pull", "-q", "--ff-only", cwd=addons)
-    config = addons / "vrijbaan" / "config.yaml"
-    text = config.read_text("utf-8")
-    new = re.sub(r'^version: ".*"', f'version: "{version}"', text, count=1, flags=re.MULTILINE)
-    config.write_text(new, "utf-8", newline=LF)
-    changelog = addons / "vrijbaan" / "CHANGELOG.md"
-    log = changelog.read_text("utf-8")
-    entry = f"## {version}\n\n- {change}\n\n"
-    changelog.write_text(log.replace("# Changelog\n\n", f"# Changelog\n\n{entry}", 1), "utf-8", newline=LF)
-    run("git", "add", "vrijbaan/config.yaml", "vrijbaan/CHANGELOG.md", cwd=addons)
-    run("git", "commit", "-q", "-m", f"Vrijbaan {version}", cwd=addons)
-    run("git", "push", "-q", cwd=addons)
+        fail(f"de workflow voor {tag} is mislukt: gh run view {ids[0]} --log-failed")
 
 
 # -- Home Assistant ----------------------------------------------------------------------------------------
@@ -286,24 +265,21 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("change", help="regel voor de CHANGELOG van de add-on (Engels)")
     parser.add_argument("--version", help="versienummer, standaard de laatste tag + 1 (patch)")
-    parser.add_argument("--addons", type=Path, default=ROOT.parent / "hassio-addons")
     parser.add_argument("--apk", action="store_true", help="ook de app op de telefoon zetten (adb)")
     args = parser.parse_args()
 
     token = ha_token()
     step("Controleren")
     check_clean()
-    if not (args.addons / "vrijbaan" / "config.yaml").exists():
-        fail(f"geen add-onrepo in {args.addons}")
     version = args.version or bump(max(latest_tag(), current_version(), key=lambda v: tuple(map(int, v.split(".")))))
     print(f"nieuwe versie: {version}")
 
     step(f"Taggen v{version}")
-    tag_release(version)
-    step("Wachten op het image")
+    tag_release(version, args.change)
+    step("Wachten op het image en de add-on (GitHub Actions)")
     wait_for_image(version)
-    step("Add-onrepo bijwerken")
-    update_addon_repo(args.addons, version, args.change)
+    # Home Assistant werkt de add-on ook zelf bij (automatisch bijwerken), maar pas bij zijn eigen
+    # periodieke controle; dit doet het meteen.
     step("Home Assistant bijwerken")
     asyncio.run(update_home_assistant(token, version))
     step("Controleren of de nieuwe versie draait")

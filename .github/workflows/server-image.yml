@@ -1,8 +1,10 @@
 name: Server-image
 
 # Test server en webapp, en publiceert bij een versietag (v0.1.0) het image per architectuur naar GHCR:
-# ghcr.io/gerritjandebruin/{aarch64,amd64}-vrijbaan:<versie>. De Home Assistant-add-on in
-# gerritjandebruin/hassio-addons haalt dat image op; zijn versie moet gelijk zijn aan de tag.
+# ghcr.io/gerritjandebruin/{aarch64,amd64}-vrijbaan:<versie>. Daarna zet de job "addon" de versie van
+# de Home Assistant-add-on in gerritjandebruin/hassio-addons gelijk aan de tag, met de tekst van de tag
+# (git tag -a) als regel in de CHANGELOG. Home Assistant werkt de add-on daarna zelf bij (automatisch
+# bijwerken staat aan). Schrijven in die repo gaat met een deploy key (secret HASSIO_ADDONS_DEPLOY_KEY).
 
 on:
   push:
@@ -76,3 +78,39 @@ jobs:
             ghcr.io/${{ github.repository_owner }}/${{ matrix.arch }}-vrijbaan:latest
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
+
+  addon:
+    needs: image
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tekst van de tag
+        id: tag
+        run: |
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          # checkout kan een geannoteerde tag tot een gewone maken; haal hem expliciet op.
+          git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+          # Een geannoteerde tag (git tag -a) draagt de regel voor de CHANGELOG; anders het commitbericht.
+          message=$(git for-each-ref "refs/tags/${GITHUB_REF_NAME}" --format='%(contents:subject)')
+          [ -n "$message" ] || message=$(git log -1 --format=%s)
+          echo "message=$message" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: gerritjandebruin/hassio-addons
+          ssh-key: ${{ secrets.HASSIO_ADDONS_DEPLOY_KEY }}
+          path: hassio-addons
+      - name: Versie en CHANGELOG bijwerken
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+          MESSAGE: ${{ steps.tag.outputs.message }}
+        run: |
+          python3 tools/bump_addon.py hassio-addons "$VERSION" "$MESSAGE"
+          cd hassio-addons
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Vrijbaan ${VERSION}" -m "Automatisch bijgewerkt door de workflow Server-image in gerritjandebruin/vrijbaan."
+          git push
