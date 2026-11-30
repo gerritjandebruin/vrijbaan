@@ -139,3 +139,30 @@ def test_route_geeft_meetpunten_in_rijrichting():
         ).json()
     assert [p["km"] for p in up["points"]] == [10.7, 11.4, 12.1, 12.8]
     assert [p["km"] for p in down["points"]] == [12.8, 12.1, 11.4, 10.7]
+
+
+def test_afwijkende_matrixborden_in_een_traject():
+    from vrijbaan.ahead import GantryAhead, LaneSign, RoadAhead
+    from vrijbaan.api import _matrix_speeds
+    from vrijbaan.position import RoadPosition
+    from vrijbaan.sections import Section, SectionAhead
+
+    section = Section(7, "A2", "A2", 100, None, ((52.0, 5.0), (52.0, 5.01)), (0.0, 3000.0))
+
+    def gantry(at: float, speed: int | None) -> GantryAhead:
+        aspect = SignalAspect.SPEED_LIMIT if speed else SignalAspect.BLANK
+        return GantryAhead(at, at, 1, (LaneSign(1, aspect, speed),))
+
+    def ahead(sign_here: int | None, *gantries: GantryAhead) -> RoadAhead:
+        position = RoadPosition("A2", Carriageway.RIGHT, 50.0, 5.0)
+        return RoadAhead(position, 5.0, None, sign_here, [], list(gantries))
+
+    inside = SectionAhead(section, 0.0, 2.0, 3.0)
+    # Alleen afwijkend en binnen het traject; een portaal ná het eind telt niet.
+    road = ahead(None, gantry(0.5, 100), gantry(1.0, 70), gantry(1.5, None), gantry(2.5, 50))
+    assert _matrix_speeds(inside, 100, road) == [70]
+    # Het portaal achter je geldt nog als je erin zit.
+    assert _matrix_speeds(inside, 100, ahead(90)) == [90]
+    # Vóór het traject telt het portaal achter je niet.
+    assert _matrix_speeds(SectionAhead(section, 1.0, 4.0, 3.0), 100, ahead(90)) == []
+    assert _matrix_speeds(inside, 100, None) == []

@@ -209,6 +209,9 @@ class DrivingService : Service() {
 
     private fun sectionText(section: SectionControl): String {
         val limit = section.maxSpeedKmh?.let { " · max $it" } ?: ""
+        if (section.matrixSpeedsKmh.isNotEmpty()) {
+            return "Trajectcontrole waarschijnlijk uit: borden ${section.matrixSpeedsKmh.joinToString("/")}"
+        }
         val progress = DrivingSession.state.value.section
         return if (section.isHere && progress != null) {
             val average = progress.averageKmh?.let { "gem. ${it.roundToInt()}" } ?: "gem. –"

@@ -85,15 +85,35 @@ def _item(ahead: RoadAhead, item: GantryAhead | SlowStretch) -> dict[str, Any]:
     }
 
 
-def _sections(sections: list[SectionAhead]) -> list[dict[str, Any]]:
+def _sections(sections: list[SectionAhead], ahead: RoadAhead | None = None) -> list[dict[str, Any]]:
     result = []
     for s in sections:
         speed = effective_speed(s.section.max_speed_kmh, s.section.max_speed_conditional)
-        result.append(_section(s, speed))
+        result.append(_section(s, speed, _matrix_speeds(s, speed.kmh, ahead)))
     return result
 
 
-def _section(s: SectionAhead, speed: SpeedNow) -> dict[str, Any]:
+def _matrix_speeds(s: SectionAhead, limit: int | None, ahead: RoadAhead | None) -> list[int]:
+    """Snelheden op matrixborden binnen het traject die afwijken van het maximum.
+
+    Volgens het OM staat een trajectcontrole uit zodra de borden een afwijkende snelheid tonen; dan
+    geldt het bord. Telt mee: het laatst gepasseerde portaal als je erin zit, en de portalen vóór je
+    tussen begin en eind van het traject.
+    """
+    if ahead is None:
+        return []
+    speeds = set()
+    if s.is_here and ahead.sign_here_kmh is not None:
+        speeds.add(ahead.sign_here_kmh)
+    for item in ahead.items:
+        if not isinstance(item, GantryAhead) or item.speed_limit_kmh is None:
+            continue
+        if item.distance_km <= s.until_distance_km and item.until_distance_km >= s.distance_km:
+            speeds.add(item.speed_limit_kmh)
+    return sorted(v for v in speeds if v != limit)
+
+
+def _section(s: SectionAhead, speed: SpeedNow, matrix_speeds: list[int] | None = None) -> dict[str, Any]:
     return {
         "name": s.section.name,
         "road": s.section.road,
@@ -108,6 +128,8 @@ def _section(s: SectionAhead, speed: SpeedNow) -> dict[str, Any]:
         "max_speed_note": speed.note,
         "max_speed_depends_on_signs": speed.depends_on_signs,
         "max_speed_conditional": s.section.max_speed_conditional,
+        # Afwijkende snelheden op matrixborden in het traject: dan staat de trajectcontrole uit (OM).
+        "matrix_speeds_kmh": matrix_speeds or [],
         # De huidige sectie: het OM middelt per sectie, niet over het hele traject.
         "section_osm_id": s.section.osm_id,
         "section_until_km": _r(s.section_until_km),
@@ -330,7 +352,9 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             ],
             "items": [_item(result, i) for i in result.items],
             # Los van items, zodat een app die dit nog niet kent het antwoord gewoon kan lezen.
-            "section_controls": _sections(state.section_index().find(lat, lon, bearing, position, lookahead)),
+            "section_controls": _sections(
+                state.section_index().find(lat, lon, bearing, position, lookahead), result
+            ),
         }
 
     @app.get("/api/overview")

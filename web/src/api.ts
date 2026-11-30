@@ -77,6 +77,8 @@ export interface SectionControl {
   max_speed_note?: string | null;
   max_speed_depends_on_signs?: boolean;
   max_speed_conditional: string | null;
+  /** Afwijkende snelheden op matrixborden in het traject; dan staat de trajectcontrole uit (OM). */
+  matrix_speeds_kmh?: number[];
   osm_id: number;
   /** De huidige sectie: het OM middelt per sectie, niet over het hele traject. */
   section_osm_id?: number;

@@ -325,6 +325,14 @@ private fun SectionControlCard(section: SectionControl) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
                 )
+                if (section.matrixSpeedsKmh.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.section_matrix, section.matrixSpeedsKmh.joinToString(" en ")),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
                 Text(
                     stringResource(R.string.osm_attribution),
                     style = MaterialTheme.typography.labelSmall,
@@ -437,7 +445,10 @@ fun SectionProgressCard(progress: SectionProgress, modifier: Modifier = Modifier
                     Modifier.weight(1f),
                 )
             }
+            val matrix = progress.matrixSpeedsKmh.takeIf { it.isNotEmpty() }
+                ?.let { stringResource(R.string.section_matrix, it.joinToString(" en ")) }
             val notes = buildList {
+                matrix?.let { add(it) }
                 if (progress.isTooFast && limit != null) add(stringResource(R.string.section_too_fast, limit))
                 if (limit != null) {
                     val threshold = fineThresholdKmh(limit)
@@ -460,6 +471,7 @@ fun SectionProgressCard(progress: SectionProgress, modifier: Modifier = Modifier
                     modifier = Modifier.padding(top = 8.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = when {
+                        it == matrix -> traffic.slow
                         it.startsWith("Te snel") -> traffic.jam
                         it.startsWith("Boete") && average != null && limit != null && average >= fineThresholdKmh(limit) -> traffic.jam
                         else -> muted

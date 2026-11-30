@@ -109,6 +109,8 @@ data class SectionControl(
     @SerialName("max_speed_note") val maxSpeedNote: String? = null,
     @SerialName("max_speed_depends_on_signs") val maxSpeedDependsOnSigns: Boolean = false,
     @SerialName("max_speed_conditional") val maxSpeedConditional: String? = null,
+    /** Afwijkende snelheden op matrixborden in het traject; dan staat de trajectcontrole uit (OM). */
+    @SerialName("matrix_speeds_kmh") val matrixSpeedsKmh: List<Int> = emptyList(),
     @SerialName("osm_id") val osmId: Long = 0,
     /** De huidige sectie: het OM middelt per sectie, niet over het hele traject. */
     @SerialName("section_osm_id") val sectionOsmId: Long = osmId,

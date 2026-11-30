@@ -109,8 +109,11 @@ Nederlandse tijd toegepast, met `max_speed_note` als leesbare uitleg. Een regel 
 tussen aanhalingstekens ("bij grote verkeersdrukte") kan de server niet beoordelen: dan geldt de
 basissnelheid en staat `max_speed_depends_on_signs` aan. `section_osm_id`, `section_until_km` en
 `section_length_km` beschrijven de huidige sectie; het OM middelt per sectie, en daarmee rekent de
-client je gemiddelde, de toegestane snelheid tot het eind en de minimale resttijd uit. Of een controle aan
-staat, is niet bekend. Ontbreekt er een of klopt er iets niet, verbeter het dan in OpenStreetMap.
+client je gemiddelde, de toegestane snelheid tot het eind en de minimale resttijd uit.
+`matrix_speeds_kmh` noemt de snelheden op matrixborden in het traject die van `max_speed_kmh` afwijken
+(het laatst gepasseerde portaal als je erin zit, plus de portalen vóór je; alleen bij `on_road`).
+Volgens het OM staat een trajectcontrole uit zodra de borden een afwijkende snelheid tonen; dan geldt
+het bord. Of een controle verder aan staat, is niet bekend. Ontbreekt er een of klopt er iets niet, verbeter het dan in OpenStreetMap.
 
 `status` is `on_road`, `off_road` (geen snelweg binnen 100 m) of `awaiting_data`. Strook 1 is de
 linkerstrook. `aspect` is een van `red_cross`, `merge_left`, `merge_right`, `closed_ahead`, `speed_limit`,

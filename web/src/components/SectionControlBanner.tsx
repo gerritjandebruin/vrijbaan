@@ -19,6 +19,16 @@ function allowedColor(allowed: number | null, limit: number | null, unlimited: b
   return 'text-emerald-400';
 }
 
+/** Volgens het OM staat een trajectcontrole uit zodra de matrixborden een afwijkende snelheid tonen. */
+function MatrixNotice({ speeds }: { speeds?: number[] }) {
+  if (!speeds?.length) return null;
+  return (
+    <p className="text-xs font-semibold text-amber-300">
+      Matrixborden tonen {speeds.join(' en ')} km/u: de trajectcontrole staat dan waarschijnlijk uit. Het bord geldt.
+    </p>
+  );
+}
+
 function Bar({ label, fraction, barClass, value }: { label: string; fraction: number; barClass: string; value: string }) {
   return (
     <div className="flex items-center gap-2">
@@ -66,6 +76,7 @@ export function SectionControlBanner({ sections }: { sections?: SectionControl[]
             {section.name} · {formatDistance(section.length_km)}
           </p>
           {section.max_speed_note && <p className="text-xs text-sky-300/80">Maximum: {section.max_speed_note}</p>}
+          <MatrixNotice speeds={section.matrix_speeds_kmh} />
           <p className="text-[10px] text-sky-400/60">Trajecten: {section.source}</p>
         </div>
         {section.max_speed_kmh !== null && (
@@ -92,6 +103,12 @@ export function SectionControlBanner({ sections }: { sections?: SectionControl[]
         </div>
         {limit !== null && <MatrixSign sign={{ lane: null, symbol: 'speed', speed: limit }} size="md" />}
       </div>
+
+      {section.matrix_speeds_kmh?.length ? (
+        <div className="mt-2">
+          <MatrixNotice speeds={section.matrix_speeds_kmh} />
+        </div>
+      ) : null}
 
       <div className="my-3 space-y-2">
         <Bar
@@ -140,7 +157,7 @@ export function SectionControlBanner({ sections }: { sections?: SectionControl[]
         )}
         {!progress.fromStart && <p>Gemeten vanaf {started}: het begin van deze sectie viel buiten beeld.</p>}
         {section.max_speed_note && <p>Maximum: {section.max_speed_note}</p>}
-        {section.max_speed_depends_on_signs && <p>Bij drukte bepalen de borden de snelheid.</p>}
+        {section.max_speed_depends_on_signs && <p>Bij drukte geldt het matrixbord; de trajectcontrole staat dan uit.</p>}
         <p className="text-[10px] text-slate-500">Trajecten: {section.source}</p>
       </div>
     </div>

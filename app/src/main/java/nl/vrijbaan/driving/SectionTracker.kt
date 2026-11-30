@@ -52,6 +52,8 @@ data class SectionProgress(
     val computedAtMs: Long,
     val unlimited: Boolean = false,
     val minTotalSeconds: Double? = null,
+    /** Afwijkende snelheden op matrixborden in het traject: de trajectcontrole staat dan waarschijnlijk uit. */
+    val matrixSpeedsKmh: List<Int> = emptyList(),
 ) {
     /** Gemeten stuk plus de rest; bij een meting vanaf het begin de hele sectie. */
     val measuredTotalKm: Double get() = measuredKm + sectionRemainingKm
@@ -130,6 +132,7 @@ class SectionTracker(private val clock: () -> Long = System::currentTimeMillis) 
             limitKmh = limit,
             limitNote = here.maxSpeedNote,
             limitDependsOnSigns = here.maxSpeedDependsOnSigns,
+            matrixSpeedsKmh = here.matrixSpeedsKmh,
             sectionLengthKm = length,
             sectionRemainingKm = remaining,
             trajectRemainingKm = here.untilDistanceKm,

@@ -39,7 +39,8 @@
     <string name="section_min_time">Minimaal nog</string>
     <string name="section_remaining">Deze sectie nog %1$s · traject nog %2$s</string>
     <string name="section_measured_since">Gemeten vanaf %1$s: het begin van deze sectie viel buiten beeld.</string>
-    <string name="section_signs">Bij drukte bepalen de borden de snelheid.</string>
+    <string name="section_signs">Bij drukte geldt het matrixbord; de trajectcontrole staat dan uit.</string>
+    <string name="section_matrix">Matrixborden tonen %1$s km/u: de trajectcontrole staat dan waarschijnlijk uit. Het bord geldt.</string>
     <string name="section_free">vrij</string>
     <string name="section_fine">Boete pas vanaf gemiddeld %1$d gemeten (marge OM); jij nu %2$s.</string>
     <string name="section_fine_unknown">Boete pas vanaf gemiddeld %1$d gemeten (marge OM).</string>

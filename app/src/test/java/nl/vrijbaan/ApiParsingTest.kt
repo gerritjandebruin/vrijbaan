@@ -3,6 +3,7 @@ package nl.vrijbaan
 import nl.vrijbaan.api.AheadResponse
 import nl.vrijbaan.api.Carriageway
 import nl.vrijbaan.api.GantryAhead
+import nl.vrijbaan.api.SectionControl
 import nl.vrijbaan.api.SignalAspect
 import nl.vrijbaan.api.SlowStretch
 import nl.vrijbaan.api.VrijbaanApi
@@ -34,6 +35,15 @@ class ApiParsingTest {
         )
         assertNull(response.roadAhead())
         assertEquals("off_road", response.status)
+    }
+
+    @Test
+    fun matrixSpeedsInSection() {
+        val json = """{"name":"A2","distance_km":0,"until_distance_km":2,"length_km":3,"is_here":true,"""
+        val section = VrijbaanApi.json.decodeFromString<SectionControl>(json + "\"matrix_speeds_kmh\":[70,90]}")
+        assertEquals(listOf(70, 90), section.matrixSpeedsKmh)
+        // Een oudere server stuurt het veld niet.
+        assertTrue(VrijbaanApi.json.decodeFromString<SectionControl>(json.dropLast(1) + "}").matrixSpeedsKmh.isEmpty())
     }
 
     /** Een nieuwere server mag velden en bordwaarden toevoegen zonder dat de app breekt. */
