@@ -40,10 +40,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HA_URL = os.environ.get("HA_URL", "https://ha-ne.debruinhoegee.nl")
 PUBLIC_URL = os.environ.get("VRIJBAAN_URL", "https://vrijbaan.debruinhoegee.nl")
-ADDON = "1db1c9e2_vrijbaan"
+ADDON = "e4235102_vrijbaan"
 #: Bestanden die het script schrijft houden Unix-regeleinden, ook op Windows.
 LF = "\n"
-REPOSITORY = "1db1c9e2"
+REPOSITORY = "e4235102"
 
 
 def step(text: str) -> None:
