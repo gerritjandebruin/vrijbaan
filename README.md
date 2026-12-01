@@ -176,7 +176,7 @@ nieuwe build als update over de vorige installeert.
 Een versie gaat live via een tag; de rest doet GitHub Actions:
 
 1. `server-image.yml` test, bouwt het image en zet het op GHCR;
-2. de job "addon" zet daarna in `hassio-addons` de versie van de add-on gelijk aan de tag, met de tekst
+2. de job "addon" zet daarna in `ha-apps` de versie van de add-on gelijk aan de tag, met de tekst
    van de (geannoteerde) tag als regel in de CHANGELOG. Hij schrijft met een deploy key die alleen op
    die repo mag pushen (secret `HASSIO_ADDONS_DEPLOY_KEY`);
 3. Home Assistant werkt de add-on zelf bij (automatisch bijwerken staat aan), bij zijn eigen periodieke

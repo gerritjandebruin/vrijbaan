@@ -1,5 +1,5 @@
 # Vrijbaan-server met de gebouwde webapp, als één image.
-# Draait als Home Assistant-add-on (gerritjandebruin/hassio-addons) of los met Docker:
+# Draait als Home Assistant-add-on (gerritjandebruin/ha-apps) of los met Docker:
 #
 #   docker run -p 8000:8000 -v vrijbaan-data:/data ghcr.io/gerritjandebruin/amd64-vrijbaan:<versie>
 

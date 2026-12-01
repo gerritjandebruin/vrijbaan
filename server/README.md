@@ -41,7 +41,7 @@ ophalen levert niets op. `/api/health` toont die leeftijd per feed.
 De `Dockerfile` in de root van de repo bouwt server en webapp samen tot één image. Bij een versietag
 (`git tag v0.1.0 && git push origin v0.1.0`) test de workflow `server-image.yml` alles en publiceert hij
 `ghcr.io/gerritjandebruin/{aarch64,amd64}-vrijbaan:<versie>`. Thuis draait dat image als Home
-Assistant-add-on uit [hassio-addons](https://github.com/gerritjandebruin/hassio-addons); daar staat ook
+Assistant-add-on uit [ha-apps](https://github.com/gerritjandebruin/ha-apps); daar staat ook
 hoe Home Assistant bij het (privé) image komt. Los kan ook:
 
 ```bash

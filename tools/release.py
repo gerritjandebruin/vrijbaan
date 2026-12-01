@@ -12,7 +12,7 @@ Stappen, elk alleen als de vorige lukte:
 2. versie ophogen (patch, of `--version 0.2.0`) in `server/pyproject.toml`, `uv lock`, committen,
    een geannoteerde tag `vX.Y.Z` zetten met de beschrijving als tekst, en pushen;
 3. wachten tot de workflow `server-image.yml` klaar is: die bouwt het image en zet daarna zelf de
-   versie en de CHANGELOG van de add-on in hassio-addons (job "addon", met de tekst van de tag);
+   versie en de CHANGELOG van de add-on in ha-apps (job "addon", met de tekst van de tag);
 4. in Home Assistant: de add-onwinkel verversen (zo nodig de Supervisor herstarten, die pikt een nieuwe
    versie anders soms niet op), de add-on bijwerken en de Supervisor-integratie herladen, zodat Home
    Assistant geen update meer aanbiedt die er niet is;

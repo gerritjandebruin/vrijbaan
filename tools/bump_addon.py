@@ -1,6 +1,6 @@
-"""Zet de versie van de Vrijbaan-add-on in een checkout van hassio-addons en voegt een CHANGELOG-regel toe.
+"""Zet de versie van de Vrijbaan-add-on in een checkout van ha-apps en voegt een CHANGELOG-regel toe.
 
-    python tools/bump_addon.py <pad naar hassio-addons> <versie> "<regel voor de CHANGELOG>"
+    python tools/bump_addon.py <pad naar ha-apps> <versie> "<regel voor de CHANGELOG>"
 
 Gebruikt door de workflow server-image.yml (job "addon") na een geslaagde build van het image. Doet niets
 en meldt dat, als de add-on al op die versie staat. Geen afhankelijkheden buiten de standaardbibliotheek.

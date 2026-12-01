@@ -2,7 +2,7 @@ name: Server-image
 
 # Test server en webapp, en publiceert bij een versietag (v0.1.0) het image per architectuur naar GHCR:
 # ghcr.io/gerritjandebruin/{aarch64,amd64}-vrijbaan:<versie>. Daarna zet de job "addon" de versie van
-# de Home Assistant-add-on in gerritjandebruin/hassio-addons gelijk aan de tag, met de tekst van de tag
+# de Home Assistant-add-on in gerritjandebruin/ha-apps gelijk aan de tag, met de tekst van de tag
 # (git tag -a) als regel in de CHANGELOG. Home Assistant werkt de add-on daarna zelf bij (automatisch
 # bijwerken staat aan). Schrijven in die repo gaat met een deploy key (secret HASSIO_ADDONS_DEPLOY_KEY).
 
@@ -99,16 +99,16 @@ jobs:
           echo "message=$message" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
-          repository: gerritjandebruin/hassio-addons
+          repository: gerritjandebruin/ha-apps
           ssh-key: ${{ secrets.HASSIO_ADDONS_DEPLOY_KEY }}
-          path: hassio-addons
+          path: ha-apps
       - name: Versie en CHANGELOG bijwerken
         env:
           VERSION: ${{ steps.tag.outputs.version }}
           MESSAGE: ${{ steps.tag.outputs.message }}
         run: |
-          python3 tools/bump_addon.py hassio-addons "$VERSION" "$MESSAGE"
-          cd hassio-addons
+          python3 tools/bump_addon.py ha-apps "$VERSION" "$MESSAGE"
+          cd ha-apps
           git diff --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
