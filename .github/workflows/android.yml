@@ -2,8 +2,9 @@ name: Android-app
 
 # Test de app, maakt schermafbeeldingen (Paparazzi) en bouwt de APK. Bij een push naar main komt de
 # APK in de pre-release "app-laatste", te downloaden op de telefoon via
-# github.com/gerritjandebruin/vrijbaan/releases. De APK is getekend met de vaste debugsleutel
-# app/debug.keystore, zodat elke nieuwe versie als update over de vorige installeert.
+# github.com/gerritjandebruin/vrijbaan/releases. De APK is getekend met een vaste sleutel uit de secrets
+# VRIJBAAN_KEYSTORE_B64 en VRIJBAAN_KEYSTORE_PASSWORD, zodat elke nieuwe versie als update over de vorige
+# installeert. Pull requests van buiten krijgen die secrets niet en tekenen met een wegwerpsleutel.
 
 on:
   push:
@@ -25,7 +26,17 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Sleutel
+        env:
+          KEYSTORE_B64: ${{ secrets.VRIJBAAN_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/vrijbaan.p12"
+            echo "VRIJBAAN_KEYSTORE=$RUNNER_TEMP/vrijbaan.p12" >> "$GITHUB_ENV"
+          fi
       - name: Testen, schermafbeeldingen en APK
+        env:
+          VRIJBAAN_KEYSTORE_PASSWORD: ${{ secrets.VRIJBAAN_KEYSTORE_PASSWORD }}
         run: ./gradlew --no-daemon :app:recordPaparazziDebug :app:assembleDebug
       - uses: actions/upload-artifact@v4
         if: always()

@@ -20,14 +20,18 @@ android {
     }
 
     signingConfigs {
-        // Vaste debugsleutel in de repo: zonder die tekent elke CI-run met een andere sleutel en weigert
-        // Android de nieuwe APK als update. Het is een debugsleutel (wachtwoord "android"), geen geheim.
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storeType = "pkcs12"
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        // Vaste sleutel uit de GitHub-secrets (VRIJBAAN_KEYSTORE_B64, VRIJBAAN_KEYSTORE_PASSWORD): zonder die
+        // tekent elke CI-run met een andere sleutel en weigert Android de nieuwe APK als update. Zonder de
+        // variabelen (lokaal, pull requests) gebruikt Gradle gewoon de eigen debugsleutel van de machine.
+        val keystore = System.getenv("VRIJBAAN_KEYSTORE")?.let(::file)?.takeIf { it.exists() }
+        if (keystore != null) {
+            getByName("debug") {
+                storeFile = keystore
+                storeType = "pkcs12"
+                storePassword = System.getenv("VRIJBAAN_KEYSTORE_PASSWORD")
+                keyAlias = "vrijbaan"
+                keyPassword = System.getenv("VRIJBAAN_KEYSTORE_PASSWORD")
+            }
         }
     }
 

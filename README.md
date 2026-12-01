@@ -168,8 +168,9 @@ emulator. De workflow `android.yml` maakt ze bij elke build (artefact
 Zonder lokale SDK bouwt GitHub Actions de app (`android.yml`). Na een push naar
 `main` staat de APK in de pre-release
 [app-laatste](https://github.com/gerritjandebruin/vrijbaan/releases/tag/app-laatste).
-Hij is getekend met de vaste debugsleutel `app/debug.keystore`, zodat een
-nieuwe build als update over de vorige installeert.
+Hij is getekend met een vaste sleutel uit de GitHub-secrets `VRIJBAAN_KEYSTORE_B64` en
+`VRIJBAAN_KEYSTORE_PASSWORD`, zodat een nieuwe build als update over de vorige installeert. Lokaal en in
+pull requests tekent Gradle met de eigen debugsleutel van de machine.
 
 ## Uitrollen
 
@@ -261,3 +262,10 @@ schrijft de eerste 512 KB van elke feed naar `build/ndw-samples/`.
    file staat.
 2. **Kaartweergave** (coördinaten zitten al in `LocationTable`) en
    notificaties op je route.
+
+## Licentie
+
+De code valt onder de [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0): je mag hem gebruiken,
+aanpassen en verspreiden, ook als dienst op een server, mits je je aanpassingen onder dezelfde licentie
+openbaar maakt. De data heeft eigen voorwaarden: verkeersdata van [NDW](https://opendata.ndw.nu/) en
+trajectcontroles van OpenStreetMap (© OpenStreetMap-bijdragers, ODbL).
