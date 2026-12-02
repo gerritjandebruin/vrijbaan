@@ -20,12 +20,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       - name: Sleutel
         env:
           KEYSTORE_B64: ${{ secrets.VRIJBAAN_KEYSTORE_B64 }}
@@ -38,19 +38,19 @@ jobs:
         env:
           VRIJBAAN_KEYSTORE_PASSWORD: ${{ secrets.VRIJBAAN_KEYSTORE_PASSWORD }}
         run: ./gradlew --no-daemon :app:recordPaparazziDebug :app:assembleDebug
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: schermafbeeldingen
           path: app/src/test/snapshots/images/
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: testrapport
           path: app/build/reports/tests/
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vrijbaan-apk
           path: app/build/outputs/apk/debug/app-debug.apk
