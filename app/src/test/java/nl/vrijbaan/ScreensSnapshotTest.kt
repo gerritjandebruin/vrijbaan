@@ -1,5 +1,6 @@
 package nl.vrijbaan
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -124,7 +125,7 @@ class ScreensSnapshotTest {
     fun junctionIcon() {
         paparazzi.snapshot {
             VrijbaanTheme(darkTheme = true) {
-                androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
+                androidx.compose.material3.Surface(modifier = androidx.compose.ui.Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
                     androidx.compose.foundation.layout.Column(
                         modifier = androidx.compose.ui.Modifier.padding(24.dp),
                         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(20.dp),
