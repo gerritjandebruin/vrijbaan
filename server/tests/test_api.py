@@ -72,6 +72,8 @@ def test_ahead_geeft_positie_plaats_en_wat_er_aankomt():
     assert body["place"]["towards"] == "Utrecht"
     assert body["place"]["label"] == "tussen afrit 5 Breukelen en knp. Oudenrijn"
     assert body["speed_here_kmh"] == 100
+    assert body["speed_points"] and all(set(p) == {"km", "kmh"} for p in body["speed_points"])
+    assert [p["km"] for p in body["speed_points"]] == sorted(p["km"] for p in body["speed_points"])
     types = [i["type"] for i in body["items"]]
     assert types == ["slow", "gantry"]
     gantry = body["items"][1]

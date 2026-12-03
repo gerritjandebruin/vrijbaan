@@ -163,6 +163,18 @@ def test_het_snelheidsprofiel_middelt_per_stuk_weg():
     assert ahead.profile[2].average_speed_kmh == 40.0
 
 
+def test_meetpunten_los_met_alleen_het_dichtstbijzijnde_punt_achter_je():
+    speeds = [speed(48.0, 90.0), speed(49.5, 70.0), speed(50.5, 100.0), speed(55.0, 40.0), speed(71.0, 99.0)]
+    ahead = builder.build(RIGHT, [], speeds)
+    assert ahead.points == ((approx(-0.5), 70.0), (approx(0.5), 100.0), (approx(5.0), 40.0))
+
+
+def test_meetpunten_op_de_linkerrijbaan_op_volgorde_van_afstand():
+    speeds = [speed(49.0, 80.0, L), speed(47.0, 30.0, L), speed(50.4, 100.0, L)]
+    ahead = builder.build(LEFT, [], speeds)
+    assert [d for d, _ in ahead.points] == [approx(-0.4), approx(1.0), approx(3.0)]
+
+
 def test_zonder_bekende_rijrichting_geen_lijst():
     ahead = builder.build(replace(RIGHT, carriageway=U), [sign(53.0, 1, SignalAspect.RED_CROSS)], [])
     assert not ahead.direction_known

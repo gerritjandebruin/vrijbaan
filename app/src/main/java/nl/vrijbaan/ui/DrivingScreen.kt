@@ -206,7 +206,7 @@ private fun ProfileSection(ahead: RoadAhead, lookaheadKm: Int, onLookaheadChange
             }
         }
         Spacer(Modifier.height(12.dp))
-        SpeedProfileBar(ahead.profile, ahead.lookaheadKm)
+        SpeedProfileBar(ahead.profile, ahead.lookaheadKm, points = ahead.speedPoints)
     }
 }
 
