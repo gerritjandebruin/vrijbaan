@@ -6,6 +6,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.location.LocationManager
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
@@ -62,7 +63,10 @@ class DrivingService : Service() {
     private var offRoadSince: Long? = null
     private var request: Job? = null
 
-    private data class Fix(val latitude: Double, val longitude: Double, val bearing: Double?)
+    private var lastGpsAt: Long? = null
+
+    /** @param atMs Moment van de meting, op de klok van [SystemClock.elapsedRealtime]. */
+    private data class Fix(val latitude: Double, val longitude: Double, val bearing: Double?, val atMs: Long)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -101,10 +105,19 @@ class DrivingService : Service() {
 
         scope.launch {
             locations.locationUpdates().collect { location ->
+                val atMs = location.elapsedRealtimeNanos / 1_000_000
+                // Een netwerkpositie zit soms honderden meters naast de weg; dan plaatst de server je
+                // buiten de trajectcontrole. Alleen gebruiken als er even geen GPS is.
+                if (location.hasAccuracy() && location.accuracy > MAX_ACCURACY_M) return@collect
+                if (location.provider == LocationManager.GPS_PROVIDER) {
+                    lastGpsAt = atMs
+                } else if (lastGpsAt?.let { atMs - it < GPS_PREFERRED_MS } == true) {
+                    return@collect
+                }
                 // Een kompasrichting bij (bijna) stilstand is ruis; houd dan de laatste bruikbare vast.
                 val bearing = if (location.hasBearing() && location.speed > 1f) location.bearing.toDouble() else null
                 if (bearing != null) lastBearing = bearing
-                fix = Fix(location.latitude, location.longitude, bearing ?: lastBearing)
+                fix = Fix(location.latitude, location.longitude, bearing ?: lastBearing, atMs)
                 if (SystemClock.elapsedRealtime() - lastRequestAt >= MIN_INTERVAL_MS) requestAhead()
             }
         }
@@ -142,7 +155,10 @@ class DrivingService : Service() {
                 is LocationStatus.OffRoad -> status.sections
                 else -> emptyList()
             }
-            val progress = sectionTracker.update(sections)
+            // Met een oude positie loopt de tijd door maar de afstand niet: het gemiddelde zou zakken en
+            // "mag nog" stijgen. Houd dan de laatste waarden vast.
+            val fresh = SystemClock.elapsedRealtime() - current.atMs <= STALE_FIX_MS
+            val progress = if (fresh) sectionTracker.update(sections) else sectionTracker.hold()
             DrivingSession.update {
                 it.copy(
                     status = status,
@@ -213,6 +229,10 @@ class DrivingService : Service() {
             return "Trajectcontrole waarschijnlijk uit: borden ${section.matrixSpeedsKmh.joinToString("/")}"
         }
         val progress = DrivingSession.state.value.section
+        if (progress != null && progress.positionLost) {
+            val average = progress.averageKmh?.let { " · laatst gem. ${it.roundToInt()}" } ?: ""
+            return "Trajectcontrole: GPS kwijt$average$limit"
+        }
         return if (section.isHere && progress != null) {
             val average = progress.averageKmh?.let { "gem. ${it.roundToInt()}" } ?: "gem. –"
             val allowed = progress.allowedKmh?.let { " · mag ${it.roundToInt()}" } ?: ""
@@ -267,6 +287,12 @@ class DrivingService : Service() {
         private const val MIN_INTERVAL_MS = 3_000L
         private const val IDLE_INTERVAL_MS = 15_000L
         private const val OFF_ROAD_STOP_MS = 20 * 60_000L
+        /** Onnauwkeuriger dan dit (meter, 68 %) kan de rijbaan of zelfs de weg niet bepalen. */
+        private const val MAX_ACCURACY_M = 50f
+        /** Zo lang na een GPS-positie tellen netwerkposities niet mee. */
+        private const val GPS_PREFERRED_MS = 15_000L
+        /** Een positie ouder dan dit telt niet meer voor de trajectcontrole. */
+        private const val STALE_FIX_MS = 10_000L
 
         /** Start meerijden. Alleen aanroepen terwijl de app in beeld is en er locatietoestemming is. */
         fun start(context: Context) {

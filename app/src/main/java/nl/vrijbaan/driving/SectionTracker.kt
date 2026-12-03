@@ -54,6 +54,8 @@ data class SectionProgress(
     val minTotalSeconds: Double? = null,
     /** Afwijkende snelheden op matrixborden in het traject: de trajectcontrole staat dan waarschijnlijk uit. */
     val matrixSpeedsKmh: List<Int> = emptyList(),
+    /** Geen bruikbare positie: dit zijn de laatste waarden, vastgehouden tot de positie terug is. */
+    val positionLost: Boolean = false,
 ) {
     /** Gemeten stuk plus de rest; bij een meting vanaf het begin de hele sectie. */
     val measuredTotalKm: Double get() = measuredKm + sectionRemainingKm
@@ -82,6 +84,9 @@ data class SectionProgress(
 /**
  * Houdt per sectie bij wanneer en waar je hem inreed. De afstand komt van de server (positie langs de
  * route, geprojecteerd), de tijd van de klok van het toestel; samen geven ze het gemiddelde.
+ *
+ * Valt de positie even weg (tunnel, viaduct, een losse slechte fix), dan blijft de meting tot
+ * [GRACE_MS] staan: de sectie begint pas opnieuw bij een andere sectie of als je er echt uit bent.
  */
 class SectionTracker(private val clock: () -> Long = System::currentTimeMillis) {
 
@@ -89,9 +94,25 @@ class SectionTracker(private val clock: () -> Long = System::currentTimeMillis) 
     private var startMs = 0L
     private var startRemainingKm = 0.0
     private var fromStart = false
+    private var last: SectionProgress? = null
 
     fun reset() {
         sectionId = null
+        last = null
+    }
+
+    /**
+     * Geen bruikbare positie: de laatste waarden, gemarkeerd als [SectionProgress.positionLost], zolang
+     * de onderbreking korter is dan [GRACE_MS] en je niet al aan het eind van de sectie was.
+     */
+    fun hold(): SectionProgress? {
+        val previous = last ?: return null
+        val now = clock()
+        if (now - previous.computedAtMs > GRACE_MS || previous.sectionRemainingKm <= END_KM) {
+            reset()
+            return null
+        }
+        return previous.copy(positionLost = true)
     }
 
     fun update(sections: List<SectionControl>): SectionProgress? {
@@ -99,8 +120,7 @@ class SectionTracker(private val clock: () -> Long = System::currentTimeMillis) 
         val remaining = here?.sectionUntilKm
         val length = here?.sectionLengthKm
         if (here == null || remaining == null || length == null || length <= 0) {
-            sectionId = null
-            return null
+            return hold()
         }
         val now = clock()
         if (here.sectionOsmId != sectionId) {
@@ -146,7 +166,7 @@ class SectionTracker(private val clock: () -> Long = System::currentTimeMillis) 
             computedAtMs = now,
             unlimited = unlimited,
             minTotalSeconds = minTotal,
-        )
+        ).also { last = it }
     }
 
     private companion object {
@@ -154,5 +174,9 @@ class SectionTracker(private val clock: () -> Long = System::currentTimeMillis) 
         const val START_TOLERANCE_KM = 0.3
         const val MIN_KM = 0.2
         const val MIN_SECONDS = 8.0
+        /** Zo lang blijft een sectie staan zonder bruikbare positie in die sectie. */
+        const val GRACE_MS = 120_000L
+        /** Minder dan dit te gaan: verdwijnt de sectie, dan ben je er gewoon uit. */
+        const val END_KM = 0.3
     }
 }

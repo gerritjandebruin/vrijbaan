@@ -48,6 +48,15 @@
     <string name="section_time">Tijd</string>
     <string name="section_bars_hint">Loopt de tijdbalk vóór de afstandsbalk, dan zit je gemiddeld onder de %1$d.</string>
     <string name="section_too_fast">Te snel: rijd rustiger tot het gemiddelde weer onder de %1$d zakt.</string>
+    <string name="section_remaining_short">Deze sectie nog %1$s</string>
+    <string name="section_traject_remaining">Het hele traject nog %1$s.</string>
+    <string name="section_status_lost">GPS kwijt – laatste stand</string>
+    <string name="section_status_matrix">Bord %1$s km/u: controle waarschijnlijk uit</string>
+    <string name="section_status_too_fast">Te snel – rustiger aan</string>
+    <string name="section_status_free">Ruim binnen de tijd</string>
+    <string name="section_status_ok">Op schema</string>
+    <string name="section_details_hint">Tik voor uitleg</string>
+    <string name="section_lost_detail">Geen bruikbare positie: de cijfers staan stil tot het GPS terug is. Het gemiddelde klopt daarna weer, want het gaat over de hele afstand en tijd.</string>
     <string name="ahead_title">Vooruit</string>
     <string name="here">Hier</string>
     <string name="clear_road_title">Vrije baan</string>

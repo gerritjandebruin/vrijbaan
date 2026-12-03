@@ -206,7 +206,7 @@ fun SpeedProfileBar(profile: List<SpeedBucket>, lookaheadKm: Double, modifier: M
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(30.dp)
+                .height(40.dp)
                 .clip(RoundedCornerShape(8.dp)),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -222,7 +222,7 @@ fun SpeedProfileBar(profile: List<SpeedBucket>, lookaheadKm: Double, modifier: M
                         Text(
                             nl("%.0f", it),
                             color = Color.Black.copy(alpha = 0.78f),
-                            fontSize = 11.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             style = NumberStyle,
                             maxLines = 1,
