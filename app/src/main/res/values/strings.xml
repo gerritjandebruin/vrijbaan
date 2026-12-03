@@ -22,32 +22,17 @@
     <string name="location_off_road_title">Geen snelweg in de buurt</string>
     <string name="location_off_road">Vrijbaan kijkt vooruit op wegen met meetlussen en matrixborden. Rijd je de snelweg op, dan verschijnt hier wat er aankomt.</string>
     <string name="direction_unknown">Rijrichting nog onbekend. Na een paar honderd meter rijden verschijnt hier wat er vóór je ligt.</string>
-    <string name="towards">Richting</string>
-    <string name="direction_right">rechterrijbaan</string>
-    <string name="direction_left">linkerrijbaan</string>
     <string name="direction_pending">bepalen…</string>
-    <string name="stat_sign">Bord</string>
-    <string name="stat_measured">Gemeten</string>
-    <string name="stat_position">Positie</string>
-    <string name="stat_lanes">Per strook</string>
     <string name="section_ahead">Trajectcontrole over %1$s</string>
     <string name="section_here">Trajectcontrole, nog %1$s</string>
-    <string name="osm_attribution">Trajecten: © OpenStreetMap-bijdragers</string>
-    <string name="section_title">Trajectcontrole</string>
     <string name="section_average">Gemiddeld</string>
     <string name="section_allowed">Mag nog</string>
     <string name="section_min_time">Minimaal nog</string>
-    <string name="section_remaining">Deze sectie nog %1$s · traject nog %2$s</string>
-    <string name="section_measured_since">Gemeten vanaf %1$s: het begin van deze sectie viel buiten beeld.</string>
-    <string name="section_signs">Bij drukte geldt het matrixbord; de trajectcontrole staat dan uit.</string>
-    <string name="section_matrix">Matrixborden tonen %1$s km/u: de trajectcontrole staat dan waarschijnlijk uit. Het bord geldt.</string>
     <string name="section_free">vrij</string>
-    <string name="section_fine">Boete pas vanaf gemiddeld %1$d gemeten (marge OM); jij nu %2$s.</string>
-    <string name="section_fine_unknown">Boete pas vanaf gemiddeld %1$d gemeten (marge OM).</string>
     <string name="section_distance">Afstand</string>
     <string name="section_time">Tijd</string>
-    <string name="section_bars_hint">Loopt de tijdbalk vóór de afstandsbalk, dan zit je gemiddeld onder de %1$d.</string>
-    <string name="section_too_fast">Te snel: rijd rustiger tot het gemiddelde weer onder de %1$d zakt.</string>
+    <string name="section_status_lost">GPS kwijt – laatste stand</string>
+    <string name="section_status_matrix">Bord %1$s km/u: controle waarschijnlijk uit</string>
     <string name="ahead_title">Vooruit</string>
     <string name="here">Hier</string>
     <string name="clear_road_title">Vrije baan</string>
@@ -55,7 +40,6 @@
     <string name="gantry_run">t/m %1$s</string>
     <string name="stretch_jam_title">File</string>
     <string name="stretch_slow_title">Langzaam</string>
-    <string name="stretch_detail">%1$s lang, laagste meting %2$s km/u</string>
 
     <!-- Overzicht -->
     <string name="road_filter_label">Zoek een weg, bijv. A2</string>

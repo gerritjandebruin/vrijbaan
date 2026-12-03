@@ -80,6 +80,54 @@ class SectionTrackerTest {
         assertEquals(139, fineThresholdKmh(130))
     }
 
+    private fun lost(seconds: Long) = run {
+        now = seconds * 1000
+        tracker.update(emptyList())
+    }
+
+    @Test
+    fun shortLossKeepsTheMeasurement() {
+        at(0, 6.0)
+        at(60, 4.0)
+        val held = checkNotNull(lost(70))
+        assertTrue(held.positionLost)
+        assertEquals(2.0, held.measuredKm, 0.001)
+        // Terug in dezelfde sectie: gemeten vanaf het begin, niet vanaf het moment van terugkomst.
+        val back = checkNotNull(at(120, 2.0))
+        assertFalse(back.positionLost)
+        assertTrue(back.fromStart)
+        assertEquals(4.0, back.measuredKm, 0.001)
+        assertEquals(120.0, back.averageKmh!!, 0.5)
+    }
+
+    @Test
+    fun holdKeepsTheLastValuesWithoutRecomputing() {
+        at(0, 6.0)
+        val p = checkNotNull(at(60, 4.0))
+        now = 90_000
+        val held = checkNotNull(tracker.hold())
+        assertTrue(held.positionLost)
+        assertEquals(p.averageKmh!!, held.averageKmh!!, 0.0)
+        assertEquals(p.allowedKmh!!, held.allowedKmh!!, 0.0)
+    }
+
+    @Test
+    fun longLossStartsOver() {
+        at(0, 6.0)
+        at(60, 4.0)
+        assertNull(lost(200))
+        val p = checkNotNull(at(210, 1.5))
+        assertFalse(p.fromStart)
+        assertEquals(0.0, p.measuredKm, 0.001)
+    }
+
+    @Test
+    fun leavingAtTheEndIsNotALoss() {
+        at(0, 6.0)
+        at(200, 0.1)
+        assertNull(lost(205))
+    }
+
     @Test
     fun newSectionStartsOver() {
         at(0, 6.0)

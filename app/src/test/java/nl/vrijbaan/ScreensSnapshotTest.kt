@@ -88,6 +88,19 @@ class ScreensSnapshotTest {
     /** Midden in een trajectcontrole: te snel gereden, dus rustiger aan tot het eind. */
     @Test
     fun drivingInSectionControl() = shell(Destination.DRIVING) {
+        val (ahead, progress) = sectionFixture()
+        DrivingScreen(true, LocationStatus.OnRoad(ahead), 20, {}, {}, it, progress)
+    }
+
+    /** GPS even weg: de laatste stand blijft gedimd staan, ook nu de server je niet meer in de sectie ziet. */
+    @Test
+    fun drivingSectionPositionLost() = shell(Destination.DRIVING) {
+        val (ahead, progress) = sectionFixture()
+        val outside = ahead.copy(sectionControls = ahead.sectionControls.map { s -> s.copy(isHere = false, distanceKm = 0.4) })
+        DrivingScreen(true, LocationStatus.OnRoad(outside), 20, {}, {}, it, progress.copy(positionLost = true))
+    }
+
+    private fun sectionFixture(): Pair<nl.vrijbaan.api.RoadAhead, nl.vrijbaan.driving.SectionProgress> {
         val section = nl.vrijbaan.api.SectionControl(
             name = "Trajectcontrole A2 rechts", distanceKm = 0.0, untilDistanceKm = 12.4, lengthKm = 15.4,
             isHere = true, maxSpeedKmh = 100, maxSpeedBaseKmh = 100, maxSpeedNote = "130 19:00-06:00, anders 100",
@@ -101,7 +114,7 @@ class ScreensSnapshotTest {
             averageKmh = 103.8, allowedKmh = 92.0, minRemainingSeconds = 50.8, computedAtMs = 1_760_000_045_000,
             minTotalSeconds = 154.8,
         )
-        DrivingScreen(true, LocationStatus.OnRoad(ahead), 20, {}, {}, it, progress)
+        return ahead to progress
     }
 
     @Test
