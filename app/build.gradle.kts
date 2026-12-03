@@ -13,7 +13,10 @@ kotlin {
 
 android {
     namespace = "nl.vrijbaan"
-    compileSdk = 37
+    // Compose 1.13 vraagt API 37.1 of hoger; een minor-API-level kan alleen via deze DSL.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "nl.vrijbaan.app"
