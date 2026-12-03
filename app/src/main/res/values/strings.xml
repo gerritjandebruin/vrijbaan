@@ -40,7 +40,6 @@
     <string name="gantry_run">t/m %1$s</string>
     <string name="stretch_jam_title">File</string>
     <string name="stretch_slow_title">Langzaam</string>
-    <string name="stretch_detail">%1$s lang, laagste meting %2$s km/u</string>
 
     <!-- Overzicht -->
     <string name="road_filter_label">Zoek een weg, bijv. A2</string>

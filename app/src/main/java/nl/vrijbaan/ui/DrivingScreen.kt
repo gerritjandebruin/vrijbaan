@@ -57,6 +57,7 @@ import nl.vrijbaan.api.SpeedLevel
 import nl.vrijbaan.driving.LocationStatus
 import nl.vrijbaan.driving.SectionProgress
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -358,15 +359,17 @@ private fun SectionBar(fraction: Double, color: Color, modifier: Modifier = Modi
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(20.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .height(22.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            // Rand om de hele baan: zo zie je waar de balk eindigt, ook als hij bijna leeg is.
+            .border(2.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), RoundedCornerShape(11.dp)),
     ) {
         Box(
             Modifier
                 .fillMaxWidth(fraction.toFloat().coerceIn(0.02f, 1f))
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(11.dp))
                 .background(color),
         )
     }
@@ -492,7 +495,8 @@ private fun GantryRow(gantry: GantryAhead, first: Boolean, last: Boolean) {
 private fun StretchRow(stretch: SlowStretch, first: Boolean, last: Boolean) {
     val color = if (stretch.level == SpeedLevel.JAM) VrijbaanTheme.traffic.jam else VrijbaanTheme.traffic.slow
     TimelineRow(stretch.distanceKm, color, first, last) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // "File 10 km/u · 2,5 km": wat, hoe hard en hoe lang, zonder zinnen.
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     stringResource(if (stretch.level == SpeedLevel.JAM) R.string.stretch_jam_title else R.string.stretch_slow_title),
@@ -500,18 +504,15 @@ private fun StretchRow(stretch: SlowStretch, first: Boolean, last: Boolean) {
                     color = color,
                 )
                 Spacer(Modifier.width(8.dp))
+                Text(nl("%.0f km/u", stretch.averageSpeedKmh), style = NumberStyle.copy(fontSize = 22.sp), color = color)
                 Text(
-                    nl("%.0f km/u", stretch.averageSpeedKmh),
-                    style = NumberStyle.copy(fontSize = 18.sp),
-                    color = color,
+                    " · ${formatDistance(stretch.lengthKm)}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
                 )
             }
-            Text(
-                stringResource(R.string.stretch_detail, formatDistance(stretch.lengthKm), nl("%.0f", stretch.minSpeedKmh)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            LaneSpeeds(stretch.lanes, Modifier.padding(top = 4.dp))
+            LaneSpeeds(stretch.lanes, height = 32.dp)
         }
     }
 }
