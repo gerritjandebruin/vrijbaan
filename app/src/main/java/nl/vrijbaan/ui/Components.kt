@@ -44,6 +44,11 @@ import nl.vrijbaan.api.LaneSign
 import nl.vrijbaan.api.LaneSpeed
 import nl.vrijbaan.api.SignalAspect
 import nl.vrijbaan.api.SpeedBucket
+import nl.vrijbaan.api.SpeedPoint
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 
 /**
  * Wegnummer zoals op de bewegwijzering: rood schild met witte letters voor
@@ -201,13 +206,22 @@ private fun DrawScope.drawEnd() {
 }
 
 /**
- * Gemiddelde gemeten snelheid per stuk weg vóór je, als één doorlopende
- * balk; daaronder de afstanden. Zo zie je in één blik waar het vastloopt.
+ * Gemeten snelheid vóór je als één doorlopende balk; daaronder de afstanden. Zo zie je in één blik
+ * waar het vastloopt. Met losse meetpunten ([points]) zijn het blokken per kleur op schaal, met een
+ * getal als het past; zonder (oudere server) de tien vakken uit [profile].
  */
 @Composable
-fun SpeedProfileBar(profile: List<SpeedBucket>, lookaheadKm: Double, modifier: Modifier = Modifier) {
+fun SpeedProfileBar(
+    profile: List<SpeedBucket>,
+    lookaheadKm: Double,
+    modifier: Modifier = Modifier,
+    points: List<SpeedPoint> = emptyList(),
+) {
+    val blocks = remember(points, lookaheadKm) { speedBlocks(points, lookaheadKm) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(
+        if (blocks.isNotEmpty()) {
+            SpeedBlocksBar(blocks, lookaheadKm)
+        } else Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(40.dp)
@@ -248,6 +262,45 @@ fun SpeedProfileBar(profile: List<SpeedBucket>, lookaheadKm: Double, modifier: M
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+/** Blokken op schaal; het getal alleen als het in het blok past, anders is het blok alleen kleur. */
+@Composable
+private fun SpeedBlocksBar(blocks: List<SpeedBlock>, lookaheadKm: Double) {
+    val traffic = VrijbaanTheme.traffic
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val numberStyle = NumberStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold)
+    val gap = 2.dp
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(8.dp))) {
+        val total = maxWidth
+        Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            blocks.forEach { block ->
+                val color = when (block.band) {
+                    SpeedBand.JAM -> traffic.jam
+                    SpeedBand.SLOW -> traffic.slow
+                    SpeedBand.FREE -> traffic.free
+                    SpeedBand.NO_DATA -> traffic.noData
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(block.lengthKm.toFloat())
+                        .fillMaxHeight()
+                        .background(color),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    block.speedKmh?.let { speed ->
+                        val text = nl("%.0f", speed)
+                        val width = total * (block.lengthKm / lookaheadKm).toFloat() - gap
+                        val textWidth = with(density) { measurer.measure(text, numberStyle).size.width.toDp() }
+                        if (textWidth + 8.dp <= width) {
+                            Text(text, color = Color.Black.copy(alpha = 0.78f), style = numberStyle, maxLines = 1)
+                        }
+                    }
+                }
             }
         }
     }

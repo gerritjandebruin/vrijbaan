@@ -350,6 +350,8 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
                 }
                 for b in result.profile
             ],
+            # Elk meetpunt los: de app maakt er blokken per kleur van. "profile" blijft voor oudere apps.
+            "speed_points": [{"km": _r(d, 2), "kmh": _r(v, 0)} for d, v in result.points],
             "items": [_item(result, i) for i in result.items],
             # Los van items, zodat een app die dit nog niet kent het antwoord gewoon kan lezen.
             "section_controls": _sections(

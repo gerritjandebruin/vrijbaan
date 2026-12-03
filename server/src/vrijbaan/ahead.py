@@ -126,6 +126,9 @@ class RoadAhead:
     profile: list[SpeedBucket]
     items: list[AheadItem]
     lane_speeds_here: tuple[tuple[int, float], ...] = ()
+    #: Elk meetpunt vóór je als (afstand km, snelheid km/u), op volgorde; het laatste punt achter je
+    #: (tot `max_gap_km`) staat erbij, zodat de app ook het stuk vanaf je positie kan kleuren.
+    points: tuple[tuple[float, float], ...] = ()
 
     @property
     def direction_known(self) -> bool:
@@ -218,6 +221,7 @@ class RoadAheadBuilder:
             self._profile(speeds_ahead),
             items,
             nearest.lane_speeds if nearest else (),
+            self._points(speeds_ahead),
         )
 
     @staticmethod
@@ -325,6 +329,13 @@ class RoadAheadBuilder:
             group.append(point)
         flush()
         return [s for s in result if s.until_distance_km >= 0.0]
+
+    @staticmethod
+    def _points(ordered: list[tuple[RoadSpeed, float]]) -> tuple[tuple[float, float], ...]:
+        """Alle punten vóór je, plus alleen het dichtstbijzijnde punt achter je."""
+        behind = [p for p in ordered if p[1] < 0.0]
+        ahead = [p for p in ordered if p[1] >= 0.0]
+        return tuple((d, s.speed_kmh) for s, d in behind[-1:] + ahead)
 
     def _profile(self, ordered: list[tuple[RoadSpeed, float]]) -> list[SpeedBucket]:
         size = self.lookahead_km / self.profile_buckets

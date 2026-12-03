@@ -149,6 +149,10 @@ data class SpeedBucket(
     @SerialName("average_speed_kmh") val averageSpeedKmh: Double? = null,
 )
 
+/** Eén meetpunt vóór je: afstand (negatief = net achter je) en gemeten snelheid. */
+@Serializable
+data class SpeedPoint(val km: Double, val kmh: Double)
+
 /**
  * Antwoord van `/api/ahead`. Bij `off_road` en `awaiting_data` zijn alleen [status] en [updatedAt]
  * gevuld; [RoadAhead] is de `on_road`-variant met alles erin.
@@ -166,6 +170,8 @@ data class AheadResponse(
     @SerialName("sign_here_kmh") val signHereKmh: Int? = null,
     @SerialName("lookahead_km") val lookaheadKm: Double = 20.0,
     val profile: List<SpeedBucket> = emptyList(),
+    /** Leeg bij een server die dit nog niet stuurt; dan tekent de app [profile]. */
+    @SerialName("speed_points") val speedPoints: List<SpeedPoint> = emptyList(),
     val items: List<AheadItem> = emptyList(),
     @SerialName("section_controls") val sectionControls: List<SectionControl> = emptyList(),
 ) {
@@ -180,6 +186,7 @@ data class AheadResponse(
             signHereKmh = signHereKmh,
             lookaheadKm = lookaheadKm,
             profile = profile,
+            speedPoints = speedPoints,
             items = items,
             sectionControls = sectionControls,
         )
@@ -198,6 +205,7 @@ data class RoadAhead(
     val items: List<AheadItem>,
     val laneSpeedsHere: List<LaneSpeed> = emptyList(),
     val sectionControls: List<SectionControl> = emptyList(),
+    val speedPoints: List<SpeedPoint> = emptyList(),
 )
 
 @Serializable
