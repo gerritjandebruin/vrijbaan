@@ -262,6 +262,8 @@ private fun HeroCard(ahead: RoadAhead) {
                             directionLabel(position.carriageway),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -334,7 +336,7 @@ private fun SectionControlCard(section: SectionControl) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Info, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f, fill = false)) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     if (section.isHere) {
                         stringResource(R.string.section_here, formatDistance(section.untilDistanceKm))
@@ -357,15 +359,16 @@ private fun SectionControlCard(section: SectionControl) {
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                 }
+                // Bronvermelding: geen rij-informatie, dus bewust klein.
                 Text(
                     stringResource(R.string.osm_attribution),
-                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.6f),
                 )
             }
             section.maxSpeedKmh?.let {
-                Spacer(Modifier.weight(1f))
-                SpeedSign(it, 44.dp)
+                Spacer(Modifier.width(12.dp))
+                SpeedSign(it, 52.dp)
             }
         }
     }
