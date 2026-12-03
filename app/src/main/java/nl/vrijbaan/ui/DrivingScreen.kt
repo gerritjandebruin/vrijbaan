@@ -47,10 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.vrijbaan.R
-import nl.vrijbaan.api.Carriageway
 import nl.vrijbaan.api.GantryAhead
 import nl.vrijbaan.api.LaneSign
-import nl.vrijbaan.api.Place
 import nl.vrijbaan.api.RoadAhead
 import nl.vrijbaan.api.SectionControl
 import nl.vrijbaan.api.SignalAspect
@@ -58,14 +56,11 @@ import nl.vrijbaan.api.SlowStretch
 import nl.vrijbaan.api.SpeedLevel
 import nl.vrijbaan.driving.LocationStatus
 import nl.vrijbaan.driving.SectionProgress
-import nl.vrijbaan.driving.fineThresholdKmh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
@@ -152,7 +147,6 @@ private fun RoadAheadContent(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
     ) {
-        item { HeroCard(ahead) }
         if (!ahead.directionKnown) {
             item {
                 Text(
@@ -187,116 +181,6 @@ private fun RoadAheadContent(
     }
 }
 
-/** Kop: wegschild, richting, tussen welke afritten, en de snelheden hier. */
-@Composable
-private fun HeroCard(ahead: RoadAhead) {
-    val position = ahead.position
-    val here = ahead.place
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RoadShield(position.road, large = true)
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.towards),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    PlaceText(
-                        here.towards ?: directionLabel(position.carriageway),
-                        style = MaterialTheme.typography.headlineMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            (here.label ?: placesLabel(here.previous, here.next))?.let {
-                PlaceText(
-                    it,
-                    modifier = Modifier.padding(top = 10.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 12.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Stat(stringResource(R.string.stat_sign), Modifier.weight(1f)) {
-                    val sign = ahead.signHereKmh
-                    if (sign != null) {
-                        SpeedSign(sign, 40.dp)
-                    } else {
-                        Text("–", style = NumberStyle.copy(fontSize = 32.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                Stat(stringResource(R.string.stat_measured), Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            ahead.speedHereKmh?.let { nl("%.0f", it) } ?: "–",
-                            style = NumberStyle.copy(fontSize = 36.sp),
-                            color = if (ahead.speedHereKmh == null) MaterialTheme.colorScheme.onSurfaceVariant else speedColor(ahead.speedHereKmh),
-                        )
-                        Text(
-                            " km/u",
-                            modifier = Modifier.padding(bottom = 6.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                Stat(stringResource(R.string.stat_position), Modifier.weight(1f)) {
-                    Column {
-                        Text(
-                            nl("km %.1f", position.km),
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                        Text(
-                            directionLabel(position.carriageway),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-            if (ahead.laneSpeedsHere.size > 1) {
-                Row(modifier = Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.stat_lanes).uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        letterSpacing = 1.sp,
-                        modifier = Modifier.padding(end = 12.dp),
-                    )
-                    LaneSpeeds(ahead.laneSpeedsHere, height = 30.dp)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Stat(label: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            label.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            letterSpacing = 1.sp,
-        )
-        Box(modifier = Modifier.heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) { content() }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProfileSection(ahead: RoadAhead, lookaheadKm: Int, onLookaheadChange: (Int) -> Unit) {
@@ -325,7 +209,7 @@ private fun ProfileSection(ahead: RoadAhead, lookaheadKm: Int, onLookaheadChange
     }
 }
 
-/** Trajectcontrole: zit je erin, dan hoe ver nog tot het eind; anders hoe ver tot het begin. */
+/** Trajectcontrole vóór je (of hier, zonder meting): hoe ver nog, en het maximum. Bron in Over de app. */
 @Composable
 private fun SectionControlCard(section: SectionControl) {
     Surface(
@@ -346,25 +230,14 @@ private fun SectionControlCard(section: SectionControl) {
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
-                Text(
-                    "${section.name} · ${formatDistance(section.lengthKm)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
-                )
                 if (section.matrixSpeedsKmh.isNotEmpty()) {
                     Text(
-                        stringResource(R.string.section_matrix, section.matrixSpeedsKmh.joinToString(" en ")),
+                        stringResource(R.string.section_status_matrix, section.matrixSpeedsKmh.joinToString(" en ")),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                 }
-                // Bronvermelding: geen rij-informatie, dus bewust klein.
-                Text(
-                    stringResource(R.string.osm_attribution),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.6f),
-                )
             }
             section.maxSpeedKmh?.let {
                 Spacer(Modifier.width(12.dp))
@@ -375,12 +248,13 @@ private fun SectionControlCard(section: SectionControl) {
 }
 
 /**
- * In een trajectcontrole: hoe hard je gemiddeld nog mag (het grootste getal: daar stuur je op), je
- * gemiddelde en hoe lang je minstens nog onderweg moet zijn, met één gekleurde regel als oordeel.
- * De uitleg staat achter een tik op de kaart, voor als je stilstaat. De tijd telt per seconde door.
+ * In een trajectcontrole, zonder leeswerk: hoe hard je gemiddeld nog mag (het grootste getal: daar stuur
+ * je op), je gemiddelde en hoe lang je minstens nog onderweg moet zijn. Twee balken voor afstand en tijd:
+ * groen zolang de tijd vóór de afstand loopt (gemiddeld onder het maximum), anders rood. Tekst alleen als
+ * de cijfers niet te vertrouwen zijn. De tijd telt per seconde door.
  */
 @Composable
-fun SectionProgressCard(progress: SectionProgress, modifier: Modifier = Modifier, expandedInitially: Boolean = false) {
+fun SectionProgressCard(progress: SectionProgress, modifier: Modifier = Modifier) {
     var now by remember(progress.computedAtMs) { mutableLongStateOf(progress.computedAtMs) }
     LaunchedEffect(progress.computedAtMs) {
         while (true) {
@@ -388,7 +262,6 @@ fun SectionProgressCard(progress: SectionProgress, modifier: Modifier = Modifier
             now = System.currentTimeMillis()
         }
     }
-    var expanded by rememberSaveable { mutableStateOf(expandedInitially) }
     val traffic = VrijbaanTheme.traffic
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     // Zonder positie zijn het de laatste waarden: gedimd, zodat je ziet dat ze niet meer meelopen.
@@ -411,149 +284,71 @@ fun SectionProgressCard(progress: SectionProgress, modifier: Modifier = Modifier
     }
     val timeFraction = progress.timeFractionAt(now)
     val distanceFraction = progress.distanceFraction
+    val onTrack = timeFraction == null || timeFraction + 0.005 >= distanceFraction
+    val barColor = (if (onTrack) traffic.free else traffic.jam).copy(alpha = dim)
     val matrix = progress.matrixSpeedsKmh.takeIf { it.isNotEmpty() }?.joinToString(" en ")
-    val status: Pair<String, Color>? = when {
-        progress.positionLost -> stringResource(R.string.section_status_lost) to traffic.slow
-        matrix != null -> stringResource(R.string.section_status_matrix, matrix) to traffic.slow
-        progress.isTooFast -> stringResource(R.string.section_status_too_fast) to traffic.jam
-        progress.unlimited -> stringResource(R.string.section_status_free) to traffic.free
-        average != null && limit != null -> stringResource(R.string.section_status_ok) to traffic.free
+    val warning = when {
+        progress.positionLost -> stringResource(R.string.section_status_lost)
+        matrix != null -> stringResource(R.string.section_status_matrix, matrix)
         else -> null
     }
     Surface(
-        onClick = { expanded = !expanded },
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier.fillMaxWidth().padding(top = 12.dp),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        progress.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        stringResource(R.string.section_remaining_short, formatDistance(progress.sectionRemainingKm)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = muted,
-                    )
-                }
-                limit?.let { SpeedSign(it, 64.dp) }
-            }
-            status?.let { (text, color) ->
-                Text(
-                    text,
-                    modifier = Modifier.padding(top = 10.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = color,
-                )
-            }
-            Row(modifier = Modifier.padding(top = 12.dp), verticalAlignment = Alignment.Top) {
+            Row(verticalAlignment = Alignment.Top) {
                 SectionStat(
                     stringResource(R.string.section_allowed),
                     if (progress.unlimited) stringResource(R.string.section_free) else allowed?.let { nl("%.0f", it) } ?: "–",
                     if (progress.unlimited) "" else "km/u",
                     allowedColor.copy(alpha = dim),
-                    Modifier.weight(1.15f),
-                    valueSize = 60,
+                    Modifier.weight(1f),
+                    valueSize = 64,
                 )
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionStat(
-                        stringResource(R.string.section_average),
-                        average?.let { nl("%.0f", it) } ?: "–",
-                        "km/u",
-                        averageColor.copy(alpha = dim),
-                    )
-                    SectionStat(
-                        stringResource(R.string.section_min_time),
-                        progress.minRemainingSecondsAt(now)?.let(::formatDuration) ?: "–",
-                        "",
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = dim),
-                    )
-                }
+                limit?.let { SpeedSign(it, 64.dp) }
             }
-            Column(modifier = Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                BarRow(
-                    stringResource(R.string.section_distance),
-                    distanceFraction,
-                    MaterialTheme.colorScheme.primary,
-                    "${formatDistance(progress.measuredKm)} / ${formatDistance(progress.measuredTotalKm)}",
+            Row(modifier = Modifier.padding(top = 10.dp)) {
+                SectionStat(
+                    stringResource(R.string.section_average),
+                    average?.let { nl("%.0f", it) } ?: "–",
+                    "km/u",
+                    averageColor.copy(alpha = dim),
+                    Modifier.weight(1f),
                 )
-                if (timeFraction != null) {
-                    BarRow(
-                        stringResource(R.string.section_time),
-                        timeFraction,
-                        if (timeFraction + 0.005 >= distanceFraction) traffic.free else traffic.jam,
-                        "${formatDuration(progress.elapsedSecondsAt(now))} / ${formatDuration(progress.minTotalSeconds ?: 0.0)}",
-                    )
-                }
+                SectionStat(
+                    stringResource(R.string.section_min_time),
+                    progress.minRemainingSecondsAt(now)?.let(::formatDuration) ?: "–",
+                    "",
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = dim),
+                    Modifier.weight(1f),
+                )
             }
-            if (expanded) {
-                val notes = buildList {
-                    matrix?.let { add(stringResource(R.string.section_matrix, it)) }
-                    if (progress.isTooFast && limit != null) add(stringResource(R.string.section_too_fast, limit))
-                    if (limit != null) {
-                        val threshold = fineThresholdKmh(limit)
-                        add(
-                            if (average != null) {
-                                stringResource(R.string.section_fine, threshold, nl("%.0f", average))
-                            } else {
-                                stringResource(R.string.section_fine_unknown, threshold)
-                            },
-                        )
-                    }
-                    if (limit != null && timeFraction != null) add(stringResource(R.string.section_bars_hint, limit))
-                    add(stringResource(R.string.section_traject_remaining, formatDistance(progress.trajectRemainingKm)))
-                    if (!progress.fromStart) add(stringResource(R.string.section_measured_since, clockText(progress.startedAtWallMs)))
-                    progress.limitNote?.let { add("Maximum: $it") }
-                    if (progress.limitDependsOnSigns) add(stringResource(R.string.section_signs))
-                    if (progress.positionLost) add(stringResource(R.string.section_lost_detail))
-                }
-                notes.forEach {
-                    Text(it, modifier = Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyMedium, color = muted)
-                }
-            } else {
+            Column(modifier = Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                BarRow(VrijbaanIcons.Distance, stringResource(R.string.section_distance), distanceFraction, barColor)
+                timeFraction?.let { BarRow(VrijbaanIcons.Timer, stringResource(R.string.section_time), it, barColor) }
+            }
+            warning?.let {
                 Text(
-                    stringResource(R.string.section_details_hint),
+                    it,
                     modifier = Modifier.padding(top = 12.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = muted,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = traffic.slow,
                 )
             }
-            // Bronvermelding: geen rij-informatie, dus bewust klein.
-            Text(
-                stringResource(R.string.osm_attribution),
-                modifier = Modifier.padding(top = 8.dp),
-                fontSize = 12.sp,
-                color = muted.copy(alpha = 0.7f),
-            )
         }
     }
 }
 
-/** Label, balk en waarde op één regel: "Afstand ███░░ 2,9 / 4,3 km". */
+/** Symbool en balk: [icon] ████░░. Kleur van de balken: groen als de tijd vóór de afstand loopt. */
 @Composable
-private fun BarRow(label: String, fraction: Double, color: Color, value: String) {
+private fun BarRow(icon: ImageVector, description: String, fraction: Double, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            label.uppercase(),
-            modifier = Modifier.width(88.dp),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            letterSpacing = 1.sp,
-        )
+        Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(30.dp))
+        Spacer(Modifier.width(12.dp))
         SectionBar(fraction, color, Modifier.weight(1f))
-        Text(
-            value,
-            modifier = Modifier.width(128.dp).padding(start = 8.dp),
-            style = MaterialTheme.typography.labelMedium,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-        )
     }
 }
 
@@ -563,15 +358,15 @@ private fun SectionBar(fraction: Double, color: Color, modifier: Modifier = Modi
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(16.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .height(20.dp)
+            .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Box(
             Modifier
                 .fillMaxWidth(fraction.toFloat().coerceIn(0.02f, 1f))
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(10.dp))
                 .background(color),
         )
     }
@@ -584,7 +379,7 @@ private fun SectionStat(
     unit: String,
     color: Color,
     modifier: Modifier = Modifier,
-    valueSize: Int = 36,
+    valueSize: Int = 40,
 ) {
     Column(modifier = modifier) {
         Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 1.sp)
@@ -611,11 +406,6 @@ fun formatDuration(seconds: Double): String {
     val s = total % 60
     return if (h > 0) String.format(Dutch, "%d:%02d:%02d", h, m, s) else String.format(Dutch, "%d:%02d", m, s)
 }
-
-private fun clockText(wallMs: Long): String =
-    java.time.format.DateTimeFormatter.ofPattern("HH:mm")
-        .withZone(java.time.ZoneId.systemDefault())
-        .format(java.time.Instant.ofEpochMilli(wallMs))
 
 @Composable
 private fun ClearRoad(lookaheadKm: Double) {
@@ -767,13 +557,6 @@ fun PlaceLine(text: String) {
     }
 }
 
-@Composable
-fun directionLabel(carriageway: Carriageway): String = when (carriageway) {
-    Carriageway.RIGHT -> stringResource(R.string.direction_right)
-    Carriageway.LEFT -> stringResource(R.string.direction_left)
-    Carriageway.UNKNOWN -> stringResource(R.string.direction_pending)
-}
-
 /** Lege of wachtende toestand: groot icoon of spinner, korte uitleg, eventueel een knop. */
 @Composable
 fun EmptyState(
@@ -812,14 +595,4 @@ fun EmptyState(
             Button(onClick = onClick) { Text(label, fontWeight = FontWeight.SemiBold) }
         }
     }
-}
-
-// --- Plaatsnamen ------------------------------------------------------------
-
-/** "tussen afrit 5 Breukelen en afrit 6 Maarssen", of de helft als er maar één bekend is. */
-fun placesLabel(previous: Place?, next: Place?): String? = when {
-    previous != null && next != null -> "tussen ${previous.label} en ${next.label}"
-    previous != null -> "na ${previous.label}"
-    next != null -> "vóór ${next.label}"
-    else -> null
 }

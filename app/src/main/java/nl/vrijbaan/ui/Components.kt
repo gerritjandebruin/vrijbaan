@@ -26,7 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -390,4 +394,38 @@ fun PlaceText(
         overflow = overflow,
         inlineContent = inline,
     )
+}
+
+/** Eigen symbolen; de standaardset (material-icons-core) heeft geen klok of afstand. */
+object VrijbaanIcons {
+    private fun outline(name: String, block: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit) =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).path(
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+            pathBuilder = block,
+        ).build()
+
+    /** Stopwatch: tijd. */
+    val Timer: ImageVector by lazy {
+        outline("Timer") {
+            moveTo(9.5f, 2f); lineTo(14.5f, 2f)
+            moveTo(12f, 2f); lineTo(12f, 5f)
+            moveTo(20f, 13f); arcTo(8f, 8f, 0f, true, true, 4f, 13f); arcTo(8f, 8f, 0f, true, true, 20f, 13f)
+            moveTo(12f, 13f); lineTo(12f, 8.5f)
+            moveTo(18.5f, 5.5f); lineTo(19.8f, 6.8f)
+        }
+    }
+
+    /** Pijl tussen twee strepen: afstand. */
+    val Distance: ImageVector by lazy {
+        outline("Distance") {
+            moveTo(3f, 6f); lineTo(3f, 18f)
+            moveTo(21f, 6f); lineTo(21f, 18f)
+            moveTo(6.5f, 12f); lineTo(17.5f, 12f)
+            moveTo(9.5f, 9f); lineTo(6.5f, 12f); lineTo(9.5f, 15f)
+            moveTo(14.5f, 9f); lineTo(17.5f, 12f); lineTo(14.5f, 15f)
+        }
+    }
 }

@@ -100,21 +100,6 @@ class ScreensSnapshotTest {
         DrivingScreen(true, LocationStatus.OnRoad(outside), 20, {}, {}, it, progress.copy(positionLost = true))
     }
 
-    /** De uitleg achter een tik op de kaart. */
-    @Test
-    fun sectionCardExpanded() {
-        val (_, progress) = sectionFixture()
-        paparazzi.snapshot {
-            VrijbaanTheme(darkTheme = true) {
-                androidx.compose.material3.MaterialTheme(typography = nl.vrijbaan.ui.drivingTypography(androidx.compose.material3.MaterialTheme.typography)) {
-                    androidx.compose.material3.Surface(modifier = androidx.compose.ui.Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
-                        nl.vrijbaan.ui.SectionProgressCard(progress, androidx.compose.ui.Modifier.padding(16.dp), expandedInitially = true)
-                    }
-                }
-            }
-        }
-    }
-
     private fun sectionFixture(): Pair<nl.vrijbaan.api.RoadAhead, nl.vrijbaan.driving.SectionProgress> {
         val section = nl.vrijbaan.api.SectionControl(
             name = "Trajectcontrole A2 rechts", distanceKm = 0.0, untilDistanceKm = 12.4, lengthKm = 15.4,
