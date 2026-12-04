@@ -4,7 +4,7 @@ name: Android-app
 # APK in de pre-release "app-laatste", te downloaden op de telefoon via
 # github.com/gerritjandebruin/vrijbaan/releases. De APK is getekend met een vaste sleutel uit de secrets
 # VRIJBAAN_KEYSTORE_B64 en VRIJBAAN_KEYSTORE_PASSWORD, zodat elke nieuwe versie als update over de vorige
-# installeert. Pull requests van buiten krijgen die secrets niet en tekenen met een wegwerpsleutel.
+# installeert; zo kan de app zichzelf bijwerken. Pull requests van buiten krijgen die secrets niet en tekenen met een wegwerpsleutel.
 
 on:
   push:
@@ -60,8 +60,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk vrijbaan.apk
+          # De app leest versie.json om te zien of er een nieuwere build is (Instellingen → App-update).
+          echo "{\"versionCode\": ${GITHUB_RUN_NUMBER}, \"sha\": \"${GITHUB_SHA::7}\"}" > versie.json
           gh release delete app-laatste --cleanup-tag --yes || true
-          gh release create app-laatste vrijbaan.apk \
+          gh release create app-laatste vrijbaan.apk versie.json \
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "Vrijbaan-app (laatste build)" \
