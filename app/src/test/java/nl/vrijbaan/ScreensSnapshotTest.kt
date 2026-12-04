@@ -43,6 +43,7 @@ class ScreensSnapshotTest {
                     refreshing = false,
                     refreshError = null,
                     onRefresh = {},
+                    updateAvailable = destination == Destination.SETTINGS,
                     content = content,
                 )
             }
@@ -158,6 +159,12 @@ class ScreensSnapshotTest {
 
     @Test
     fun settings() = shell(Destination.SETTINGS) {
-        SettingsScreen(true, {}, true, {}, true, {}, "https://vrijbaan.debruinhoegee.nl", {}, 84_000, it)
+        SettingsScreen(
+            true, {}, true, {}, true, {}, "https://vrijbaan.debruinhoegee.nl", {}, 84_000,
+            update = nl.vrijbaan.update.UpdateState(installed = 41, available = 44, checkedAt = 0),
+            onCheckUpdate = {},
+            onInstallUpdate = {},
+            modifier = it,
+        )
     }
 }

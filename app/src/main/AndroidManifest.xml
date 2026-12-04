@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Zelf bijwerken vanuit de GitHub-release; vanaf Android 12 zonder bevestiging als de app zelf de installateur is. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- De app is zonder GPS bruikbaar (handmatig wegfilter), dus geen harde eis. -->
     <uses-feature
@@ -31,6 +34,9 @@
             android:name=".driving.DrivingService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <receiver
+            android:name=".update.InstallResultReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

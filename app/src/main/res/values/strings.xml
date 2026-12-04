@@ -67,6 +67,17 @@
     <string name="server_title">Server</string>
     <string name="server_detail">De Vrijbaan-server haalt de NDW-gegevens op en rekent uit wat er vóór je ligt. Een aanvraag kost ongeveer 1 kB, een uur rijden minder dan 1 MB.</string>
     <string name="data_session">Deze sessie: %1$s</string>
+    <string name="update_title">App-update</string>
+    <string name="update_available">Build %1$d staat klaar; je hebt build %2$d.</string>
+    <string name="update_current">Je hebt de nieuwste versie (build %1$d).</string>
+    <string name="update_unknown">Nog niet gecontroleerd.</string>
+    <string name="update_checking">Controleren…</string>
+    <string name="update_downloading">Downloaden… %1$d%%</string>
+    <string name="update_installing">Installeren…</string>
+    <string name="update_permission">Sta installeren uit deze bron toe en tik daarna opnieuw op Bijwerken.</string>
+    <string name="update_failed">Mislukt: %1$s</string>
+    <string name="update_install">Bijwerken</string>
+    <string name="update_check">Controleren</string>
     <string name="about_title">Over de gegevens</string>
     <string name="about_body">Matrixborden, snelheden en meetlocaties komen live van het Nationaal Dataportaal Wegverkeer (NDW), via de Vrijbaan-server. Plaatsnamen langs de weg komen uit de VILD, de locatietabel van de Nederlandse verkeersinformatie. Trajectcontroles komen uit OpenStreetMap (© OpenStreetMap-bijdragers, ODbL); of een controle aan staat, is niet bekend.</string>
     <string name="stop_driving">Stoppen</string>

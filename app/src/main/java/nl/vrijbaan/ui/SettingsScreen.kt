@@ -14,7 +14,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -31,6 +34,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import nl.vrijbaan.R
+import nl.vrijbaan.update.UpdateState
+import nl.vrijbaan.update.UpdateStep
 
 /** Instellingen en herkomst van de gegevens. */
 @Composable
@@ -44,6 +49,9 @@ fun SettingsScreen(
     serverUrl: String,
     onServerUrlChange: (String) -> Unit,
     bytesThisSession: Long,
+    update: UpdateState,
+    onCheckUpdate: () -> Unit,
+    onInstallUpdate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -87,6 +95,8 @@ fun SettingsScreen(
             )
         }
 
+        UpdateCard(update, onCheckUpdate, onInstallUpdate)
+
         SettingsCard {
             Text(stringResource(R.string.about_title), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -95,6 +105,59 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** Welke build je hebt, of er een nieuwere op GitHub staat, en de knop om bij te werken. */
+@Composable
+private fun UpdateCard(update: UpdateState, onCheck: () -> Unit, onInstall: () -> Unit) {
+    SettingsCard {
+        Text(stringResource(R.string.update_title), style = MaterialTheme.typography.titleMedium)
+        val status = when {
+            update.step == UpdateStep.CHECKING -> stringResource(R.string.update_checking)
+            update.step == UpdateStep.DOWNLOADING ->
+                stringResource(R.string.update_downloading, ((update.progress ?: 0f) * 100).toInt())
+            update.step == UpdateStep.INSTALLING -> stringResource(R.string.update_installing)
+            update.available != null ->
+                stringResource(R.string.update_available, update.available.toInt(), update.installed.toInt())
+            update.checkedAt != null -> stringResource(R.string.update_current, update.installed.toInt())
+            else -> stringResource(R.string.update_unknown)
+        }
+        Text(
+            status,
+            modifier = Modifier.padding(top = 6.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (update.step == UpdateStep.DOWNLOADING) {
+            LinearProgressIndicator(
+                progress = { update.progress ?: 0f },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
+        }
+        val note = when {
+            update.needsPermission -> stringResource(R.string.update_permission)
+            update.error != null -> stringResource(R.string.update_failed, update.error)
+            else -> null
+        }
+        note?.let {
+            Text(
+                it,
+                modifier = Modifier.padding(top = 6.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (update.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        val busy = update.step != null
+        if (update.available != null) {
+            Button(onClick = onInstall, enabled = !busy, modifier = Modifier.padding(top = 10.dp)) {
+                Text(stringResource(R.string.update_install))
+            }
+        } else {
+            OutlinedButton(onClick = onCheck, enabled = !busy, modifier = Modifier.padding(top = 10.dp)) {
+                Text(stringResource(R.string.update_check))
+            }
         }
     }
 }

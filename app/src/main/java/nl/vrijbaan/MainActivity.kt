@@ -25,6 +25,8 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,6 +64,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import nl.vrijbaan.driving.DrivingService
 import nl.vrijbaan.driving.DrivingSession
 import nl.vrijbaan.ui.DrivingScreen
@@ -68,6 +72,7 @@ import nl.vrijbaan.ui.OverviewScreen
 import nl.vrijbaan.ui.SettingsScreen
 import nl.vrijbaan.ui.StatusDot
 import nl.vrijbaan.ui.VrijbaanTheme
+import nl.vrijbaan.update.AppUpdates
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,6 +100,8 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
     var tab by rememberSaveable { mutableIntStateOf(Destination.DRIVING.ordinal) }
     val destination = Destination.entries[tab]
     val driving by DrivingSession.state.collectAsStateWithLifecycle()
+    val update by AppUpdates.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -166,6 +173,13 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
         }
     }
 
+    // Bij het openen kijken of er een nieuwere app op GitHub staat; hooguit eens per zes uur.
+    LaunchedEffect(Unit) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            AppUpdates.checkIfDue(context)
+        }
+    }
+
     val onDrivingTab = destination == Destination.DRIVING
     AppScaffold(
         destination = destination,
@@ -175,6 +189,7 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
         refreshing = viewModel.isRefreshing,
         refreshError = if (onDrivingTab) driving.error else viewModel.lastRefreshError,
         onRefresh = { viewModel.refresh(silent = viewModel.lastUpdatedAt != null) },
+        updateAvailable = update.available != null,
     ) { modifier ->
         when (destination) {
             Destination.DRIVING -> DrivingScreen(
@@ -205,6 +220,9 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
                 serverUrl = viewModel.serverUrl,
                 onServerUrlChange = { viewModel.serverUrl = it },
                 bytesThisSession = driving.bytes + viewModel.bytesThisSession,
+                update = update,
+                onCheckUpdate = { scope.launch { AppUpdates.check(context) } },
+                onInstallUpdate = { scope.launch { AppUpdates.install(context) } },
                 modifier = modifier,
             )
         }
@@ -225,6 +243,7 @@ fun AppScaffold(
     refreshing: Boolean,
     refreshError: String?,
     onRefresh: () -> Unit,
+    updateAvailable: Boolean = false,
     content: @Composable (Modifier) -> Unit,
 ) {
     Scaffold(
@@ -260,7 +279,14 @@ fun AppScaffold(
                     NavigationBarItem(
                         selected = item == destination,
                         onClick = { onDestinationChange(item) },
-                        icon = { Icon(item.icon, contentDescription = null) },
+                        icon = {
+                            // Een stip op Instellingen als daar een nieuwere app klaarstaat.
+                            if (updateAvailable && item == Destination.SETTINGS) {
+                                BadgedBox(badge = { Badge() }) { Icon(item.icon, contentDescription = null) }
+                            } else {
+                                Icon(item.icon, contentDescription = null)
+                            }
+                        },
                         label = { Text(stringResource(item.label)) },
                         colors = NavigationBarItemDefaults.colors(
                             indicatorColor = MaterialTheme.colorScheme.primaryContainer,
