@@ -137,6 +137,7 @@ private fun UpdateCard(update: UpdateState, onCheck: () -> Unit, onInstall: () -
             )
         }
         val note = when {
+            update.blocked && update.available != null -> stringResource(R.string.update_blocked)
             update.needsPermission -> stringResource(R.string.update_permission)
             update.error != null -> stringResource(R.string.update_failed, update.error)
             else -> null
@@ -150,7 +151,7 @@ private fun UpdateCard(update: UpdateState, onCheck: () -> Unit, onInstall: () -
             )
         }
         val busy = update.step != null
-        if (update.available != null) {
+        if (update.available != null && !update.blocked) {
             Button(onClick = onInstall, enabled = !busy, modifier = Modifier.padding(top = 10.dp)) {
                 Text(stringResource(R.string.update_install))
             }
