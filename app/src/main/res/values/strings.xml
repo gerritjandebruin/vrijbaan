@@ -74,6 +74,7 @@
     <string name="update_checking">Controleren…</string>
     <string name="update_downloading">Downloaden… %1$d%%</string>
     <string name="update_installing">Installeren…</string>
+    <string name="update_blocked">De beheerder van dit toestel staat installeren uit onbekende bronnen niet toe; bijwerken kan alleen via USB.</string>
     <string name="update_permission">Sta installeren uit deze bron toe en tik daarna opnieuw op Bijwerken.</string>
     <string name="update_failed">Mislukt: %1$s</string>
     <string name="update_install">Bijwerken</string>

@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
+import android.os.UserManager
 import android.provider.Settings
 import androidx.core.content.IntentCompat
 import androidx.core.content.pm.PackageInfoCompat
@@ -43,6 +44,11 @@ data class UpdateState(
     val error: String? = null,
     /** Android wil eerst toestemming om apps uit deze bron te installeren; het instellingenscherm staat open. */
     val needsPermission: Boolean = false,
+    /**
+     * Installeren uit onbekende bronnen is door de beheerder van het toestel uitgezet (zoals op een
+     * werktelefoon); bijwerken kan dan alleen via USB.
+     */
+    val blocked: Boolean = false,
     val checkedAt: Long? = null,
 )
 
@@ -72,7 +78,9 @@ object AppUpdates {
     suspend fun check(context: Context, quiet: Boolean = false) {
         if (state.value.step != null) return
         val installed = installedVersion(context)
-        mutableState.update { it.copy(installed = installed, step = UpdateStep.CHECKING, error = null) }
+        mutableState.update {
+            it.copy(installed = installed, blocked = installBlocked(context), step = UpdateStep.CHECKING, error = null)
+        }
         try {
             val remote = withContext(Dispatchers.IO) { parseRemoteVersion(download(VERSION_URL).toString(Charsets.UTF_8)) }
             mutableState.update {
@@ -93,6 +101,10 @@ object AppUpdates {
      */
     suspend fun install(context: Context) {
         if (state.value.step != null) return
+        if (installBlocked(context)) {
+            mutableState.update { it.copy(blocked = true) }
+            return
+        }
         val packageManager = context.packageManager
         if (!packageManager.canRequestPackageInstalls()) {
             val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
@@ -154,6 +166,13 @@ object AppUpdates {
     /** Uitkomst van de installatie; bij succes start Android de nieuwe versie en komt dit niet meer in beeld. */
     internal fun finished(error: String?) {
         mutableState.update { it.copy(step = null, progress = null, error = error) }
+    }
+
+    private fun installBlocked(context: Context): Boolean {
+        val users = context.getSystemService(UserManager::class.java) ?: return false
+        return users.hasUserRestriction(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES) ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                users.hasUserRestriction(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY))
     }
 
     private fun installedVersion(context: Context): Long =

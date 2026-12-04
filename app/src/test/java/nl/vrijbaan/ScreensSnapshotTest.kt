@@ -167,4 +167,15 @@ class ScreensSnapshotTest {
             modifier = it,
         )
     }
+
+    @Test
+    fun settingsUpdateBlocked() = shell(Destination.SETTINGS) {
+        SettingsScreen(
+            true, {}, true, {}, true, {}, "https://vrijbaan.debruinhoegee.nl", {}, 84_000,
+            update = nl.vrijbaan.update.UpdateState(installed = 41, available = 44, blocked = true, checkedAt = 0),
+            onCheckUpdate = {},
+            onInstallUpdate = {},
+            modifier = it,
+        )
+    }
 }
