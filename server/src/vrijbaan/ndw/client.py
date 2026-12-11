@@ -22,13 +22,15 @@ import httpx
 from ..model import LocationTable, MatrixSignal, SpeedMeasurement
 from .measurement import parse_location_table
 from .msi import parse_matrix_signals
+from .situations import Situation, parse_situations
 from .trafficspeed import parse_speed_measurements
 
 BASE_URL = "https://opendata.ndw.nu"
 MATRIX_SIGNALS = f"{BASE_URL}/Matrixsignaalinformatie.xml.gz"
 TRAFFIC_SPEED = f"{BASE_URL}/trafficspeed.xml.gz"
 MEASUREMENT_SITES = f"{BASE_URL}/measurement.xml.gz"
-INCIDENTS = f"{BASE_URL}/incidents.xml.gz"
+#: Incidenten, werk in uitvoering en maatregelen (DATEX II 3), elke minuut ververst.
+SITUATIONS = f"{BASE_URL}/actueel_beeld.xml.gz"
 
 T = TypeVar("T")
 
@@ -171,6 +173,9 @@ class NdwClient:
         self, url: str = TRAFFIC_SPEED
     ) -> FeedResult[list[SpeedMeasurement]]:
         return self.fetch_if_changed(url, parse_speed_measurements)
+
+    def fetch_situations_if_changed(self, url: str = SITUATIONS) -> FeedResult[list[Situation]]:
+        return self.fetch_if_changed(url, parse_situations)
 
     def download(self, url: str, target: Path) -> None:
         """Slaat `url` ongewijzigd (dus nog gecomprimeerd) op; vervangt `target` pas na succes."""

@@ -7,6 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
+from .incidents import PRIORITY, STANDALONE, IncidentKind, RoadIncident
 from .model import CLOSURE_ASPECTS, Carriageway, LocationTable, MatrixSignal, SignalAspect, SpeedMeasurement
 from .position import RoadPosition
 
@@ -66,6 +67,8 @@ class GantryAhead:
     until_distance_km: float
     gantry_count: int
     lanes: tuple[LaneSign, ...]
+    #: Waarom er een strook dicht is (ongeval, werkzaamheden), als NDW dat meldt.
+    cause: IncidentKind | None = None
 
     @property
     def has_closure(self) -> bool:
@@ -95,6 +98,8 @@ class SlowStretch:
     level: SpeedLevel
     # Gemiddelde per rijstrook over het wegvak, (strook, km/u); leeg als de stroken onbekend zijn.
     lane_speeds: tuple[tuple[int, float], ...] = ()
+    #: Waarom het hier vaststaat, als NDW een incident of werk in uitvoering meldt.
+    cause: IncidentKind | None = None
 
     @property
     def length_km(self) -> float:
@@ -105,7 +110,23 @@ class SlowStretch:
         return self.distance_km <= 0.0
 
 
+@dataclass(frozen=True)
+class IncidentAhead:
+    """Een ongeval, pechgeval of voorwerp vóór je dat (nog) geen file of afsluiting verklaart."""
+
+    distance_km: float
+    until_distance_km: float
+    kind: IncidentKind
+
+
 AheadItem = GantryAhead | SlowStretch
+
+#: Een incident tot zo ver voorbij het eind van een file is de oorzaak: de kop van de file staat
+#: ervóór, en meetlussen en meldingen liggen niet op dezelfde meter.
+CAUSE_BEYOND_STRETCH_KM = 1.0
+CAUSE_BEFORE_STRETCH_KM = 0.3
+#: Een rood kruis staat vóór de plek waar de strook dicht is, tot een paar km ervoor.
+CAUSE_BEYOND_CLOSURE_KM = 2.0
 
 
 @dataclass(frozen=True)
@@ -129,6 +150,8 @@ class RoadAhead:
     #: Elk meetpunt vóór je als (afstand km, snelheid km/u), op volgorde; het laatste punt achter je
     #: (tot `max_gap_km`) staat erbij, zodat de app ook het stuk vanaf je positie kan kleuren.
     points: tuple[tuple[float, float], ...] = ()
+    #: Losse incidenten vóór je, die geen reden bij een file of afsluiting zijn geworden.
+    incidents: tuple[IncidentAhead, ...] = ()
 
     @property
     def direction_known(self) -> bool:
@@ -178,7 +201,11 @@ class RoadAheadBuilder:
         self.profile_buckets = profile_buckets
 
     def build(
-        self, position: RoadPosition, signals: list[MatrixSignal], speeds: list[RoadSpeed]
+        self,
+        position: RoadPosition,
+        signals: list[MatrixSignal],
+        speeds: list[RoadSpeed],
+        incidents: Iterable[RoadIncident] = (),
     ) -> RoadAhead:
         if position.carriageway == Carriageway.UNKNOWN:
             return RoadAhead(position, self.lookahead_km, None, None, [], [])
@@ -213,6 +240,12 @@ class RoadAheadBuilder:
             *self._stretches(speeds_ahead),
         ]
         items.sort(key=lambda i: i.distance_km)
+        own_incidents = [
+            (i, *sorted((self._distance(position, i.km_low), self._distance(position, i.km_high))))
+            for i in incidents
+            if i.road.upper() == road and i.carriageway == position.carriageway
+        ]
+        items, loose = self._with_causes(items, own_incidents)
         return RoadAhead(
             position,
             self.lookahead_km,
@@ -222,7 +255,38 @@ class RoadAheadBuilder:
             items,
             nearest.lane_speeds if nearest else (),
             self._points(speeds_ahead),
+            loose,
         )
+
+    def _with_causes(
+        self, items: list[AheadItem], incidents: list[tuple[RoadIncident, float, float]]
+    ) -> tuple[list[AheadItem], tuple[IncidentAhead, ...]]:
+        """Geeft files en afsluitingen hun reden; wat overblijft en nieuws is, komt los terug."""
+        used: set[int] = set()
+
+        def cause(low: float, high: float) -> IncidentKind | None:
+            hits = [n for n, (_, a, b) in enumerate(incidents) if a <= high and b >= low]
+            if not hits:
+                return None
+            used.update(hits)
+            return min((incidents[n][0].kind for n in hits), key=PRIORITY.index)
+
+        result: list[AheadItem] = []
+        for item in items:
+            if isinstance(item, SlowStretch):
+                low = item.distance_km - CAUSE_BEFORE_STRETCH_KM
+                item = replace(item, cause=cause(low, item.until_distance_km + CAUSE_BEYOND_STRETCH_KM))
+            elif item.has_closure:
+                item = replace(
+                    item, cause=cause(item.distance_km, item.until_distance_km + CAUSE_BEYOND_CLOSURE_KM)
+                )
+            result.append(item)
+        loose = tuple(
+            IncidentAhead(max(a, 0.0), b, incident.kind)
+            for n, (incident, a, b) in enumerate(incidents)
+            if n not in used and incident.kind in STANDALONE and b >= 0.0 and a <= self.lookahead_km
+        )
+        return result, tuple(sorted(loose, key=lambda i: i.distance_km))
 
     @staticmethod
     def _distance(position: RoadPosition, kilometer: float) -> float:

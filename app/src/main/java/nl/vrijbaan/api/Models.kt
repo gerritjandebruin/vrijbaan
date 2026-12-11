@@ -69,6 +69,8 @@ data class GantryAhead(
     @SerialName("has_closure") val hasClosure: Boolean = false,
     @SerialName("speed_limit_kmh") val speedLimitKmh: Int? = null,
     val lanes: List<LaneSign> = emptyList(),
+    /** Waarom er een strook dicht is, bijv. "werkzaamheden"; null als NDW het niet meldt. */
+    @SerialName("cause_label") val causeLabel: String? = null,
 ) : AheadItem
 
 @Serializable
@@ -90,8 +92,28 @@ data class SlowStretch(
     @SerialName("min_speed_kmh") val minSpeedKmh: Double,
     /** Per rijstrook over het wegvak; leeg als minder dan twee stroken bekend zijn. */
     val lanes: List<LaneSpeed> = emptyList(),
+    /** Waarom het hier vaststaat, bijv. "ongeval"; null als NDW het niet meldt. */
+    @SerialName("cause_label") val causeLabel: String? = null,
 ) : AheadItem {
     val lengthKm: Double get() = untilDistanceKm - distanceKm
+}
+
+/**
+ * Een ongeval, pechgeval, stilstaand voertuig of voorwerp vóór je dat (nog) geen file of afsluiting
+ * verklaart. De server stuurt deze los van `items`, zodat een oudere app het antwoord blijft lezen.
+ */
+@Serializable
+@SerialName("incident")
+data class IncidentAhead(
+    @SerialName("distance_km") override val distanceKm: Double,
+    @SerialName("until_distance_km") override val untilDistanceKm: Double,
+    override val km: Double,
+    /** accident, breakdown, vehicle of obstruction. */
+    val kind: String = "",
+    val label: String = "",
+) : AheadItem {
+    /** Een ongeval of voorwerp op de weg is reden om te waarschuwen; een pechgeval op de vluchtstrook niet. */
+    val isHazard: Boolean get() = kind == "accident" || kind == "obstruction"
 }
 
 /** Een trajectcontrole op jouw weg en rijbaan, waar je in zit of die vóór je begint. */
@@ -173,6 +195,7 @@ data class AheadResponse(
     /** Leeg bij een server die dit nog niet stuurt; dan tekent de app [profile]. */
     @SerialName("speed_points") val speedPoints: List<SpeedPoint> = emptyList(),
     val items: List<AheadItem> = emptyList(),
+    val incidents: List<IncidentAhead> = emptyList(),
     @SerialName("section_controls") val sectionControls: List<SectionControl> = emptyList(),
 ) {
     fun roadAhead(): RoadAhead? {
@@ -189,6 +212,7 @@ data class AheadResponse(
             speedPoints = speedPoints,
             items = items,
             sectionControls = sectionControls,
+            incidents = incidents,
         )
     }
 }
@@ -206,7 +230,11 @@ data class RoadAhead(
     val laneSpeedsHere: List<LaneSpeed> = emptyList(),
     val sectionControls: List<SectionControl> = emptyList(),
     val speedPoints: List<SpeedPoint> = emptyList(),
-)
+    val incidents: List<IncidentAhead> = emptyList(),
+) {
+    /** Alles voor de tijdlijn op afstand: portalen, files en losse incidenten. */
+    val timeline: List<AheadItem> get() = (items + incidents).sortedBy { it.distanceKm }
+}
 
 @Serializable
 data class Closure(

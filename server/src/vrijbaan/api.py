@@ -27,7 +27,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from .ahead import GantryAhead, RoadAhead, RoadAheadBuilder, SlowStretch
+from .ahead import GantryAhead, IncidentAhead, RoadAhead, RoadAheadBuilder, SlowStretch
+from .incidents import IncidentKind
 from .jams import ClosureCorrelator
 from .model import Carriageway, ClosedLane
 from .ndw import NdwRateLimited
@@ -56,11 +57,28 @@ def _place(place: RoadPlace | None) -> dict[str, Any] | None:
     return {"label": place.label, "name": place.name, "kind": place.kind.value, "km": _r(place.kilometer)}
 
 
+def _cause(kind: IncidentKind | None) -> dict[str, Any]:
+    """Reden van een file of afsluiting; `cause_label` is het woord dat de app toont."""
+    return {"cause": kind.value if kind else None, "cause_label": kind.label if kind else None}
+
+
+def _incident(ahead: RoadAhead, incident: IncidentAhead) -> dict[str, Any]:
+    return {
+        "type": "incident",
+        "distance_km": _r(incident.distance_km),
+        "until_distance_km": _r(incident.until_distance_km),
+        "km": _r(ahead.kilometer_at(incident.distance_km)),
+        "kind": incident.kind.value,
+        "label": incident.kind.label,
+    }
+
+
 def _item(ahead: RoadAhead, item: GantryAhead | SlowStretch) -> dict[str, Any]:
     common = {
         "distance_km": _r(item.distance_km),
         "until_distance_km": _r(item.until_distance_km),
         "km": _r(ahead.kilometer_at(item.distance_km)),
+        **_cause(item.cause),
     }
     if isinstance(item, GantryAhead):
         return {
@@ -257,6 +275,21 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
                 )
             await asyncio.sleep(wait)
 
+    async def keep_situations() -> None:
+        """Incidenten en werk in uitvoering, elke minuut; NDW publiceert `actueel_beeld` elke minuut."""
+        while state.snapshot.matcher is None:
+            await asyncio.sleep(5)
+        while True:
+            try:
+                await asyncio.to_thread(state.refresh_situations)
+            except Exception as e:  # noqa: BLE001 - zonder incidenten werkt de rest gewoon
+                log.warning("Actueel beeld ophalen mislukt: %s", e)
+            await asyncio.sleep(
+                seconds_until_next(
+                    time.time(), settings.refresh_seconds, settings.refresh_offset_seconds + 20
+                )
+            )
+
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         if not logging.getLogger("vrijbaan").handlers and not logging.getLogger().handlers:
@@ -266,7 +299,13 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
         if not len(state.places):
             await asyncio.to_thread(state.load_places)
         tasks = (
-            [asyncio.create_task(keep_fresh()), asyncio.create_task(keep_sections())] if background else []
+            [
+                asyncio.create_task(keep_fresh()),
+                asyncio.create_task(keep_sections()),
+                asyncio.create_task(keep_situations()),
+            ]
+            if background
+            else []
         )
         yield
         for task in tasks:
@@ -295,6 +334,8 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             "places": len(state.places),
             "section_controls": len(state.sections),
             "road_lines": len(state.network),
+            "incidents": len(snap.incidents),
+            "situations_age_seconds": _age(state.situations_published_at),
             "last_error": state.last_error,
             "last_refresh_seconds": _r(state.last_refresh_seconds, 2),
             "bytes_downloaded": state.client.bytes_downloaded,
@@ -337,7 +378,9 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
         )
         tracked = tracker.update(matched)
         position = matched.with_carriageway(tracked) if tracked != Carriageway.UNKNOWN else matched
-        result = RoadAheadBuilder(lookahead_km=lookahead).build(position, snap.signals, snap.speeds)
+        result = RoadAheadBuilder(lookahead_km=lookahead).build(
+            position, snap.signals, snap.speeds, snap.incidents
+        )
         here = state.places.describe(position.road, position.kilometer, position.carriageway)
         return {
             **base,
@@ -375,6 +418,8 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             # Elk meetpunt los: de app maakt er blokken per kleur van. "profile" blijft voor oudere apps.
             "speed_points": [{"km": _r(d, 2), "kmh": _r(v, 0)} for d, v in result.points],
             "items": [_item(result, i) for i in result.items],
+            # Los van items, zodat een oudere app (die "type" strikt leest) het antwoord blijft lezen.
+            "incidents": [_incident(result, i) for i in result.incidents],
             # Los van items, zodat een app die dit nog niet kent het antwoord gewoon kan lezen.
             "section_controls": _sections(
                 state.section_index().find(lat, lon, bearing, position, lookahead), result

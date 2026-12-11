@@ -3,6 +3,7 @@ package nl.vrijbaan.driving
 import java.util.Locale
 import kotlin.math.roundToInt
 import nl.vrijbaan.api.GantryAhead
+import nl.vrijbaan.api.IncidentAhead
 import nl.vrijbaan.api.RoadAhead
 import nl.vrijbaan.api.SectionControl
 import nl.vrijbaan.api.SignalAspect
@@ -31,10 +32,11 @@ class AheadAlerts(private val radiusKm: Double = 2.0) {
         if (!ahead.directionKnown) return null
         val road = ahead.position.road
         val side = ahead.position.carriageway.name
-        val candidates = ahead.items.mapNotNull { item ->
+        val candidates = ahead.timeline.mapNotNull { item ->
             val id = when (item) {
                 is SlowStretch -> if (item.level == SpeedLevel.JAM) "jam" else null
                 is GantryAhead -> if (item.hasClosure) "closure" else null
+                is IncidentAhead -> if (item.isHazard) "incident" else null
             } ?: return@mapNotNull null
             val key = "$id-$road-$side-${(item.km * 2).roundToInt()}"
             key to item
@@ -91,8 +93,14 @@ class AheadAlerts(private val radiusKm: Double = 2.0) {
     private fun describe(key: String, item: Any): Alert = when (item) {
         is SlowStretch -> Alert(
             id = key,
-            title = "File over ${distanceText(item.distanceKm)}",
-            spoken = "File over ${distanceSpoken(item.distanceKm)}, ${item.averageSpeedKmh.roundToInt()} kilometer per uur.",
+            title = "File over ${distanceText(item.distanceKm)}" + (item.causeLabel?.let { " · $it" } ?: ""),
+            spoken = "File over ${distanceSpoken(item.distanceKm)}, ${item.averageSpeedKmh.roundToInt()} kilometer per uur" +
+                (item.causeLabel?.let { ", $it" } ?: "") + ".",
+        )
+        is IncidentAhead -> Alert(
+            id = key,
+            title = "${item.label.replaceFirstChar(Char::uppercase)} over ${distanceText(item.distanceKm)}",
+            spoken = "Over ${distanceSpoken(item.distanceKm)}: ${item.label}.",
         )
         is GantryAhead -> {
             val closed = item.lanes.filter { it.aspect == SignalAspect.RED_CROSS }.mapNotNull { it.lane }
@@ -101,10 +109,11 @@ class AheadAlerts(private val radiusKm: Double = 2.0) {
                 1 -> "Strook ${closed.single()} dicht"
                 else -> "Stroken ${closed.dropLast(1).joinToString(", ")} en ${closed.last()} dicht"
             }
+            val cause = item.causeLabel
             Alert(
                 id = key,
-                title = "$lanes over ${distanceText(item.distanceKm)}",
-                spoken = "Over ${distanceSpoken(item.distanceKm)}: ${lanes.lowercase(DUTCH)}.",
+                title = "$lanes over ${distanceText(item.distanceKm)}" + (cause?.let { " · $it" } ?: ""),
+                spoken = "Over ${distanceSpoken(item.distanceKm)}: ${lanes.lowercase(DUTCH)}" + (cause?.let { ", $it" } ?: "") + ".",
             )
         }
         else -> error("onbekend item")

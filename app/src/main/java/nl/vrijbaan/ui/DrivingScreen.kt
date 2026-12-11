@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.vrijbaan.R
 import nl.vrijbaan.api.GantryAhead
+import nl.vrijbaan.api.IncidentAhead
 import nl.vrijbaan.api.LaneSign
 import nl.vrijbaan.api.RoadAhead
 import nl.vrijbaan.api.SectionControl
@@ -174,15 +176,17 @@ private fun RoadAheadContent(
             }
         }
         item { ProfileSection(ahead, lookaheadKm, onLookaheadChange) }
-        if (ahead.items.isEmpty()) {
+        val timeline = ahead.timeline
+        if (timeline.isEmpty()) {
             item { ClearRoad(ahead.lookaheadKm) }
         }
-        itemsIndexed(ahead.items) { index, item ->
+        itemsIndexed(timeline) { index, item ->
             val first = index == 0
-            val last = index == ahead.items.lastIndex
+            val last = index == timeline.lastIndex
             when (item) {
-                    is GantryAhead -> GantryRow(item, first, last)
+                is GantryAhead -> GantryRow(item, first, last)
                 is SlowStretch -> StretchRow(item, first, last)
+                is IncidentAhead -> IncidentRow(item, first, last)
             }
         }
     }
@@ -493,6 +497,27 @@ private fun GantryRow(gantry: GantryAhead, first: Boolean, last: Boolean) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            gantry.causeLabel?.let {
+                Text(it.replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/** Een ongeval of pechgeval zonder file: één woord, in de kleur van "langzaam" bij gevaar. */
+@Composable
+private fun IncidentRow(incident: IncidentAhead, first: Boolean, last: Boolean) {
+    val color = if (incident.isHazard) VrijbaanTheme.traffic.slow else MaterialTheme.colorScheme.onSurfaceVariant
+    TimelineRow(incident.distanceKm, color, first, last) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Warning, contentDescription = null, tint = color, modifier = Modifier.size(28.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(
+                incident.label.replaceFirstChar(Char::uppercase),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = if (incident.isHazard) FontWeight.Bold else FontWeight.Normal,
+                color = if (incident.isHazard) color else MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }
@@ -516,6 +541,11 @@ private fun StretchRow(stretch: SlowStretch, first: Boolean, last: Boolean) {
                     withStyle(number) { append(nl("%.0f", stretch.averageSpeedKmh) + " km/⁠u") }
                     withStyle(SpanStyle(color = muted)) {
                         append(" · " + formatDistance(stretch.lengthKm).replace(' ', ' '))
+                    }
+                    // De reden achteraan, vet: "ongeval" verandert je keuze meer dan de lengte.
+                    stretch.causeLabel?.let {
+                        withStyle(SpanStyle(color = muted)) { append(" · ") }
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(it.replace(' ', '\u00A0')) }
                     }
                 },
                 style = MaterialTheme.typography.titleMedium,

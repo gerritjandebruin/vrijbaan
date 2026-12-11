@@ -177,3 +177,23 @@ def test_afwijkende_matrixborden_in_een_traject():
     # Vóór het traject telt het portaal achter je niet.
     assert _matrix_speeds(SectionAhead(section, 1.0, 4.0, 3.0), 100, ahead(90)) == []
     assert _matrix_speeds(inside, 100, None) == []
+
+
+def test_ahead_geeft_reden_bij_de_file_en_losse_incidenten():
+    from dataclasses import replace
+
+    from vrijbaan.incidents import IncidentKind, RoadIncident
+
+    with make_client() as client:
+        state = client.app.state.feed
+        state.snapshot = replace(
+            state.snapshot,
+            incidents=[
+                RoadIncident("A2", R, 13.0, 13.0, IncidentKind.ACCIDENT),
+                RoadIncident("A2", R, 16.0, 16.0, IncidentKind.BREAKDOWN),
+            ],
+        )
+        body = client.get("/api/ahead", params={"lat": 52.0, "lon": 5.005, "bearing": 90}).json()
+    (stretch,) = [i for i in body["items"] if i["type"] == "slow"]
+    assert (stretch["cause"], stretch["cause_label"]) == ("accident", "ongeval")
+    assert [(i["kind"], i["label"]) for i in body["incidents"]] == [("breakdown", "pechgeval")]

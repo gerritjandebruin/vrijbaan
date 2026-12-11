@@ -15,10 +15,12 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 
 from .ahead import RoadSpeed, resolve_road_speeds
+from .incidents import RoadIncident, resolve_incidents
 from .jams import JamDetector, TrafficJam
 from .model import ClosedLane, LocationTable, MatrixSignal, SpeedMeasurement, detect_closures
 from .ndw import NdwClient
 from .ndw.client import NOT_MODIFIED
+from .ndw.situations import Situation
 from .places import PlaceIndex
 from .position import RoadMatcher
 from .roads import RoadLine, fetch_network
@@ -41,6 +43,8 @@ class Snapshot:
     measurements: list[SpeedMeasurement] = field(default_factory=list)
     speeds: list[RoadSpeed] = field(default_factory=list)
     jams: list[TrafficJam] = field(default_factory=list)
+    #: Incidenten en werk in uitvoering die nu gelden, gekoppeld aan weg en kilometer.
+    incidents: list[RoadIncident] = field(default_factory=list)
     #: Laatste geslaagde ronde, ook als die niets nieuws opleverde (304).
     updated_at: float | None = None
     #: Wanneer NDW de versie publiceerde die nu geldt (Last-Modified).
@@ -73,6 +77,8 @@ class FeedState:
         self.network: list[RoadLine] = []
         self.network_loaded_at: float | None = None
         self._section_index: SectionIndex | None = None
+        self.situations: list[Situation] = []
+        self.situations_published_at: float | None = None
         self._lock = threading.Lock()
 
     def load_places(self) -> None:
@@ -84,9 +90,12 @@ class FeedState:
     def set_location_table(self, table: LocationTable) -> None:
         matcher = RoadMatcher(table, network=self.network)
         with self._lock:
-            self.snapshot = replace(self.snapshot, table=table, matcher=matcher).with_measurements(
-                self.snapshot.measurements
-            )
+            self.snapshot = replace(
+                self.snapshot,
+                table=table,
+                matcher=matcher,
+                incidents=resolve_incidents(self.situations, matcher, time.time()),
+            ).with_measurements(self.snapshot.measurements)
         log.info("Configuratietabel: %d meetlocaties, %d met positie", len(table), len(table.positioned))
 
     def load_location_table(self) -> None:
@@ -104,8 +113,9 @@ class FeedState:
         log.info("NWB: %d hoofdrijbaanwegvakken", len(self.network))
         if self.snapshot.matcher is not None:
             matcher = RoadMatcher(self.snapshot.table, network=self.network)
+            incidents = resolve_incidents(self.situations, matcher, time.time())
             with self._lock:
-                self.snapshot = replace(self.snapshot, matcher=matcher)
+                self.snapshot = replace(self.snapshot, matcher=matcher, incidents=incidents)
 
     def network_due(self) -> bool:
         loaded = self.network_loaded_at
@@ -131,6 +141,20 @@ class FeedState:
             index = SectionIndex(self.sections, matcher)
             self._section_index = index
         return index
+
+    def refresh_situations(self) -> bool:
+        """Haalt `actueel_beeld` op als er een nieuwe versie is en koppelt opnieuw; True als hij nieuw was.
+
+        Ook zonder nieuwe versie wordt opnieuw gekoppeld: een werkvak dat net afloopt, valt dan weg.
+        """
+        result = self.client.fetch_situations_if_changed()
+        if result.value is not None:
+            self.situations = result.value
+            self.situations_published_at = result.published_at
+        incidents = resolve_incidents(self.situations, self.snapshot.matcher, time.time())
+        with self._lock:
+            self.snapshot = replace(self.snapshot, incidents=incidents)
+        return result.modified
 
     def refresh(self, fetch_signals: bool = True, fetch_speeds: bool = True) -> tuple[bool, bool]:
         """Eén ronde over de gevraagde feeds; geeft per feed (borden, snelheden) of er een nieuwe versie was.

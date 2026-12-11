@@ -264,9 +264,9 @@ class DrivingService : Service() {
             is SlowStretch -> {
                 val what = if (first.level == SpeedLevel.JAM) "File" else "Langzaam"
                 val where = if (first.isHere || first.distanceKm < 0.05) "hier" else "over ${km(first.distanceKm)}"
-                "$what $where · ${first.averageSpeedKmh.roundToInt()} km/u"
+                "$what $where · ${first.averageSpeedKmh.roundToInt()} km/u" + (first.causeLabel?.let { " · $it" } ?: "")
             }
-            is GantryAhead -> "Afsluiting over ${km(first.distanceKm)}"
+            is GantryAhead -> "Afsluiting over ${km(first.distanceKm)}" + (first.causeLabel?.let { " · $it" } ?: "")
             else -> getString(R.string.nothing_ahead, ahead.lookaheadKm.roundToInt().toString())
         }
         return title to text
