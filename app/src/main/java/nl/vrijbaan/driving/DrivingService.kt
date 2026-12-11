@@ -10,6 +10,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -23,6 +24,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonPrimitive
 import nl.vrijbaan.DeviceLocationProvider
 import nl.vrijbaan.MainActivity
 import nl.vrijbaan.R
@@ -64,6 +66,39 @@ class DrivingService : Service() {
     private var request: Job? = null
 
     private var lastGpsAt: Long? = null
+    private var recorder: RideRecorder? = null
+
+    /** De opname van deze rit als de diagnosemodus aan staat; aan- of uitzetten werkt meteen. */
+    private fun recorder(): RideRecorder? {
+        if (!settings.diagnostics) {
+            recorder?.close()
+            recorder = null
+            api.trace = null
+            return null
+        }
+        recorder?.let { return it }
+        val created = RideRecorder.start(
+            this,
+            mapOf(
+                "server" to JsonPrimitive(settings.serverUrl),
+                "lookahead_km" to JsonPrimitive(settings.lookaheadKm),
+                "alerts" to JsonPrimitive(settings.alerts),
+                "speech" to JsonPrimitive(settings.speech),
+            ),
+        )
+        api.trace = { pathAndQuery, durationMs, body, error ->
+            if (pathAndQuery.startsWith("/api/ahead")) {
+                if (body != null) created.ahead(pathAndQuery, durationMs, body) else created.error(pathAndQuery, error ?: "?")
+            }
+        }
+        recorder = created
+        return created
+    }
+
+    private fun announce(alert: Alert) {
+        announcer.announce(alert, speak = settings.speech)
+        recorder()?.alert(alert.spoken, spoken = settings.speech)
+    }
 
     /** @param atMs Moment van de meting, op de klok van [SystemClock.elapsedRealtime]. */
     private data class Fix(val latitude: Double, val longitude: Double, val bearing: Double?, val atMs: Long)
@@ -83,6 +118,15 @@ class DrivingService : Service() {
             settings.tracking = false
             stopSelf()
             return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_MARK) {
+            if (!started) {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            recorder()?.mark()
+            Toast.makeText(this, R.string.diagnostics_marked, Toast.LENGTH_SHORT).show()
+            return START_STICKY
         }
         if (started) return START_STICKY
         val locations = DeviceLocationProvider(this)
@@ -108,12 +152,17 @@ class DrivingService : Service() {
                 val atMs = location.elapsedRealtimeNanos / 1_000_000
                 // Een netwerkpositie zit soms honderden meters naast de weg; dan plaatst de server je
                 // buiten de trajectcontrole. Alleen gebruiken als er even geen GPS is.
-                if (location.hasAccuracy() && location.accuracy > MAX_ACCURACY_M) return@collect
+                if (location.hasAccuracy() && location.accuracy > MAX_ACCURACY_M) {
+                    recorder()?.fix(location, used = false, skip = "accuracy")
+                    return@collect
+                }
                 if (location.provider == LocationManager.GPS_PROVIDER) {
                     lastGpsAt = atMs
                 } else if (lastGpsAt?.let { atMs - it < GPS_PREFERRED_MS } == true) {
+                    recorder()?.fix(location, used = false, skip = "gps_preferred")
                     return@collect
                 }
+                recorder()?.fix(location, used = true)
                 // Een kompasrichting bij (bijna) stilstand is ruis; houd dan de laatste bruikbare vast.
                 val bearing = if (location.hasBearing() && location.speed > 1f) location.bearing.toDouble() else null
                 if (bearing != null) lastBearing = bearing
@@ -176,7 +225,7 @@ class DrivingService : Service() {
         val now = SystemClock.elapsedRealtime()
         if (status is LocationStatus.OffRoad) {
             val since = offRoadSince ?: now.also { offRoadSince = it }
-            if (settings.alerts) alerts.checkSections(status.sections)?.let { announcer.announce(it, speak = settings.speech) }
+            if (settings.alerts) alerts.checkSections(status.sections)?.let { announce(it) }
             // Op een N-weg met trajectcontrole rij je wel, ook al is het geen snelweg.
             if (status.sections.isNotEmpty()) offRoadSince = now
             if (now - since >= OFF_ROAD_STOP_MS) {
@@ -189,7 +238,7 @@ class DrivingService : Service() {
 
         val ahead = (status as? LocationStatus.OnRoad)?.ahead
         if (ahead != null && settings.alerts) {
-            alerts.check(ahead)?.let { announcer.announce(it, speak = settings.speech) }
+            alerts.check(ahead)?.let { announce(it) }
         }
         val (title, text) = summary(status, ahead)
         runCatching { NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, drivingNotification(title, text)) }
@@ -253,7 +302,7 @@ class DrivingService : Service() {
             Intent(this, DrivingService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        return NotificationCompat.Builder(this, Notifications.CHANNEL_DRIVING)
+        val builder = NotificationCompat.Builder(this, Notifications.CHANNEL_DRIVING)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
@@ -264,7 +313,17 @@ class DrivingService : Service() {
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .addAction(0, getString(R.string.stop_driving), stop)
-            .build()
+        if (settings.diagnostics) {
+            // "Hier ging iets mis": een markering in de opname, om de rit later op dat punt na te lopen.
+            val mark = PendingIntent.getService(
+                this,
+                2,
+                Intent(this, DrivingService::class.java).setAction(ACTION_MARK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            builder.addAction(0, getString(R.string.diagnostics_mark), mark)
+        }
+        return builder.build()
     }
 
     private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
@@ -277,12 +336,15 @@ class DrivingService : Service() {
     override fun onDestroy() {
         scope.cancel()
         announcer.stop()
+        recorder?.close()
+        recorder = null
         DrivingSession.stopped()
         super.onDestroy()
     }
 
     companion object {
         private const val ACTION_STOP = "nl.vrijbaan.STOP"
+        private const val ACTION_MARK = "nl.vrijbaan.MARK"
         private const val NOTIFICATION_ID = 1
         private const val MIN_INTERVAL_MS = 3_000L
         private const val IDLE_INTERVAL_MS = 15_000L

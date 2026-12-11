@@ -23,6 +23,13 @@ class VrijbaanApi(baseUrl: String = DEFAULT_BASE_URL) {
     /** Bytes over de lijn sinds het aanmaken van deze client, voor de 4G-rekening. */
     val bytesDownloaded: Long get() = bytes.get()
 
+    /**
+     * Voor de diagnosemodus: na elke aanvraag het pad met query, de duur en de ruwe tekst van het
+     * antwoord, of de fout (dan is de tekst null).
+     */
+    @Volatile
+    var trace: ((pathAndQuery: String, durationMs: Long, body: String?, error: String?) -> Unit)? = null
+
     suspend fun ahead(
         latitude: Double,
         longitude: Double,
@@ -55,7 +62,10 @@ class VrijbaanApi(baseUrl: String = DEFAULT_BASE_URL) {
             val query = params
                 .filter { it.second != null }
                 .joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" }
-            val url = URL(baseUrl + path + if (query.isEmpty()) "" else "?$query")
+            val pathAndQuery = path + if (query.isEmpty()) "" else "?$query"
+            val url = URL(baseUrl + pathAndQuery)
+            val started = System.nanoTime()
+            val elapsed = { (System.nanoTime() - started) / 1_000_000 }
             val connection = url.openConnection() as HttpURLConnection
             try {
                 connection.connectTimeout = 10_000
@@ -71,7 +81,10 @@ class VrijbaanApi(baseUrl: String = DEFAULT_BASE_URL) {
                 } else {
                     raw
                 }
-                body.toString(Charsets.UTF_8)
+                body.toString(Charsets.UTF_8).also { trace?.invoke(pathAndQuery, elapsed(), it, null) }
+            } catch (e: Exception) {
+                trace?.invoke(pathAndQuery, elapsed(), null, e.message ?: e.javaClass.simpleName)
+                throw e
             } finally {
                 connection.disconnect()
             }

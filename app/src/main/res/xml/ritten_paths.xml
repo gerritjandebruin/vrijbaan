@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- RideRecorder.directory: extern als dat er is, anders intern. -->
+    <external-files-path name="ritten" path="ritten/" />
+    <files-path name="ritten_intern" path="ritten/" />
+</paths>

@@ -27,6 +27,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_SPEECH, true)
         set(value) = prefs.edit().putBoolean(KEY_SPEECH, value).apply()
 
+    /** Diagnosemodus: elke rit vastleggen (zie [nl.vrijbaan.driving.RideRecorder]). */
+    var diagnostics: Boolean
+        get() = prefs.getBoolean(KEY_DIAGNOSTICS, false)
+        set(value) = prefs.edit().putBoolean(KEY_DIAGNOSTICS, value).apply()
+
     var serverUrl: String
         get() = prefs.getString(KEY_SERVER, null)?.takeIf { it.isNotBlank() } ?: VrijbaanApi.DEFAULT_BASE_URL
         set(value) = prefs.edit().putString(KEY_SERVER, value.trim()).apply()
@@ -37,5 +42,6 @@ class Settings(context: Context) {
         const val KEY_ALERTS = "alerts"
         const val KEY_SPEECH = "speech"
         const val KEY_SERVER = "server"
+        const val KEY_DIAGNOSTICS = "diagnostics"
     }
 }
