@@ -25,6 +25,8 @@ class ApiParsingTest {
         assertEquals(ahead.items.sortedBy { it.distanceKm }, ahead.items)
         assertEquals("ongeval", ahead.items.filterIsInstance<SlowStretch>().first { it.level == nl.vrijbaan.api.SpeedLevel.JAM }.causeLabel)
         assertEquals(listOf("pechgeval"), ahead.incidents.map { it.label })
+        assertEquals(listOf(6.4), ahead.bridges.map { it.distanceKm })
+        assertTrue(ahead.timeline.any { it is nl.vrijbaan.api.BridgeAhead })
         assertTrue(ahead.timeline.any { it is nl.vrijbaan.api.IncidentAhead })
         assertEquals(listOf(1, 2, 3), ahead.laneSpeedsHere.map { it.lane })
         val jam = ahead.items.filterIsInstance<SlowStretch>().first { it.lanes.isNotEmpty() }

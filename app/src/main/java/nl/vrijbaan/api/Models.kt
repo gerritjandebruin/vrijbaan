@@ -116,6 +116,20 @@ data class IncidentAhead(
     val isHazard: Boolean get() = kind == "accident" || kind == "obstruction"
 }
 
+/** Een beweegbare brug vóór je die nu open is of binnen een half uur opengaat (NDW-planning). */
+@Serializable
+@SerialName("bridge")
+data class BridgeAhead(
+    @SerialName("distance_km") override val distanceKm: Double,
+    @SerialName("until_distance_km") override val untilDistanceKm: Double,
+    override val km: Double,
+    @SerialName("is_open") val isOpen: Boolean = false,
+    /** Epoch-seconden. */
+    @SerialName("opens_at") val opensAt: Double = 0.0,
+    @SerialName("closes_at") val closesAt: Double = 0.0,
+    val near: Place? = null,
+) : AheadItem
+
 /** Een trajectcontrole op jouw weg en rijbaan, waar je in zit of die vóór je begint. */
 @Serializable
 data class SectionControl(
@@ -196,6 +210,7 @@ data class AheadResponse(
     @SerialName("speed_points") val speedPoints: List<SpeedPoint> = emptyList(),
     val items: List<AheadItem> = emptyList(),
     val incidents: List<IncidentAhead> = emptyList(),
+    val bridges: List<BridgeAhead> = emptyList(),
     @SerialName("section_controls") val sectionControls: List<SectionControl> = emptyList(),
 ) {
     fun roadAhead(): RoadAhead? {
@@ -213,6 +228,7 @@ data class AheadResponse(
             items = items,
             sectionControls = sectionControls,
             incidents = incidents,
+            bridges = bridges,
         )
     }
 }
@@ -231,9 +247,10 @@ data class RoadAhead(
     val sectionControls: List<SectionControl> = emptyList(),
     val speedPoints: List<SpeedPoint> = emptyList(),
     val incidents: List<IncidentAhead> = emptyList(),
+    val bridges: List<BridgeAhead> = emptyList(),
 ) {
-    /** Alles voor de tijdlijn op afstand: portalen, files en losse incidenten. */
-    val timeline: List<AheadItem> get() = (items + incidents).sortedBy { it.distanceKm }
+    /** Alles voor de tijdlijn op afstand: portalen, files, losse incidenten en bruggen. */
+    val timeline: List<AheadItem> get() = (items + incidents + bridges).sortedBy { it.distanceKm }
 }
 
 @Serializable

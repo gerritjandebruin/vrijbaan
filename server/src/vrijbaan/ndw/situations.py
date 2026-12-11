@@ -53,6 +53,8 @@ class Situation:
     bearing: float | None
     #: Op de hoofdrijbaan (niet op een toe- of afrit of parallelbaan).
     main_carriageway: bool
+    #: Externe code van de locatie, bij bruggen de RIS-index (bijv. NLBVG002340560300560).
+    location_code: str | None = None
 
     def valid_at(self, moment: float) -> bool:
         return (self.start is None or self.start <= moment) and (self.end is None or moment <= self.end)
@@ -72,10 +74,12 @@ def _float(value: str) -> float | None:
         return None
 
 
-def _location(reference: etree._Element) -> tuple[tuple[tuple[float, float], ...], float | None, bool]:
+def _location(
+    reference: etree._Element,
+) -> tuple[tuple[tuple[float, float], ...], float | None, bool, str | None]:
     points: list[tuple[float, float]] = []
     lat = lon = bearing = None
-    carriageway = None
+    carriageway = code = None
     for element in reference.iter():
         name = local(element)
         if name == "posList" and not points:
@@ -89,15 +93,17 @@ def _location(reference: etree._Element) -> tuple[tuple[tuple[float, float], ...
             bearing = _float(text(element))
         elif name == "carriageway" and carriageway is None and len(element) == 0:
             carriageway = text(element)
+        elif name == "externalLocationCode" and code is None:
+            code = text(element) or None
     if not points and lat is not None and lon is not None:
         points = [(lat, lon)]
-    return tuple(points), bearing, carriageway in (None, "mainCarriageway")
+    return tuple(points), bearing, carriageway in (None, "mainCarriageway"), code
 
 
 def _record(record: etree._Element) -> Situation | None:
     detail = cause = None
     start = end = None
-    location: tuple[tuple[tuple[float, float], ...], float | None, bool] = ((), None, True)
+    location: tuple[tuple[tuple[float, float], ...], float | None, bool, str | None] = ((), None, True, None)
     for child in record:
         name = local(child)
         if name == "locationReference":
@@ -115,7 +121,7 @@ def _record(record: etree._Element) -> Situation | None:
                     cause = text(element)
         elif name in _DETAIL_FIELDS and detail is None:
             detail = text(child)
-    points, bearing, main = location
+    points, bearing, main, code = location
     if not points:
         return None
     return Situation(
@@ -128,6 +134,7 @@ def _record(record: etree._Element) -> Situation | None:
         points=points,
         bearing=bearing,
         main_carriageway=main,
+        location_code=code,
     )
 
 

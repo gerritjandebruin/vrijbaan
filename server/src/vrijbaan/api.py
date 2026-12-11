@@ -28,6 +28,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .ahead import GantryAhead, IncidentAhead, RoadAhead, RoadAheadBuilder, SlowStretch
+from .bridges import BridgeAhead, bridges_ahead
 from .incidents import IncidentKind
 from .jams import ClosureCorrelator
 from .model import Carriageway, ClosedLane
@@ -70,6 +71,20 @@ def _incident(ahead: RoadAhead, incident: IncidentAhead) -> dict[str, Any]:
         "km": _r(ahead.kilometer_at(incident.distance_km)),
         "kind": incident.kind.value,
         "label": incident.kind.label,
+    }
+
+
+def _bridge(bridge: BridgeAhead, places: PlaceIndex, road: str) -> dict[str, Any]:
+    near = places.nearest(road, bridge.kilometer, max_km=1.5)
+    return {
+        "type": "bridge",
+        "distance_km": _r(bridge.distance_km),
+        "until_distance_km": _r(bridge.distance_km),
+        "km": _r(bridge.kilometer),
+        "is_open": bridge.is_open,
+        "opens_at": bridge.opens_at,
+        "closes_at": bridge.closes_at,
+        "near": _place(near),
     }
 
 
@@ -290,6 +305,17 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
                 )
             )
 
+    async def keep_bridges() -> None:
+        """Geplande brugopeningen, elke 5 minuten (de feed loopt een etmaal vooruit)."""
+        while state.snapshot.matcher is None:
+            await asyncio.sleep(5)
+        while True:
+            try:
+                await asyncio.to_thread(state.refresh_bridges)
+            except Exception as e:  # noqa: BLE001 - zonder bruggen werkt de rest gewoon
+                log.warning("Brugopeningen ophalen mislukt: %s", e)
+            await asyncio.sleep(300)
+
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         if not logging.getLogger("vrijbaan").handlers and not logging.getLogger().handlers:
@@ -303,6 +329,7 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
                 asyncio.create_task(keep_fresh()),
                 asyncio.create_task(keep_sections()),
                 asyncio.create_task(keep_situations()),
+                asyncio.create_task(keep_bridges()),
             ]
             if background
             else []
@@ -335,6 +362,7 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             "section_controls": len(state.sections),
             "road_lines": len(state.network),
             "incidents": len(snap.incidents),
+            "bridges": len(state.bridges),
             "situations_age_seconds": _age(state.situations_published_at),
             "last_error": state.last_error,
             "last_refresh_seconds": _r(state.last_refresh_seconds, 2),
@@ -420,6 +448,11 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             "items": [_item(result, i) for i in result.items],
             # Los van items, zodat een oudere app (die "type" strikt leest) het antwoord blijft lezen.
             "incidents": [_incident(result, i) for i in result.incidents],
+            # Bruggen op jouw weg die nu open zijn of binnen een half uur opengaan (NDW-planning).
+            "bridges": [
+                _bridge(b, state.places, position.road)
+                for b in bridges_ahead(state.bridges, position, lookahead, time.time())
+            ],
             # Los van items, zodat een app die dit nog niet kent het antwoord gewoon kan lezen.
             "section_controls": _sections(
                 state.section_index().find(lat, lon, bearing, position, lookahead), result

@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 
 from .ahead import RoadSpeed, resolve_road_speeds
+from .bridges import Bridge, resolve_bridges
 from .incidents import RoadIncident, resolve_incidents
 from .jams import JamDetector, TrafficJam
 from .model import ClosedLane, LocationTable, MatrixSignal, SpeedMeasurement, detect_closures
@@ -78,6 +79,8 @@ class FeedState:
         self.network_loaded_at: float | None = None
         self._section_index: SectionIndex | None = None
         self.situations: list[Situation] = []
+        self.bridge_openings: list[Situation] = []
+        self.bridges: list[Bridge] = []
         self.situations_published_at: float | None = None
         self._lock = threading.Lock()
 
@@ -96,6 +99,7 @@ class FeedState:
                 matcher=matcher,
                 incidents=resolve_incidents(self.situations, matcher, time.time()),
             ).with_measurements(self.snapshot.measurements)
+        self.bridges = resolve_bridges(self.bridge_openings, matcher)
         log.info("Configuratietabel: %d meetlocaties, %d met positie", len(table), len(table.positioned))
 
     def load_location_table(self) -> None:
@@ -116,6 +120,7 @@ class FeedState:
             incidents = resolve_incidents(self.situations, matcher, time.time())
             with self._lock:
                 self.snapshot = replace(self.snapshot, matcher=matcher, incidents=incidents)
+            self.bridges = resolve_bridges(self.bridge_openings, matcher)
 
     def network_due(self) -> bool:
         loaded = self.network_loaded_at
@@ -141,6 +146,15 @@ class FeedState:
             index = SectionIndex(self.sections, matcher)
             self._section_index = index
         return index
+
+    def refresh_bridges(self) -> bool:
+        """Haalt de geplande brugopeningen op als er een nieuwe versie is; True als hij nieuw was."""
+        result = self.client.fetch_bridge_openings_if_changed()
+        if result.value is not None:
+            self.bridge_openings = result.value
+        if result.value is not None or not self.bridges:
+            self.bridges = resolve_bridges(self.bridge_openings, self.snapshot.matcher)
+        return result.modified
 
     def refresh_situations(self) -> bool:
         """Haalt `actueel_beeld` op als er een nieuwe versie is en koppelt opnieuw; True als hij nieuw was.
