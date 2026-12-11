@@ -41,7 +41,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -499,22 +502,23 @@ private fun StretchRow(stretch: SlowStretch, first: Boolean, last: Boolean) {
     val color = if (stretch.level == SpeedLevel.JAM) VrijbaanTheme.traffic.jam else VrijbaanTheme.traffic.slow
     TimelineRow(stretch.distanceKm, color, first, last) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            // "File 10 km/u · 2,5 km": wat, hoe hard en hoe lang, zonder zinnen.
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    stringResource(if (stretch.level == SpeedLevel.JAM) R.string.stretch_jam_title else R.string.stretch_slow_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = color,
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(nl("%.0f km/u", stretch.averageSpeedKmh), style = NumberStyle.copy(fontSize = TIMELINE_NUMBER_SP), color = color)
-                Text(
-                    " · ${formatDistance(stretch.lengthKm)}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
+            // "File 10 km/u · 2,5 km": wat, hoe hard en hoe lang, zonder zinnen. Eén tekst, zodat hij
+            // bij grote letters doorloopt naar een tweede regel in plaats van afgekapt te worden; harde
+            // spaties houden "68 km/u" en "· 2,5 km" bij elkaar.
+            val title = stringResource(if (stretch.level == SpeedLevel.JAM) R.string.stretch_jam_title else R.string.stretch_slow_title)
+            val muted = MaterialTheme.colorScheme.onSurfaceVariant
+            val number = NumberStyle.copy(fontSize = TIMELINE_NUMBER_SP).toSpanStyle().copy(color = color)
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = color)) { append(title) }
+                    append("  ")
+                    withStyle(number) { append(nl("%.0f", stretch.averageSpeedKmh) + " km/u") }
+                    withStyle(SpanStyle(color = muted)) {
+                        append(" · " + formatDistance(stretch.lengthKm).replace(' ', ' '))
+                    }
+                },
+                style = MaterialTheme.typography.titleMedium,
+            )
             LaneSpeeds(stretch.lanes, height = 40.dp)
         }
     }
