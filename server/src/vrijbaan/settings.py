@@ -49,4 +49,6 @@ class Settings:
     location_table_max_age_seconds: float = 7 * 24 * 3600
     #: Hoe oud de trajectcontroles uit OpenStreetMap mogen worden voordat ze opnieuw worden opgehaald.
     sections_max_age_seconds: float = 7 * 24 * 3600
+    #: Hoe oud de weglijnen uit het NWB mogen worden; RWS werkt het NWB maandelijks bij.
+    network_max_age_seconds: float = 7 * 24 * 3600
     cors_origins: list[str] = field(default_factory=_origins)

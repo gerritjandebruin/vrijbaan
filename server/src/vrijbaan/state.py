@@ -21,6 +21,7 @@ from .ndw import NdwClient
 from .ndw.client import NOT_MODIFIED
 from .places import PlaceIndex
 from .position import RoadMatcher
+from .roads import RoadLine, fetch_network
 from .sections import Section, SectionIndex, fetch_sections
 from .settings import Settings
 
@@ -69,6 +70,8 @@ class FeedState:
         self.last_refresh_seconds: float | None = None
         self.sections: list[Section] = []
         self.sections_loaded_at: float | None = None
+        self.network: list[RoadLine] = []
+        self.network_loaded_at: float | None = None
         self._section_index: SectionIndex | None = None
         self._lock = threading.Lock()
 
@@ -79,7 +82,7 @@ class FeedState:
             log.warning("Geen plaatsnamen (%s); alleen hectometrering", e)
 
     def set_location_table(self, table: LocationTable) -> None:
-        matcher = RoadMatcher(table)
+        matcher = RoadMatcher(table, network=self.network)
         with self._lock:
             self.snapshot = replace(self.snapshot, table=table, matcher=matcher).with_measurements(
                 self.snapshot.measurements
@@ -91,6 +94,22 @@ class FeedState:
         self.set_location_table(
             self.client.fetch_location_table(cache, self.settings.location_table_max_age_seconds)
         )
+
+    def load_network(self) -> None:
+        """De hoofdrijbanen uit het NWB (gecachet, hooguit een week oud); bouwt de wegkoppeling opnieuw."""
+        self.network = fetch_network(
+            self.settings.data_dir / "nwb-hoofdrijbanen.json", self.settings.network_max_age_seconds
+        )
+        self.network_loaded_at = time.time()
+        log.info("NWB: %d hoofdrijbaanwegvakken", len(self.network))
+        if self.snapshot.matcher is not None:
+            matcher = RoadMatcher(self.snapshot.table, network=self.network)
+            with self._lock:
+                self.snapshot = replace(self.snapshot, matcher=matcher)
+
+    def network_due(self) -> bool:
+        loaded = self.network_loaded_at
+        return loaded is None or time.time() - loaded >= self.settings.network_max_age_seconds
 
     def load_sections(self) -> None:
         """Trajectcontroles uit OpenStreetMap (gecachet, hooguit een week oud)."""

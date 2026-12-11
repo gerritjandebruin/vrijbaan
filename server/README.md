@@ -61,7 +61,16 @@ docker run -p 8000:8000 -v vrijbaan-data:/data ghcr.io/gerritjandebruin/amd64-vr
 
 De rijrichting volgt uit het verloop van de hectometrering (oplopend = rechterrijbaan, `R`; aflopend =
 linker, `L`). De server houdt per client niets bij: de client stuurt de `tracker` uit het vorige antwoord
-terug. Zolang je nog niet ver genoeg gereden hebt, geldt de kompasrichting.
+terug. Zolang je nog niet ver genoeg gereden hebt, geldt de kompasrichting. Ook bij `off_road` komt de
+meegestuurde tracker terug, zodat een verbindingsboog of tunnel de rijrichting niet wist; een andere weg
+of een sprong van meer dan 10 km begint opnieuw. De `road` uit de tracker geeft die weg bij de koppeling
+30 m voorsprong (knooppunten).
+
+Welke weg en kilometer: op rijkswegen de hoofdrijbanen uit het NWB (`roads.py`; PDOK-WFS
+`nwbwegen:wegvakken`, ~6.100 wegvakken, wekelijks ververst en bewaard in `data/nwb-hoofdrijbanen.json`,
+1 MB). Het NWB noemt de N9 "N9", de configuratietabel "A9"; de weglijn krijgt de naam uit de tabel, anders
+vallen borden en meetpunten weg. Op andere wegen lijnstukken tussen meetpunten van één rijbaan; meetpunten
+zonder rijbaan (verbindingswegen) vormen alleen een lijn op wegen die niets anders hebben.
 
 Antwoord (ingekort):
 
@@ -147,7 +156,23 @@ uv run pytest
 uv run ruff check . && uv run ruff format .
 uv run vrijbaan-validate            # hele keten tegen de live feeds
 uv run vrijbaan-generate-places     # plaatsnamen opnieuw uit de nieuwste VILD
+uv run vrijbaan-rit rit.jsonl       # een rit nalopen, zie hieronder
 ```
+
+### Een rit nalopen
+
+`vrijbaan-rit` leest een opname uit de diagnosemodus van de app (`rit-….jsonl`) of de log van de add-on,
+waarin uvicorn elke `/api/ahead` met positie, koers en tracker logt (wel zonder antwoord). Hij toont een
+tijdlijn met alleen de veranderingen: wegwissels, `off_road`, onbekende rijrichting, fouten,
+waarschuwingen en markeringen, en een samenvatting met GPS-nauwkeurigheid en duur van de aanvragen.
+
+```bash
+uv run vrijbaan-rit rit-2026-12-10-081903.jsonl
+uv run vrijbaan-rit addon.log --van "2026-12-09 08:15" --tot "2026-12-09 09:30" --opnieuw
+```
+
+`--opnieuw` koppelt elke positie opnieuw met de code van nu en de tabel en NWB-weglijnen in `data/`, met
+de tracker zoals de app hem doorgeeft; `--alles` toont elke aanvraag.
 
 `vrijbaan-validate` print dekkingsgraden, files, afsluitingen, displaywaarden die de mapping nog niet
 kent, hoe goed de GPS-koppeling halverwege twee meetlussen is, een paar gesimuleerde ritten en wat een

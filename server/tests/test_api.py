@@ -97,6 +97,15 @@ def test_naast_de_weg_is_off_road():
         assert client.get("/api/ahead", params={"lat": 52.1, "lon": 5.01}).json()["status"] == "off_road"
 
 
+def test_naast_de_weg_blijft_de_tracker_staan():
+    # Een tunnel of verbindingsboog mag de rijrichting niet wissen.
+    with make_client() as client:
+        params = {"lat": 52.1, "lon": 5.01, "road": "A2", "anchor_km": 10.4, "direction": "R"}
+        body = client.get("/api/ahead", params=params).json()
+    assert body["status"] == "off_road"
+    assert body["tracker"] == {"road": "A2", "anchor_km": 10.4, "direction": "R"}
+
+
 def test_alle_trajectcontroles_als_geojson():
     from vrijbaan.sections import Section
 

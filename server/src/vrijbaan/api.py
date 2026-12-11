@@ -187,6 +187,12 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
         dan na een uur.
         """
         while True:
+            # De NWB-weglijnen eerst geprobeerd in keep_fresh, vóór de configuratietabel; hier wekelijks.
+            if state.network_loaded_at is not None and state.network_due():
+                try:
+                    await asyncio.to_thread(state.load_network)
+                except Exception as e:  # noqa: BLE001 - de vorige weglijnen blijven in gebruik
+                    log.warning("NWB ophalen mislukt: %s", e)
             if state.sections_due():
                 try:
                     await asyncio.to_thread(state.load_sections)
@@ -197,6 +203,13 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             await asyncio.sleep(3600)
 
     async def keep_fresh() -> None:
+        # Vóór de configuratietabel, zodat de eerste wegkoppeling meteen de NWB-weglijnen heeft. Zonder
+        # werkt alles op de meetpunten; keep_sections probeert het dan na een uur opnieuw.
+        try:
+            await asyncio.to_thread(state.load_network)
+        except Exception as e:  # noqa: BLE001
+            log.warning("NWB ophalen mislukt: %s", e)
+            state.network_loaded_at = time.time() - settings.network_max_age_seconds + 3600
         while state.snapshot.matcher is None:
             try:
                 await asyncio.to_thread(state.load_location_table)
@@ -281,6 +294,7 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             "measurements": len(snap.measurements),
             "places": len(state.places),
             "section_controls": len(state.sections),
+            "road_lines": len(state.network),
             "last_error": state.last_error,
             "last_refresh_seconds": _r(state.last_refresh_seconds, 2),
             "bytes_downloaded": state.client.bytes_downloaded,
@@ -300,11 +314,19 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
         base = {"updated_at": snap.updated_at}
         if not snap.ready or snap.matcher is None:
             return {**base, "status": "awaiting_data", "tracker": None}
-        matched = snap.matcher.match(lat, lon, bearing)
+        matched = snap.matcher.match(lat, lon, bearing, current_road=road if anchor_km is not None else None)
         if matched is None:
             # Ook naast de snelweg (een N-weg zonder meetlussen) kan je in een trajectcontrole rijden.
             here = state.section_index().find(lat, lon, bearing, None, lookahead)
-            return {**base, "status": "off_road", "tracker": None, "section_controls": _sections(here)}
+            # De tracker blijft staan: na een tunnel, verbindingsboog of gat tussen twee meetpunten weet
+            # je je rijrichting dan meteen weer. DirectionTracker begint opnieuw bij een andere weg of
+            # een grote sprong.
+            kept = (
+                {"road": road, "anchor_km": _r(anchor_km), "direction": direction}
+                if road and anchor_km is not None
+                else None
+            )
+            return {**base, "status": "off_road", "tracker": kept, "section_controls": _sections(here)}
 
         # Het verloop van de hectometrering is de betrouwbaarste bron voor de rijrichting; kompas en
         # dichtstbijzijnde meetpunt zijn de terugval zolang je nog niet ver genoeg gereden hebt.
