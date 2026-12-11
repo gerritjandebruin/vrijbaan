@@ -18,7 +18,12 @@ import org.junit.Test
 
 class AheadAlertsTest {
 
-    private fun ahead(km: Double, vararg items: nl.vrijbaan.api.AheadItem, incidents: List<IncidentAhead> = emptyList()) = RoadAhead(
+    private fun ahead(
+        km: Double,
+        vararg items: nl.vrijbaan.api.AheadItem,
+        incidents: List<IncidentAhead> = emptyList(),
+        bridges: List<nl.vrijbaan.api.BridgeAhead> = emptyList(),
+    ) = RoadAhead(
         position = RoadPosition("A2", Carriageway.RIGHT, km),
         place = PlaceHere(),
         directionKnown = true,
@@ -28,6 +33,7 @@ class AheadAlertsTest {
         profile = emptyList(),
         items = items.toList(),
         incidents = incidents,
+        bridges = bridges,
     )
 
     private fun jam(at: Double, from: Double) =
@@ -60,6 +66,15 @@ class AheadAlertsTest {
         assertEquals("Ongeval over 1,5 km", alert.title)
         assertEquals("Over 1,5 kilometer: ongeval.", alert.spoken)
         assertNull(alerts.check(ahead(50.1, incidents = listOf(breakdown, accident))))
+    }
+
+    @Test
+    fun openBridgeWarnsClosedOneDoesNot() {
+        val closed = nl.vrijbaan.api.BridgeAhead(1.5, 1.5, 51.5, isOpen = false)
+        assertNull(AheadAlerts().check(ahead(50.0, bridges = listOf(closed))))
+        val alert = AheadAlerts().check(ahead(50.0, bridges = listOf(closed.copy(isOpen = true))))!!
+        assertEquals("Brug open over 1,5 km", alert.title)
+        assertEquals("Over 1,5 kilometer staat een brug open.", alert.spoken)
     }
 
     @Test

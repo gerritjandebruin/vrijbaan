@@ -31,6 +31,8 @@ TRAFFIC_SPEED = f"{BASE_URL}/trafficspeed.xml.gz"
 MEASUREMENT_SITES = f"{BASE_URL}/measurement.xml.gz"
 #: Incidenten, werk in uitvoering en maatregelen (DATEX II 3), elke minuut ververst.
 SITUATIONS = f"{BASE_URL}/actueel_beeld.xml.gz"
+#: Geplande brugopeningen, ongeveer een etmaal vooruit.
+BRIDGE_OPENINGS = f"{BASE_URL}/planningsfeed_brugopeningen.xml.gz"
 
 T = TypeVar("T")
 
@@ -175,6 +177,9 @@ class NdwClient:
         return self.fetch_if_changed(url, parse_speed_measurements)
 
     def fetch_situations_if_changed(self, url: str = SITUATIONS) -> FeedResult[list[Situation]]:
+        return self.fetch_if_changed(url, parse_situations)
+
+    def fetch_bridge_openings_if_changed(self, url: str = BRIDGE_OPENINGS) -> FeedResult[list[Situation]]:
         return self.fetch_if_changed(url, parse_situations)
 
     def download(self, url: str, target: Path) -> None:
