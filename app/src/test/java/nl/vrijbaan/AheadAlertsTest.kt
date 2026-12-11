@@ -53,12 +53,12 @@ class AheadAlertsTest {
 
     @Test
     fun accidentWithoutJamWarnsBreakdownDoesNot() {
-        val accident = IncidentAhead(1.2, 1.2, 51.2, kind = "accident", label = "ongeval")
+        val accident = IncidentAhead(1.5, 1.5, 51.5, kind = "accident", label = "ongeval")
         val breakdown = IncidentAhead(0.8, 0.8, 50.8, kind = "breakdown", label = "pechgeval")
         val alerts = AheadAlerts()
         val alert = alerts.check(ahead(50.0, incidents = listOf(breakdown, accident)))!!
-        assertEquals("Ongeval over 1,2 km", alert.title)
-        assertEquals("Over 1,2 kilometer: ongeval.", alert.spoken)
+        assertEquals("Ongeval over 1,5 km", alert.title)
+        assertEquals("Over 1,5 kilometer: ongeval.", alert.spoken)
         assertNull(alerts.check(ahead(50.1, incidents = listOf(breakdown, accident))))
     }
 
