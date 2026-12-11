@@ -49,6 +49,8 @@ class RoadLine:
     name: str
     carriageway: Carriageway
     points: tuple[tuple[float, float, float], ...]
+    #: Het wegvak-id van het NWB; daaraan hangen o.a. de maximumsnelheden van RWS (speedlimits.py).
+    wvk_id: int = 0
 
 
 def _carriageway(code: str | None) -> Carriageway:
@@ -117,18 +119,26 @@ def parse_features(features: list[dict[str, Any]]) -> list[RoadLine]:
             for i in kept
         )
         lines.append(
-            RoadLine(number, str(p.get("wegnrHmp") or number), _carriageway(p.get("posTvWol")), points)
+            RoadLine(
+                number,
+                str(p.get("wegnrHmp") or number),
+                _carriageway(p.get("posTvWol")),
+                points,
+                int(p.get("wvkId") or 0),
+            )
         )
     return lines
 
 
 def _to_cache(lines: list[RoadLine]) -> list[dict[str, Any]]:
-    return [{"n": x.number, "h": x.name, "c": x.carriageway.value, "p": x.points} for x in lines]
+    return [
+        {"n": x.number, "h": x.name, "c": x.carriageway.value, "p": x.points, "w": x.wvk_id} for x in lines
+    ]
 
 
 def _from_cache(data: list[dict[str, Any]]) -> list[RoadLine]:
     return [
-        RoadLine(d["n"], d["h"], Carriageway(d["c"]), tuple(tuple(pt) for pt in d["p"]))  # type: ignore[misc]
+        RoadLine(d["n"], d["h"], Carriageway(d["c"]), tuple(tuple(pt) for pt in d["p"]), d.get("w", 0))  # type: ignore[misc]
         for d in data
     ]
 
@@ -146,7 +156,7 @@ def _download(client: httpx.Client) -> list[dict[str, Any]]:
                 "typeNames": "nwbwegen:wegvakken",
                 "outputFormat": "application/json",
                 "srsName": "EPSG:4326",
-                "propertyName": "wegnummer,wegnrHmp,posTvWol,beginkm,eindkm,geom",
+                "propertyName": "wvkId,wegnummer,wegnrHmp,posTvWol,beginkm,eindkm,geom",
                 "sortBy": "objectid",
                 "count": _PAGE,
                 "startIndex": start,

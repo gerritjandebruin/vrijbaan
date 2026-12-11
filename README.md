@@ -59,6 +59,9 @@ lijst in Flitsmeister, alleen wat er op jouw weg in jouw rijrichting aankomt:
   tijden uit de planning van NDW (bijvoorbeeld op de N9 bij Koedijk en Burgervlotbrug);
 - bij elke file hoeveel tijd hij kost ("+6 min", ten opzichte van 100 km/u), en naast
   "Vooruit" het totaal over alle files binnen 10, 20 of 30 km;
+- bovenaan de maximumsnelheid hier: het matrixbord van het laatste portaal, of anders het
+  verkeersbord langs de weg uit de wegkenmerken van Rijkswaterstaat, met het tijdvak
+  ("6-19 u 100, anders 130");
 - trajectcontroles: hoe ver tot het begin, of hoe ver nog tot het eind als je
   erin zit, met de maximumsnelheid. Bron is OpenStreetMap (© OpenStreetMap-
   bijdragers); erin rijden herkent de server op elke weg, vooruit kijken alleen

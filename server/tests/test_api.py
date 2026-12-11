@@ -219,3 +219,16 @@ def test_ahead_geeft_vertraging_per_file_en_in_totaal():
     # 700 m tegen gemiddeld 25 km/u in plaats van 100: 1,3 min.
     assert jam["delay_minutes"] == 1.3
     assert body["delay_minutes"] == 1.3
+
+
+def test_ahead_geeft_de_wettelijke_maximumsnelheid():
+    from vrijbaan.roads import RoadLine
+    from vrijbaan.speedlimits import SpeedLimitIndex, build_rules
+
+    with make_client() as client:
+        state = client.app.state.feed
+        lines = [RoadLine("2", "A2", R, ((52.0, 5.0, 10.0), (52.0, 5.05, 13.5)), 7)]
+        record = {"wvk_id": 7, "maxshd": "100", "van": 0, "naar": 3500, "lengte": 3500, "kenm_richt": "B"}
+        state.speed_limits = SpeedLimitIndex(build_rules([record], lines))
+        body = client.get("/api/ahead", params={"lat": 52.0, "lon": 5.005, "bearing": 90}).json()
+    assert (body["legal_speed_kmh"], body["legal_speed_note"]) == (100, None)

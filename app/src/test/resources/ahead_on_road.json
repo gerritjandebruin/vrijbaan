@@ -30,6 +30,8 @@
  },
  "direction_known": true,
  "speed_here_kmh": 99.0,
+ "legal_speed_kmh": 100,
+ "legal_speed_note": "6-19 u 100, anders 130",
  "sign_here_kmh": null,
  "lookahead_km": 20.0,
  "profile": [

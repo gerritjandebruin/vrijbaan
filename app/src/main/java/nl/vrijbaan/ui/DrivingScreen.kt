@@ -177,6 +177,9 @@ private fun RoadAheadContent(
                 if (section.isHere && sectionProgress != null) SectionProgressCard(sectionProgress) else SectionControlCard(section)
             }
         }
+        if (ahead.signHereKmh != null || ahead.legalSpeedKmh != null) {
+            item { SpeedHere(ahead) }
+        }
         item { ProfileSection(ahead, lookaheadKm, onLookaheadChange) }
         val timeline = ahead.timeline
         if (timeline.isEmpty()) {
@@ -190,6 +193,29 @@ private fun RoadAheadContent(
                 is SlowStretch -> StretchRow(item, first, last)
                 is IncidentAhead -> IncidentRow(item, first, last)
                 is BridgeAhead -> BridgeRow(item, first, last)
+            }
+        }
+    }
+}
+
+/**
+ * Hoe hard je hier mag: het matrixbord van het laatste portaal als dat een snelheid toont, anders het
+ * verkeersbord langs de weg (RWS), met het tijdvak eronder als dat er is ("6-19 u 100, anders 130").
+ */
+@Composable
+private fun SpeedHere(ahead: RoadAhead) {
+    val matrix = ahead.signHereKmh
+    val kmh = matrix ?: ahead.legalSpeedKmh ?: return
+    Row(modifier = Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        SpeedSign(kmh, 56.dp)
+        Spacer(Modifier.width(14.dp))
+        Column {
+            Text(
+                stringResource(if (matrix != null) R.string.speed_here_matrix else R.string.speed_here_legal),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            ahead.legalSpeedNote?.takeIf { matrix == null }?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

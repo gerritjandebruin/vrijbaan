@@ -207,6 +207,10 @@ data class AheadResponse(
     @SerialName("speed_here_kmh") val speedHereKmh: Double? = null,
     @SerialName("lane_speeds_here") val laneSpeedsHere: List<LaneSpeed> = emptyList(),
     @SerialName("sign_here_kmh") val signHereKmh: Int? = null,
+    /** Het verkeersbord langs de weg (RWS, per wegvak), met tijdvak toegepast; null buiten de rijkswegen. */
+    @SerialName("legal_speed_kmh") val legalSpeedKmh: Int? = null,
+    /** Bijv. "6-19 u 100, anders 130"; null zonder tijdvak. */
+    @SerialName("legal_speed_note") val legalSpeedNote: String? = null,
     @SerialName("lookahead_km") val lookaheadKm: Double = 20.0,
     val profile: List<SpeedBucket> = emptyList(),
     /** Leeg bij een server die dit nog niet stuurt; dan tekent de app [profile]. */
@@ -226,6 +230,8 @@ data class AheadResponse(
             speedHereKmh = speedHereKmh,
             laneSpeedsHere = laneSpeedsHere,
             signHereKmh = signHereKmh,
+            legalSpeedKmh = legalSpeedKmh,
+            legalSpeedNote = legalSpeedNote,
             lookaheadKm = lookaheadKm,
             profile = profile,
             speedPoints = speedPoints,
@@ -255,6 +261,8 @@ data class RoadAhead(
     val bridges: List<BridgeAhead> = emptyList(),
     /** Extra reistijd over alle files en langzame stukken binnen [lookaheadKm]. */
     val delayMinutes: Double = 0.0,
+    val legalSpeedKmh: Int? = null,
+    val legalSpeedNote: String? = null,
 ) {
     /** Alles voor de tijdlijn op afstand: portalen, files, losse incidenten en bruggen. */
     val timeline: List<AheadItem> get() = (items + incidents + bridges).sortedBy { it.distanceKm }

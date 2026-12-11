@@ -51,4 +51,6 @@ class Settings:
     sections_max_age_seconds: float = 7 * 24 * 3600
     #: Hoe oud de weglijnen uit het NWB mogen worden; RWS werkt het NWB maandelijks bij.
     network_max_age_seconds: float = 7 * 24 * 3600
+    #: Hoe oud de maximumsnelheden van RWS mogen worden; RWS werkt ze maandelijks bij.
+    speed_limits_max_age_seconds: float = 7 * 24 * 3600
     cors_origins: list[str] = field(default_factory=_origins)

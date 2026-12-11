@@ -227,6 +227,13 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
                     await asyncio.to_thread(state.load_network)
                 except Exception as e:  # noqa: BLE001 - de vorige weglijnen blijven in gebruik
                     log.warning("NWB ophalen mislukt: %s", e)
+            # Na de NWB-weglijnen: de snelheden hangen aan hun wegvak-id.
+            if state.network_loaded_at is not None and state.speed_limits_due():
+                try:
+                    await asyncio.to_thread(state.load_speed_limits)
+                except Exception as e:  # noqa: BLE001 - zonder maximumsnelheden werkt de rest gewoon
+                    log.warning("Maximumsnelheden ophalen mislukt: %s", e)
+                    state.speed_limits_loaded_at = time.time() - settings.speed_limits_max_age_seconds + 3600
             if state.sections_due():
                 try:
                     await asyncio.to_thread(state.load_sections)
@@ -244,6 +251,12 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
         except Exception as e:  # noqa: BLE001
             log.warning("NWB ophalen mislukt: %s", e)
             state.network_loaded_at = time.time() - settings.network_max_age_seconds + 3600
+        # Meteen erna de maximumsnelheden (aan de wegvak-id's); daarna wekelijks in keep_sections.
+        try:
+            await asyncio.to_thread(state.load_speed_limits)
+        except Exception as e:  # noqa: BLE001
+            log.warning("Maximumsnelheden ophalen mislukt: %s", e)
+            state.speed_limits_loaded_at = time.time() - settings.speed_limits_max_age_seconds + 3600
         while state.snapshot.matcher is None:
             try:
                 await asyncio.to_thread(state.load_location_table)
@@ -365,6 +378,7 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             "incidents": len(snap.incidents),
             "bridges": len(state.bridges),
             "situations_age_seconds": _age(state.situations_published_at),
+            "speed_limit_rules": len(state.speed_limits),
             "last_error": state.last_error,
             "last_refresh_seconds": _r(state.last_refresh_seconds, 2),
             "bytes_downloaded": state.client.bytes_downloaded,
@@ -411,6 +425,7 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             position, snap.signals, snap.speeds, snap.incidents
         )
         here = state.places.describe(position.road, position.kilometer, position.carriageway)
+        legal = state.speed_limits.at(position.road, position.carriageway, position.kilometer)
         return {
             **base,
             "status": "on_road",
@@ -435,6 +450,10 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             "speed_here_kmh": _r(result.speed_here_kmh, 0),
             "lane_speeds_here": _lanes(result.lane_speeds_here),
             "sign_here_kmh": result.sign_here_kmh,
+            # Wat het verkeersbord langs de weg zegt (RWS, per wegvak), met het tijdvak toegepast; een
+            # matrixbord (`sign_here_kmh`) gaat voor.
+            "legal_speed_kmh": legal.kmh,
+            "legal_speed_note": legal.note,
             "lookahead_km": result.lookahead_km,
             "profile": [
                 {
