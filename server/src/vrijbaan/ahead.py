@@ -100,6 +100,8 @@ class SlowStretch:
     lane_speeds: tuple[tuple[int, float], ...] = ()
     #: Waarom het hier vaststaat, als NDW een incident of werk in uitvoering meldt.
     cause: IncidentKind | None = None
+    #: Hoeveel langer je erover doet dan met [REFERENCE_SPEED_KMH], vanaf je positie.
+    delay_minutes: float = 0.0
 
     @property
     def length_km(self) -> float:
@@ -127,6 +129,27 @@ CAUSE_BEYOND_STRETCH_KM = 1.0
 CAUSE_BEFORE_STRETCH_KM = 0.3
 #: Een rood kruis staat vóór de plek waar de strook dicht is, tot een paar km ervoor.
 CAUSE_BEYOND_CLOSURE_KM = 2.0
+#: Waarmee de vertraging vergeleken wordt: de maximumsnelheid overdag op de meeste snelwegen. Langzaam
+#: verkeer op een weg met 80 km/u telt zo iets te zwaar, maar dat blijft onder de minuut die de app toont.
+REFERENCE_SPEED_KMH = 100.0
+#: Onder deze snelheid rekent de reistijd met deze snelheid: één stilstaande lus is geen uur vertraging.
+MIN_SPEED_KMH = 5.0
+
+
+def delay_minutes(points: list[tuple[float, float]]) -> float:
+    """Extra reistijd over een reeks (afstand km, km/u) vanaf je positie (afstand 0).
+
+    Tussen twee meetpunten geldt het gemiddelde van beide; een stuk achter je telt niet.
+    """
+    total = 0.0
+    for (d1, v1), (d2, v2) in zip(points, points[1:], strict=False):
+        start, end = max(d1, 0.0), d2
+        if end <= start:
+            continue
+        speed = max((v1 + v2) / 2, MIN_SPEED_KMH)
+        if speed < REFERENCE_SPEED_KMH:
+            total += (end - start) * (60.0 / speed - 60.0 / REFERENCE_SPEED_KMH)
+    return total
 
 
 @dataclass(frozen=True)
@@ -152,6 +175,11 @@ class RoadAhead:
     points: tuple[tuple[float, float], ...] = ()
     #: Losse incidenten vóór je, die geen reden bij een file of afsluiting zijn geworden.
     incidents: tuple[IncidentAhead, ...] = ()
+
+    @property
+    def delay_minutes(self) -> float:
+        """Opgeteld over alle files en langzame stukken vóór je."""
+        return sum(i.delay_minutes for i in self.items if isinstance(i, SlowStretch))
 
     @property
     def direction_known(self) -> bool:
@@ -381,6 +409,7 @@ class RoadAheadBuilder:
                         min_speed_kmh=min(speeds),
                         level=group_level,
                         lane_speeds=_lane_averages(p[0] for p in group),
+                        delay_minutes=delay_minutes([(p[1], p[0].speed_kmh) for p in group]),
                     )
                 )
             group.clear()

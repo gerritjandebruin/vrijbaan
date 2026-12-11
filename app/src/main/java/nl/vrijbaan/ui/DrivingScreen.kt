@@ -60,6 +60,7 @@ import nl.vrijbaan.api.SectionControl
 import nl.vrijbaan.api.SignalAspect
 import nl.vrijbaan.api.SlowStretch
 import nl.vrijbaan.api.SpeedLevel
+import nl.vrijbaan.api.delayText
 import nl.vrijbaan.driving.LocationStatus
 import nl.vrijbaan.driving.SectionProgress
 import androidx.compose.foundation.background
@@ -199,11 +200,19 @@ private fun RoadAheadContent(
 private fun ProfileSection(ahead: RoadAhead, lookaheadKm: Int, onLookaheadChange: (Int) -> Unit) {
     Column(modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.ahead_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
+            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.ahead_title), style = MaterialTheme.typography.titleMedium)
+                // Wat alle files samen kosten: het getal waarmee je kiest tussen doorrijden en afslaan.
+                delayText(ahead.delayMinutes)?.let {
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        it.replace(' ', '\u00A0'),
+                        style = NumberStyle.copy(fontSize = TIMELINE_NUMBER_SP),
+                        color = VrijbaanTheme.traffic.jam,
+                        maxLines = 1,
+                    )
+                }
+            }
             val options = listOf(10, 20, 30)
             SingleChoiceSegmentedButtonRow(modifier = Modifier.height(44.dp)) {
                 options.forEachIndexed { index, km ->
@@ -575,6 +584,10 @@ private fun StretchRow(stretch: SlowStretch, first: Boolean, last: Boolean) {
                     stretch.causeLabel?.let {
                         withStyle(SpanStyle(color = muted)) { append(" · ") }
                         withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(it.replace(' ', '\u00A0')) }
+                    }
+                    delayText(stretch.delayMinutes)?.let {
+                        withStyle(SpanStyle(color = muted)) { append(" · ") }
+                        withStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold)) { append(it.replace(' ', '\u00A0')) }
                     }
                 },
                 style = MaterialTheme.typography.titleMedium,

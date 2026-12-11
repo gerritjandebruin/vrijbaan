@@ -33,6 +33,7 @@ import nl.vrijbaan.api.GantryAhead
 import nl.vrijbaan.api.RoadAhead
 import nl.vrijbaan.api.SectionControl
 import nl.vrijbaan.api.SlowStretch
+import nl.vrijbaan.api.delayText
 import nl.vrijbaan.api.SpeedLevel
 import nl.vrijbaan.api.Tracker
 import nl.vrijbaan.api.VrijbaanApi
@@ -264,7 +265,8 @@ class DrivingService : Service() {
             is SlowStretch -> {
                 val what = if (first.level == SpeedLevel.JAM) "File" else "Langzaam"
                 val where = if (first.isHere || first.distanceKm < 0.05) "hier" else "over ${km(first.distanceKm)}"
-                "$what $where · ${first.averageSpeedKmh.roundToInt()} km/u" + (first.causeLabel?.let { " · $it" } ?: "")
+                "$what $where · ${first.averageSpeedKmh.roundToInt()} km/u" +
+                    (delayText(first.delayMinutes)?.let { " · $it" } ?: "") + (first.causeLabel?.let { " · $it" } ?: "")
             }
             is GantryAhead -> "Afsluiting over ${km(first.distanceKm)}" + (first.causeLabel?.let { " · $it" } ?: "")
             else -> getString(R.string.nothing_ahead, ahead.lookaheadKm.roundToInt().toString())

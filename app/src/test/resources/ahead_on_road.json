@@ -260,6 +260,7 @@
    "near": {"label": "bij afrit 3 Koedijk", "name": "Koedijk", "kind": "EXIT", "km": 11.4}
   }
  ],
+ "delay_minutes": 15.2,
  "items": [
   {
    "type": "gantry",
@@ -357,6 +358,7 @@
    "level": "jam",
    "cause": "accident",
    "cause_label": "ongeval",
+   "delay_minutes": 13.4,
    "is_here": false,
    "average_speed_kmh": 10.3,
    "min_speed_kmh": 3.1,

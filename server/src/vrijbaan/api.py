@@ -115,6 +115,7 @@ def _item(ahead: RoadAhead, item: GantryAhead | SlowStretch) -> dict[str, Any]:
         "average_speed_kmh": _r(item.average_speed_kmh, 1),
         "min_speed_kmh": _r(item.min_speed_kmh, 1),
         "lanes": _lanes(item.lane_speeds),
+        "delay_minutes": _r(item.delay_minutes, 1),
     }
 
 
@@ -453,6 +454,8 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
                 _bridge(b, state.places, position.road)
                 for b in bridges_ahead(state.bridges, position, lookahead, time.time())
             ],
+            # Extra reistijd over alle files en langzame stukken binnen lookahead, ten opzichte van 100 km/u.
+            "delay_minutes": _r(result.delay_minutes, 1),
             # Los van items, zodat een app die dit nog niet kent het antwoord gewoon kan lezen.
             "section_controls": _sections(
                 state.section_index().find(lat, lon, bearing, position, lookahead), result

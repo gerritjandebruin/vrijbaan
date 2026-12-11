@@ -1,5 +1,6 @@
 package nl.vrijbaan.api
 
+import kotlin.math.roundToInt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -94,6 +95,8 @@ data class SlowStretch(
     val lanes: List<LaneSpeed> = emptyList(),
     /** Waarom het hier vaststaat, bijv. "ongeval"; null als NDW het niet meldt. */
     @SerialName("cause_label") val causeLabel: String? = null,
+    /** Extra reistijd vanaf je positie ten opzichte van 100 km/u; 0 bij een server die dit nog niet stuurt. */
+    @SerialName("delay_minutes") val delayMinutes: Double = 0.0,
 ) : AheadItem {
     val lengthKm: Double get() = untilDistanceKm - distanceKm
 }
@@ -211,6 +214,7 @@ data class AheadResponse(
     val items: List<AheadItem> = emptyList(),
     val incidents: List<IncidentAhead> = emptyList(),
     val bridges: List<BridgeAhead> = emptyList(),
+    @SerialName("delay_minutes") val delayMinutes: Double = 0.0,
     @SerialName("section_controls") val sectionControls: List<SectionControl> = emptyList(),
 ) {
     fun roadAhead(): RoadAhead? {
@@ -229,6 +233,7 @@ data class AheadResponse(
             sectionControls = sectionControls,
             incidents = incidents,
             bridges = bridges,
+            delayMinutes = delayMinutes,
         )
     }
 }
@@ -248,10 +253,15 @@ data class RoadAhead(
     val speedPoints: List<SpeedPoint> = emptyList(),
     val incidents: List<IncidentAhead> = emptyList(),
     val bridges: List<BridgeAhead> = emptyList(),
+    /** Extra reistijd over alle files en langzame stukken binnen [lookaheadKm]. */
+    val delayMinutes: Double = 0.0,
 ) {
     /** Alles voor de tijdlijn op afstand: portalen, files, losse incidenten en bruggen. */
     val timeline: List<AheadItem> get() = (items + incidents + bridges).sortedBy { it.distanceKm }
 }
+
+/** "+6 min", of null onder de minuut: een halve minuut is ruis. */
+fun delayText(minutes: Double): String? = minutes.roundToInt().takeIf { it >= 1 }?.let { "+$it min" }
 
 @Serializable
 data class Closure(

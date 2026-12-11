@@ -97,7 +97,7 @@ class AheadAlerts(private val radiusKm: Double = 2.0) {
             id = key,
             title = "File over ${distanceText(item.distanceKm)}" + (item.causeLabel?.let { " · $it" } ?: ""),
             spoken = "File over ${distanceSpoken(item.distanceKm)}, ${item.averageSpeedKmh.roundToInt()} kilometer per uur" +
-                (item.causeLabel?.let { ", $it" } ?: "") + ".",
+                (item.causeLabel?.let { ", $it" } ?: "") + delaySpoken(item.delayMinutes) + ".",
         )
         is BridgeAhead -> Alert(
             id = key,
@@ -125,6 +125,10 @@ class AheadAlerts(private val radiusKm: Double = 2.0) {
         }
         else -> error("onbekend item")
     }
+
+    /** ", 6 minuten vertraging" vanaf 2 minuten; korter is het niet waard om te zeggen. */
+    private fun delaySpoken(minutes: Double): String =
+        minutes.roundToInt().takeIf { it >= 2 }?.let { ", $it minuten vertraging" } ?: ""
 
     private fun distanceText(km: Double): String =
         if (km < 1.0) "${((km * 1000) / 100).roundToInt() * 100} m" else String.format(DUTCH, "%.1f km", km)
