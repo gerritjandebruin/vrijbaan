@@ -2,6 +2,7 @@ package nl.vrijbaan
 
 import nl.vrijbaan.api.Carriageway
 import nl.vrijbaan.api.GantryAhead
+import nl.vrijbaan.api.IncidentAhead
 import nl.vrijbaan.api.LaneSign
 import nl.vrijbaan.api.PlaceHere
 import nl.vrijbaan.api.RoadAhead
@@ -17,7 +18,7 @@ import org.junit.Test
 
 class AheadAlertsTest {
 
-    private fun ahead(km: Double, vararg items: nl.vrijbaan.api.AheadItem) = RoadAhead(
+    private fun ahead(km: Double, vararg items: nl.vrijbaan.api.AheadItem, incidents: List<IncidentAhead> = emptyList()) = RoadAhead(
         position = RoadPosition("A2", Carriageway.RIGHT, km),
         place = PlaceHere(),
         directionKnown = true,
@@ -26,6 +27,7 @@ class AheadAlertsTest {
         lookaheadKm = 20.0,
         profile = emptyList(),
         items = items.toList(),
+        incidents = incidents,
     )
 
     private fun jam(at: Double, from: Double) =
@@ -40,6 +42,24 @@ class AheadAlertsTest {
         assertEquals("File over 1,5 kilometer, 23 kilometer per uur.", alert.spoken)
         // Dichterbij, en de filekop is iets opgeschoven: geen tweede melding.
         assertNull(alerts.check(ahead(54.5, jam(55.1, 54.5))))
+    }
+
+    @Test
+    fun jamNamesItsCause() {
+        val alert = AheadAlerts().check(ahead(53.5, jam(55.0, 53.5).copy(causeLabel = "ongeval")))!!
+        assertEquals("File over 1,5 km · ongeval", alert.title)
+        assertEquals("File over 1,5 kilometer, 23 kilometer per uur, ongeval.", alert.spoken)
+    }
+
+    @Test
+    fun accidentWithoutJamWarnsBreakdownDoesNot() {
+        val accident = IncidentAhead(1.2, 1.2, 51.2, kind = "accident", label = "ongeval")
+        val breakdown = IncidentAhead(0.8, 0.8, 50.8, kind = "breakdown", label = "pechgeval")
+        val alerts = AheadAlerts()
+        val alert = alerts.check(ahead(50.0, incidents = listOf(breakdown, accident)))!!
+        assertEquals("Ongeval over 1,2 km", alert.title)
+        assertEquals("Over 1,2 kilometer: ongeval.", alert.spoken)
+        assertNull(alerts.check(ahead(50.1, incidents = listOf(breakdown, accident))))
     }
 
     @Test

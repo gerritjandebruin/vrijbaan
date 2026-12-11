@@ -18,7 +18,7 @@ from vrijbaan.ndw import (
     parse_matrix_signals,
     parse_speed_measurements,
 )
-from vrijbaan.ndw.client import INCIDENTS, MATRIX_SIGNALS, NOT_MODIFIED, TRAFFIC_SPEED
+from vrijbaan.ndw.client import MATRIX_SIGNALS, NOT_MODIFIED, SITUATIONS, TRAFFIC_SPEED
 
 FIXTURES = Path(__file__).parent / "fixtures"
 R, L, U = Carriageway.RIGHT, Carriageway.LEFT, Carriageway.UNKNOWN
@@ -336,7 +336,7 @@ def test_feeds_worden_los_van_elkaar_bijgehouden():
     cache.remember(TRAFFIC_SPEED, '"snelheden"', None)
     assert cache.request_headers(MATRIX_SIGNALS)["If-None-Match"] == '"borden"'
     assert cache.request_headers(TRAFFIC_SPEED)["If-None-Match"] == '"snelheden"'
-    assert cache.request_headers(INCIDENTS) == {}
+    assert cache.request_headers(SITUATIONS) == {}
 
 
 def test_clear_vergeet_alles():

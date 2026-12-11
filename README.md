@@ -25,7 +25,7 @@ gzip-gecomprimeerde DATEX II-XML-feeds. Deze app gebruikt:
 | `Matrixsignaalinformatie.xml.gz` | Actuele stand van alle matrixborden (rood kruis = strook dicht) | ✅ in gebruik |
 | `trafficspeed.xml.gz` | Snelheden/intensiteiten per meetlocatie (filedetectie) | ✅ in gebruik |
 | `measurement.xml.gz` | Configuratietabel: locaties (weg, rijbaan, km, lat/lon) van alle meetlocaties | ✅ in gebruik |
-| `incidents.xml.gz` | Actuele incidenten (context bij een afsluiting) | 🔜 gepland |
+| `actueel_beeld.xml.gz` | Incidenten en werk in uitvoering (reden bij een file of afsluiting) | ✅ in gebruik |
 
 De app haalt beide feeds parallel op en parseert ze streamend (SAX, want de
 bestanden zijn groot). Uit de matrixborden komen de afsluitingen (rood kruis,
@@ -51,6 +51,9 @@ lijst in Flitsmeister, alleen wat er op jouw weg in jouw rijrichting aankomt:
   verkeer (< 80 km/u) of file (< 50 km/u), met de gemiddelde snelheid per
   rijstrook (links de linkerstrook), zodat je bij een afritfile ziet welke
   strook vaststaat. Bovenaan staat hetzelfde voor het meetpunt waar je nu bent.
+- bij een file of afgesloten strook de reden als NDW die meldt (ongeval, pechgeval,
+  stilstaand voertuig, voorwerp op de weg, werkzaamheden), en een ongeval of pechgeval
+  vóór je ook los, voordat de meetlussen het als file zien;
 - trajectcontroles: hoe ver tot het begin, of hoe ver nog tot het eind als je
   erin zit, met de maximumsnelheid. Bron is OpenStreetMap (© OpenStreetMap-
   bijdragers); erin rijden herkent de server op elke weg, vooruit kijken alleen
@@ -272,7 +275,7 @@ schrijft de eerste 512 KB van elke feed naar `build/ndw-samples/`.
 ## Roadmap
 
 1. **Voorspellen**: historische patronen (spitsstroken, wegwerkzaamheden uit
-   `incidents.xml.gz`) gebruiken om afsluitingen te voorspellen vóór je in de
+   `actueel_beeld.xml.gz`) gebruiken om afsluitingen te voorspellen vóór je in de
    file staat.
 2. **Kaartweergave** (coördinaten zitten al in `LocationTable`) en
    notificaties op je route.

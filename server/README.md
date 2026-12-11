@@ -100,6 +100,17 @@ bekend zijn. De meetlussen meten per strook; welke `measuredValue index` bij wel
 in de configuratietabel (alleen de snelheid voor alle voertuigen telt, een spitsstrook komt rechts naast
 de hoogste strook).
 
+`cause` en `cause_label` bij een file of een portaal met een afgesloten strook zeggen waarom:
+`accident` (ongeval), `breakdown` (pechgeval), `vehicle` (stilstaand voertuig), `obstruction` (voorwerp op
+de weg) of `roadworks` (werkzaamheden); `null` als er niets gemeld is. `incidents` zijn ongevallen,
+pechgevallen, stilstaande voertuigen en voorwerpen vóór je die geen reden bij een file of afsluiting zijn
+geworden (`type`, `distance_km`, `km`, `kind`, `label`); werkzaamheden staan alleen als reden, want
+werkvakken liggen er soms een jaar. Bron is de NDW-feed `actueel_beeld` (DATEX II 3, elke minuut;
+`ndw/situations.py`). Elk record heeft coördinaten, en `incidents.py` koppelt die met dezelfde
+wegkoppeling als de GPS aan weg, rijbaan en kilometer. Een incident hoort bij een file als het tussen
+300 m vóór het begin en 1 km voorbij de kop ligt, bij een afsluiting tot 2 km voorbij het portaal; bij
+meer dan één wint ongeval boven pechgeval, stilstaand voertuig, voorwerp en werkzaamheden.
+
 `section_controls` zijn de trajectcontroles waar je in rijdt (`is_here`, met `until_distance_km` tot
 het eind) of die op jouw weg en rijbaan binnen `lookahead` beginnen, ook bij `off_road`. Ze staan los
 van `items`, zodat een client die ze niet kent het antwoord gewoon leest. Bron is OpenStreetMap

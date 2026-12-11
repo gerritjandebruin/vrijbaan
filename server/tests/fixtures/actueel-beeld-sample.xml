@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<mc:messageContainer xmlns:sit="http://datex2.eu/schema/3/situation" xmlns:mc="http://datex2.eu/schema/3/messageContainer" xmlns:loc="http://datex2.eu/schema/3/locationReferencing" xmlns:com="http://datex2.eu/schema/3/common" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" modelBaseVersion="3">
+<mc:payload xsi:type="sit:SituationPublication" lang="nl">
+<sit:situation id="NDW06_1">
+<sit:situationRecord xsi:type="sit:Accident" id="NDW06_1_1" version="1">
+<sit:validity><com:validityStatus>definedByValidityTimeSpec</com:validityStatus><com:validityTimeSpecification><com:overallStartTime>2026-12-11T20:14:30.787323876Z</com:overallStartTime></com:validityTimeSpecification></sit:validity>
+<sit:locationReference xsi:type="loc:PointLocation"><loc:supplementaryPositionalDescription><loc:carriageway><loc:carriageway>mainCarriageway</loc:carriageway></loc:carriageway></loc:supplementaryPositionalDescription><loc:pointByCoordinates><loc:bearing>336</loc:bearing><loc:pointCoordinates><loc:latitude>52.135143</loc:latitude><loc:longitude>5.0088854</loc:longitude></loc:pointCoordinates></loc:pointByCoordinates></sit:locationReference>
+<sit:accidentType>other</sit:accidentType>
+</sit:situationRecord>
+</sit:situation>
+<sit:situation id="RWS01_2">
+<sit:situationRecord xsi:type="sit:RoadOrCarriagewayOrLaneManagement" id="RWS01_2_1" version="3">
+<sit:validity><com:validityTimeSpecification><com:overallStartTime>2026-12-09T09:00:00Z</com:overallStartTime><com:overallEndTime>2027-12-15T14:00:00Z</com:overallEndTime></com:validityTimeSpecification></sit:validity>
+<sit:cause><sit:causeType>roadMaintenance</sit:causeType></sit:cause>
+<sit:locationReference xsi:type="loc:ItineraryByIndexedLocations"><loc:locationContainedInItinerary index="0"><loc:location xsi:type="loc:LinearLocation"><loc:supplementaryPositionalDescription><loc:carriageway><loc:carriageway>mainCarriageway</loc:carriageway><loc:originalNumberOfLanes>3</loc:originalNumberOfLanes></loc:carriageway></loc:supplementaryPositionalDescription><loc:gmlLineString srsName="WGS 84"><loc:posList>50.971764 5.787809 50.972271 5.78776 50.973256 5.787588</loc:posList></loc:gmlLineString></loc:location></loc:locationContainedInItinerary></sit:locationReference>
+<sit:roadOrCarriagewayOrLaneManagementType>laneClosures</sit:roadOrCarriagewayOrLaneManagementType>
+</sit:situationRecord>
+</sit:situation>
+<sit:situation id="RWS01_3">
+<sit:situationRecord xsi:type="sit:ReroutingManagement" id="RWS01_3_1" version="1">
+<sit:cause><sit:causeType>roadMaintenance</sit:causeType></sit:cause>
+<sit:locationReference xsi:type="loc:PointLocation"><loc:supplementaryPositionalDescription><loc:carriageway><loc:carriageway>entrySlipRoad</loc:carriageway></loc:carriageway></loc:supplementaryPositionalDescription><loc:pointByCoordinates><loc:pointCoordinates><loc:latitude>50.979046</loc:latitude><loc:longitude>5.7844963</loc:longitude></loc:pointCoordinates></loc:pointByCoordinates></sit:locationReference>
+<sit:reroutingManagementType>followDiversionSigns</sit:reroutingManagementType>
+<sit:alternativeRoute xsi:type="loc:ItineraryByIndexedLocations"><loc:locationContainedInItinerary index="0"><loc:location xsi:type="loc:LinearLocation"><loc:gmlLineString><loc:posList>51.0 5.0 51.1 5.1</loc:posList></loc:gmlLineString></loc:location></loc:locationContainedInItinerary></sit:alternativeRoute>
+</sit:situationRecord>
+</sit:situation>
+</mc:payload>
+</mc:messageContainer>
