@@ -91,4 +91,6 @@
     <string name="diagnostics_marked">Gemarkeerd</string>
     <string name="bridge_open_until">Brug open tot %1$s</string>
     <string name="bridge_opens">Brug open %1$s–%2$s</string>
+    <string name="speed_here_legal">Maximumsnelheid</string>
+    <string name="speed_here_matrix">Matrixbord</string>
 </resources>

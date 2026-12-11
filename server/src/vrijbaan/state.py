@@ -27,6 +27,7 @@ from .position import RoadMatcher
 from .roads import RoadLine, fetch_network
 from .sections import Section, SectionIndex, fetch_sections
 from .settings import Settings
+from .speedlimits import SpeedLimitIndex, build_rules, fetch_speed_records
 
 log = logging.getLogger(__name__)
 _detector = JamDetector()
@@ -77,6 +78,9 @@ class FeedState:
         self.sections_loaded_at: float | None = None
         self.network: list[RoadLine] = []
         self.network_loaded_at: float | None = None
+        self.speed_records: list[dict] = []
+        self.speed_limits = SpeedLimitIndex([])
+        self.speed_limits_loaded_at: float | None = None
         self._section_index: SectionIndex | None = None
         self.situations: list[Situation] = []
         self.bridge_openings: list[Situation] = []
@@ -110,10 +114,12 @@ class FeedState:
 
     def load_network(self) -> None:
         """De hoofdrijbanen uit het NWB (gecachet, hooguit een week oud); bouwt de wegkoppeling opnieuw."""
+        # "-2": met het wegvak-id, waaraan de maximumsnelheden hangen; een oudere cache heeft het niet.
         self.network = fetch_network(
-            self.settings.data_dir / "nwb-hoofdrijbanen.json", self.settings.network_max_age_seconds
+            self.settings.data_dir / "nwb-hoofdrijbanen-2.json", self.settings.network_max_age_seconds
         )
         self.network_loaded_at = time.time()
+        self.speed_limits = SpeedLimitIndex(build_rules(self.speed_records, self.network))
         log.info("NWB: %d hoofdrijbaanwegvakken", len(self.network))
         if self.snapshot.matcher is not None:
             matcher = RoadMatcher(self.snapshot.table, network=self.network)
@@ -121,6 +127,19 @@ class FeedState:
             with self._lock:
                 self.snapshot = replace(self.snapshot, matcher=matcher, incidents=incidents)
             self.bridges = resolve_bridges(self.bridge_openings, matcher)
+
+    def load_speed_limits(self) -> None:
+        """De maximumsnelheden van RWS (gecachet, hooguit een week oud), gekoppeld aan de NWB-weglijnen."""
+        self.speed_records = fetch_speed_records(
+            self.settings.data_dir / "maximumsnelheden.json", self.settings.speed_limits_max_age_seconds
+        )
+        self.speed_limits = SpeedLimitIndex(build_rules(self.speed_records, self.network))
+        self.speed_limits_loaded_at = time.time()
+        log.info("Maximumsnelheden: %d regels, %d gekoppeld", len(self.speed_records), len(self.speed_limits))
+
+    def speed_limits_due(self) -> bool:
+        loaded = self.speed_limits_loaded_at
+        return loaded is None or time.time() - loaded >= self.settings.speed_limits_max_age_seconds
 
     def network_due(self) -> bool:
         loaded = self.network_loaded_at

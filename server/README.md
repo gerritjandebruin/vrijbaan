@@ -67,7 +67,7 @@ of een sprong van meer dan 10 km begint opnieuw. De `road` uit de tracker geeft 
 30 m voorsprong (knooppunten).
 
 Welke weg en kilometer: op rijkswegen de hoofdrijbanen uit het NWB (`roads.py`; PDOK-WFS
-`nwbwegen:wegvakken`, ~6.100 wegvakken, wekelijks ververst en bewaard in `data/nwb-hoofdrijbanen.json`,
+`nwbwegen:wegvakken`, ~6.100 wegvakken, wekelijks ververst en bewaard in `data/nwb-hoofdrijbanen-2.json`,
 1 MB). Het NWB noemt de N9 "N9", de configuratietabel "A9"; de weglijn krijgt de naam uit de tabel, anders
 vallen borden en meetpunten weg. Op andere wegen lijnstukken tussen meetpunten van één rijbaan; meetpunten
 zonder rijbaan (verbindingswegen) vormen alleen een lijn op wegen die niets anders hebben.
@@ -122,6 +122,15 @@ Koedijk en Burgervlotbrug; de rest ligt in provinciale en gemeentelijke wegen.
 (de maximumsnelheid overdag op de meeste snelwegen); tussen twee meetpunten geldt het gemiddelde van
 beide, en onder 5 km/u telt 5 km/u. Bovenin het antwoord staat `delay_minutes` opgeteld over alle files en
 langzame stukken binnen `lookahead`.
+
+`legal_speed_kmh` is de maximumsnelheid van het verkeersbord langs de weg op jouw rijbaan, met een
+tijdvak al toegepast in Nederlandse tijd; `legal_speed_note` geeft het tijdvak ("6-19 u 100, anders 130"),
+anders `null`. Een matrixbord (`sign_here_kmh`) gaat voor. Bron is het Wegkenmerkenbestand van
+Rijkswaterstaat (WFS `maximum_snelheden_wegen:maximum_snelheden_per_wegvak`, alleen hoofdrijbanen van
+rijkswegen, ~13.400 regels, wekelijks ververst en bewaard in `data/maximumsnelheden.json`;
+`speedlimits.py`). Elke regel hangt aan een NWB-wegvak-id, voor een deel van het wegvak (`van`-`naar`)
+en een of beide richtingen; via de NWB-weglijn wordt dat weg, rijbaan en kilometer. Zo is 98% van de
+rijkswegkilometers gedekt; buiten de rijkswegen is het `null`.
 
 `section_controls` zijn de trajectcontroles waar je in rijdt (`is_here`, met `until_distance_km` tot
 het eind) of die op jouw weg en rijbaan binnen `lookahead` beginnen, ook bij `off_road`. Ze staan los
