@@ -224,7 +224,7 @@ fun SpeedProfileBar(
         } else Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(40.dp)
+                .height(SPEED_BAR_HEIGHT)
                 .clip(RoundedCornerShape(8.dp)),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -240,7 +240,7 @@ fun SpeedProfileBar(
                         Text(
                             nl("%.0f", it),
                             color = Color.Black.copy(alpha = 0.78f),
-                            fontSize = 15.sp,
+                            fontSize = SPEED_BAR_NUMBER_SP,
                             fontWeight = FontWeight.Bold,
                             style = NumberStyle,
                             maxLines = 1,
@@ -267,15 +267,18 @@ fun SpeedProfileBar(
     }
 }
 
+private val SPEED_BAR_HEIGHT = 48.dp
+private val SPEED_BAR_NUMBER_SP = 19.sp
+
 /** Blokken op schaal; het getal alleen als het in het blok past, anders is het blok alleen kleur. */
 @Composable
 private fun SpeedBlocksBar(blocks: List<SpeedBlock>, lookaheadKm: Double) {
     val traffic = VrijbaanTheme.traffic
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val numberStyle = NumberStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold)
+    val numberStyle = NumberStyle.copy(fontSize = SPEED_BAR_NUMBER_SP, fontWeight = FontWeight.Bold)
     val gap = 2.dp
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(8.dp))) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(SPEED_BAR_HEIGHT).clip(RoundedCornerShape(8.dp))) {
         val total = maxWidth
         Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
             blocks.forEach { block ->
@@ -348,13 +351,14 @@ fun TimelineRail(color: Color, first: Boolean, last: Boolean, modifier: Modifier
     val rail = VrijbaanTheme.traffic.rail
     Box(modifier = modifier.width(20.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.width(3.dp).height(18.dp).background(if (first) Color.Transparent else rail))
+            Box(Modifier.width(3.dp).height(22.dp).background(if (first) Color.Transparent else rail))
             Spacer(Modifier.height(14.dp))
             Box(Modifier.width(3.dp).weight(1f).background(if (last) Color.Transparent else rail))
         }
+        // Op hoogte van het midden van de afstand ernaast (28 sp).
         Box(
             modifier = Modifier
-                .padding(top = 16.dp)
+                .padding(top = 20.dp)
                 .size(18.dp)
                 .background(MaterialTheme.colorScheme.background, CircleShape)
                 .padding(3.dp)
