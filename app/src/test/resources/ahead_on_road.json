@@ -248,6 +248,18 @@
    "label": "pechgeval"
   }
  ],
+ "bridges": [
+  {
+   "type": "bridge",
+   "distance_km": 6.4,
+   "until_distance_km": 6.4,
+   "km": 11.5,
+   "is_open": false,
+   "opens_at": 1760000400.0,
+   "closes_at": 1760000760.0,
+   "near": {"label": "bij afrit 3 Koedijk", "name": "Koedijk", "kind": "EXIT", "km": 11.4}
+  }
+ ],
  "items": [
   {
    "type": "gantry",

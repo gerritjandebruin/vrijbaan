@@ -197,3 +197,16 @@ def test_ahead_geeft_reden_bij_de_file_en_losse_incidenten():
     (stretch,) = [i for i in body["items"] if i["type"] == "slow"]
     assert (stretch["cause"], stretch["cause_label"]) == ("accident", "ongeval")
     assert [(i["kind"], i["label"]) for i in body["incidents"]] == [("breakdown", "pechgeval")]
+
+
+def test_ahead_geeft_bruggen_die_open_zijn():
+    from vrijbaan.bridges import Bridge, Opening
+
+    with make_client() as client:
+        state = client.app.state.feed
+        now = time.time()
+        state.bridges = [Bridge("NLX001", "A2", 13.0, (Opening(now - 60, now + 300),))]
+        body = client.get("/api/ahead", params={"lat": 52.0, "lon": 5.005, "bearing": 90}).json()
+    (bridge,) = body["bridges"]
+    assert bridge["type"] == "bridge" and bridge["is_open"]
+    assert bridge["km"] == 13.0

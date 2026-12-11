@@ -2,6 +2,7 @@ package nl.vrijbaan.driving
 
 import java.util.Locale
 import kotlin.math.roundToInt
+import nl.vrijbaan.api.BridgeAhead
 import nl.vrijbaan.api.GantryAhead
 import nl.vrijbaan.api.IncidentAhead
 import nl.vrijbaan.api.RoadAhead
@@ -37,6 +38,7 @@ class AheadAlerts(private val radiusKm: Double = 2.0) {
                 is SlowStretch -> if (item.level == SpeedLevel.JAM) "jam" else null
                 is GantryAhead -> if (item.hasClosure) "closure" else null
                 is IncidentAhead -> if (item.isHazard) "incident" else null
+                is BridgeAhead -> if (item.isOpen) "bridge" else null
             } ?: return@mapNotNull null
             val key = "$id-$road-$side-${(item.km * 2).roundToInt()}"
             key to item
@@ -96,6 +98,11 @@ class AheadAlerts(private val radiusKm: Double = 2.0) {
             title = "File over ${distanceText(item.distanceKm)}" + (item.causeLabel?.let { " · $it" } ?: ""),
             spoken = "File over ${distanceSpoken(item.distanceKm)}, ${item.averageSpeedKmh.roundToInt()} kilometer per uur" +
                 (item.causeLabel?.let { ", $it" } ?: "") + ".",
+        )
+        is BridgeAhead -> Alert(
+            id = key,
+            title = "Brug open over ${distanceText(item.distanceKm)}",
+            spoken = "Over ${distanceSpoken(item.distanceKm)} staat een brug open.",
         )
         is IncidentAhead -> Alert(
             id = key,

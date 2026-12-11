@@ -26,6 +26,7 @@ gzip-gecomprimeerde DATEX II-XML-feeds. Deze app gebruikt:
 | `trafficspeed.xml.gz` | Snelheden/intensiteiten per meetlocatie (filedetectie) | ✅ in gebruik |
 | `measurement.xml.gz` | Configuratietabel: locaties (weg, rijbaan, km, lat/lon) van alle meetlocaties | ✅ in gebruik |
 | `actueel_beeld.xml.gz` | Incidenten en werk in uitvoering (reden bij een file of afsluiting) | ✅ in gebruik |
+| `planningsfeed_brugopeningen.xml.gz` | Geplande brugopeningen, een etmaal vooruit | ✅ in gebruik |
 
 De app haalt beide feeds parallel op en parseert ze streamend (SAX, want de
 bestanden zijn groot). Uit de matrixborden komen de afsluitingen (rood kruis,
@@ -54,6 +55,8 @@ lijst in Flitsmeister, alleen wat er op jouw weg in jouw rijrichting aankomt:
 - bij een file of afgesloten strook de reden als NDW die meldt (ongeval, pechgeval,
   stilstaand voertuig, voorwerp op de weg, werkzaamheden), en een ongeval of pechgeval
   vóór je ook los, voordat de meetlussen het als file zien;
+- beweegbare bruggen op je weg die open staan of binnen een half uur opengaan, met de
+  tijden uit de planning van NDW (bijvoorbeeld op de N9 bij Koedijk en Burgervlotbrug);
 - trajectcontroles: hoe ver tot het begin, of hoe ver nog tot het eind als je
   erin zit, met de maximumsnelheid. Bron is OpenStreetMap (© OpenStreetMap-
   bijdragers); erin rijden herkent de server op elke weg, vooruit kijken alleen

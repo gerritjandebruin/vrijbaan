@@ -111,6 +111,13 @@ wegkoppeling als de GPS aan weg, rijbaan en kilometer. Een incident hoort bij ee
 300 m vóór het begin en 1 km voorbij de kop ligt, bij een afsluiting tot 2 km voorbij het portaal; bij
 meer dan één wint ongeval boven pechgeval, stilstaand voertuig, voorwerp en werkzaamheden.
 
+`bridges` zijn beweegbare bruggen op jouw weg binnen `lookahead` die nu open zijn (`is_open`) of binnen
+een half uur opengaan, met `opens_at` en `closes_at` (epoch-seconden) en `near` (plaatsnaam). Bron is de
+NDW-planningsfeed `planningsfeed_brugopeningen.xml.gz` (ongeveer een etmaal vooruit, elke 5 minuten
+opgehaald; `bridges.py`). Een brug telt alleen als zijn punt binnen 40 m van een weglijn ligt, en geldt
+dan voor beide rijrichtingen. Op wegen die Vrijbaan kent, zijn dat er een handvol, zoals de N9 bij
+Koedijk en Burgervlotbrug; de rest ligt in provinciale en gemeentelijke wegen.
+
 `section_controls` zijn de trajectcontroles waar je in rijdt (`is_here`, met `until_distance_km` tot
 het eind) of die op jouw weg en rijbaan binnen `lookahead` beginnen, ook bij `off_road`. Ze staan los
 van `items`, zodat een client die ze niet kent het antwoord gewoon leest. Bron is OpenStreetMap

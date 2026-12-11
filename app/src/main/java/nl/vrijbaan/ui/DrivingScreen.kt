@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.vrijbaan.R
+import nl.vrijbaan.api.BridgeAhead
 import nl.vrijbaan.api.GantryAhead
 import nl.vrijbaan.api.IncidentAhead
 import nl.vrijbaan.api.LaneSign
@@ -187,6 +188,7 @@ private fun RoadAheadContent(
                 is GantryAhead -> GantryRow(item, first, last)
                 is SlowStretch -> StretchRow(item, first, last)
                 is IncidentAhead -> IncidentRow(item, first, last)
+                is BridgeAhead -> BridgeRow(item, first, last)
             }
         }
     }
@@ -503,6 +505,33 @@ private fun GantryRow(gantry: GantryAhead, first: Boolean, last: Boolean) {
         }
     }
 }
+
+/** "Brug open tot 10:06" in de kleur van file, of "Brug open 10:54-11:00" als hij nog dicht is. */
+@Composable
+private fun BridgeRow(bridge: BridgeAhead, first: Boolean, last: Boolean) {
+    val traffic = VrijbaanTheme.traffic
+    val color = if (bridge.isOpen) traffic.jam else traffic.slow
+    TimelineRow(bridge.distanceKm, color, first, last) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                if (bridge.isOpen) {
+                    stringResource(R.string.bridge_open_until, clockTime(bridge.closesAt))
+                } else {
+                    stringResource(R.string.bridge_opens, clockTime(bridge.opensAt), clockTime(bridge.closesAt))
+                },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = color,
+            )
+            bridge.near?.let { PlaceLine(it.label) }
+        }
+    }
+}
+
+/** 10:06, in de tijdzone van het toestel. */
+fun clockTime(epochSeconds: Double): String =
+    java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+        .format(java.time.Instant.ofEpochSecond(epochSeconds.toLong()).atZone(java.time.ZoneId.systemDefault()))
 
 /** Een ongeval of pechgeval zonder file: één woord, in de kleur van "langzaam" bij gevaar. */
 @Composable
