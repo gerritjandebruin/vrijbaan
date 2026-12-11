@@ -115,7 +115,8 @@ export type Ahead =
   | {
       status: 'off_road' | 'awaiting_data';
       updated_at: number | null;
-      tracker: null;
+      /** Bij off_road de tracker die je meestuurde, zodat een kort gat de rijrichting niet wist. */
+      tracker: Tracker | null;
       /** Ook naast de snelweg (N-weg zonder meetlussen) kun je in een trajectcontrole rijden. */
       section_controls?: SectionControl[];
     };

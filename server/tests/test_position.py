@@ -11,6 +11,7 @@ from vrijbaan.model import (
     SiteLocation,
 )
 from vrijbaan.position import AheadFinder, DirectionTracker, RoadMatcher, RoadPosition
+from vrijbaan.roads import RoadLine
 
 R, L, U = Carriageway.RIGHT, Carriageway.LEFT, Carriageway.UNKNOWN
 
@@ -77,6 +78,67 @@ def test_meer_dan_100_meter_naast_de_weg_is_geen_match():
     assert matcher.match(52.0007, 5.015, 90.0).road == "A2"
 
 
+def test_meetpunten_zonder_rijbaan_vormen_geen_lijn_als_er_hoofdrijbaanpunten_zijn():
+    # Twee verbindingsbogen van de A4 ("?"); een lijn ertussen loopt precies over de A9 heen.
+    sites = SITES | {
+        "a4-boog-1": SiteLocation("A4", U, 4.6, 52.0005, 5.000, "004vwm0046"),
+        "a4-boog-2": SiteLocation("A4", U, 4.8, 52.0005, 5.020, "004vwm0048"),
+        "a4-hr-1": SiteLocation("A4", R, 4.6, 52.010, 5.000, "A4 km 4.6 Re"),
+        "a4-hr-2": SiteLocation("A4", R, 4.9, 52.010, 5.004, "A4 km 4.9 Re"),
+    }
+    assert RoadMatcher(LocationTable(sites)).match(52.0004, 5.013, 90.0).road == "A2"
+
+
+def test_bij_een_knooppunt_blijf_je_op_de_weg_waar_je_al_op_zat():
+    # Twee wegen 16 m uit elkaar; je rijdt er precies tussenin.
+    sites = SITES | {
+        "a9-1": SiteLocation("A9", R, 21.0, 52.0003, 5.000, "A9 km 21.0 Re"),
+        "a9-2": SiteLocation("A9", R, 21.7, 52.0003, 5.010, "A9 km 21.7 Re"),
+    }
+    two = RoadMatcher(LocationTable(sites))
+    assert two.match(52.00015, 5.005, 90.0, current_road="A2").road == "A2"
+    assert two.match(52.00015, 5.005, 90.0, current_road="A9").road == "A9"
+
+
+def test_dwars_op_de_weglijn_rijden_verliest_van_een_weg_in_je_rijrichting():
+    sites = SITES | {
+        # Noord-zuid lopende weg die de A2 bij km 10.7 kruist.
+        "n1-1": SiteLocation("N1", R, 1.0, 51.996, 5.0105, "N1 km 1.0 Re"),
+        "n1-2": SiteLocation("N1", R, 1.9, 52.004, 5.0105, "N1 km 1.9 Re"),
+    }
+    crossing = RoadMatcher(LocationTable(sites))
+    assert crossing.match(52.0001, 5.0103, 90.0).road == "A2"
+    assert crossing.match(52.0001, 5.0103, 0.0).road == "N1"
+
+
+def test_op_een_n_weg_met_meetpunten_kilometers_uit_elkaar_blijf_je_op_de_weg():
+    sparse = RoadMatcher(
+        LocationTable(
+            {
+                "n9-1": SiteLocation("A9", R, 77.7, 52.00, 5.0, "GEO0B_R_1"),
+                "n9-2": SiteLocation("A9", R, 80.1, 52.02, 5.0, "GEO0B_Z_2"),
+            }
+        )
+    )
+    position = sparse.match(52.01, 5.0012, 0.0)
+    assert position.road == "A9"
+    assert position.kilometer == approx(78.9, abs=0.05)
+    # Een kruisende weg die toevallig in de buurt komt, koppelt niet aan dat lange lijnstuk.
+    assert sparse.match(52.01, 5.0012, 90.0) is None
+
+
+def test_nwb_weglijn_heeft_voorrang_en_krijgt_de_naam_uit_de_tabel():
+    # De tabel kent de N9 als "A9" met één los meetpunt; het NWB heeft de echte weg met een bocht.
+    table = LocationTable({"los": SiteLocation("A9", R, 80.0, 52.02, 5.0, "GEO0B_R_1")})
+    line = RoadLine("9", "N9", R, ((52.00, 5.0, 78.0), (52.01, 5.01, 79.3), (52.02, 5.0, 80.6)))
+    nwb = RoadMatcher(table, network=[line])
+    position = nwb.match(52.01, 5.0099, 45.0)
+    assert position.road == "A9"
+    assert position.kilometer == approx(79.3, abs=0.02)
+    assert position.carriageway == R
+    assert nwb.match(52.01, 5.0099, 225.0).carriageway == L
+
+
 # -- rijrichting uit de hectometrering --
 
 
@@ -110,6 +172,12 @@ def test_een_andere_weg_begint_opnieuw():
     tracker.update(at(10.0))
     tracker.update(at(10.5))
     assert tracker.update(at(30.0, road="A12")) == U
+
+
+def test_een_grote_sprong_op_dezelfde_weg_begint_opnieuw():
+    tracker = DirectionTracker(road="A2", anchor_km=10.0, direction=R)
+    assert tracker.update(at(9.0)) == L
+    assert tracker.update(at(30.0)) == U
 
 
 def test_toestand_van_de_client_wordt_voortgezet():

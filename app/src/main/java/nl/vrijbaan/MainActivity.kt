@@ -67,8 +67,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import nl.vrijbaan.driving.DrivingService
 import nl.vrijbaan.driving.DrivingSession
+import nl.vrijbaan.driving.RideRecorder
 import nl.vrijbaan.ui.DrivingScreen
 import nl.vrijbaan.ui.OverviewScreen
+import nl.vrijbaan.ui.Recordings
 import nl.vrijbaan.ui.SettingsScreen
 import nl.vrijbaan.ui.StatusDot
 import nl.vrijbaan.ui.VrijbaanTheme
@@ -224,6 +226,15 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
                 onCheckUpdate = { scope.launch { AppUpdates.check(context) } },
                 onInstallUpdate = { scope.launch { AppUpdates.install(context) } },
                 modifier = modifier,
+                diagnostics = viewModel.diagnostics,
+                onDiagnosticsChange = { viewModel.diagnostics = it },
+                // Opnieuw bij elk openen van het tabblad en na elke wijziging van de modus.
+                recordings = remember(viewModel.diagnostics, driving.bytes / 50_000) {
+                    RideRecorder.recordings(context).let { files ->
+                        Recordings(files.size, files.firstOrNull()?.name?.removeSuffix(".jsonl"), files.firstOrNull()?.length() ?: 0)
+                    }
+                },
+                onShareLatest = { RideRecorder.recordings(context).firstOrNull()?.let { RideRecorder.share(context, it) } },
             )
         }
     }

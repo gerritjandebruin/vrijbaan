@@ -74,14 +74,19 @@ een nieuwe VILD-versie ververs je dat met:
 
 Hoe de positie wordt bepaald:
 
-1. de weg is de weg waarvan de weglijn (lijnstukken tussen opeenvolgende
-   meetpunten van dezelfde bron en rijbaan) het dichtst bij je ligt, hooguit
-   100 m; verder weg toont de app "Geen snelweg in de buurt". De kilometer
-   wordt op die lijn geinterpoleerd. `validateFeeds` meet hoeveel punten
-   halverwege twee meetlussen goed gekoppeld worden (live: 100%);
+1. de weg is de weg waarvan de weglijn het dichtst bij je ligt, hooguit
+   100 m; verder weg toont de app "Geen snelweg in de buurt". Op rijkswegen is
+   de weglijn de hoofdrijbaan uit het Nationaal Wegenbestand (NWB, via PDOK),
+   met de hectometrering per wegvak; daardoor werkt het ook op een N-weg als de
+   N9, waar de meetpunten kilometers uit elkaar liggen. Op andere wegen zijn
+   het lijnstukken tussen opeenvolgende meetpunten van één rijbaan. Een
+   rijrichting dwars op de weglijn telt als extra afstand, en de weg waar je al
+   op zat krijgt 30 m voorsprong, zodat je bij een knooppunt niet heen en weer
+   springt. De kilometer wordt op die lijn geïnterpoleerd;
 2. de rijrichting volgt uit het verloop van de hectometrering terwijl je rijdt
    (oplopend = rechterrijbaan, aflopend = linker). Tot je daarvoor ver genoeg
-   gereden hebt, geldt de kompasrichting van het toestel;
+   gereden hebt, geldt de kompasrichting van het toestel. Een kort stuk naast
+   de weg (verbindingsboog, tunnel) wist de rijrichting niet;
 3. alleen borden en meetpunten van jouw rijbaan tellen mee. Meetpunten zonder
    bekende rijbaan worden genegeerd, zodat een file aan de overkant nooit als
    "vóór je" verschijnt.
@@ -100,6 +105,15 @@ dan komt er een melding met geluid en, als dat aan staat, een gesproken
 waarschuwing waarbij muziek even zachter gaat; eens per plek
 (`driving/AheadAlerts.kt`). Na 20 minuten zonder snelweg stopt de dienst
 zichzelf; bij het openen van de app start hij weer.
+
+De **diagnosemodus** (Instellingen) neemt elke rit op als JSON Lines
+(`driving/RideRecorder.kt`): elke GPS-positie met nauwkeurigheid en provider,
+elke aanvraag met het volledige antwoord en de duur, fouten en waarschuwingen.
+Met **Markeer** in de vaste melding zet je een markering waar iets misging.
+Delen gaat via **Deel laatste rit**, of met
+`adb pull /sdcard/Android/data/nl.vrijbaan.app/files/ritten`. Nalopen en
+naspelen tegen de huidige servercode kan met `uv run vrijbaan-rit` (zie
+[server/README.md](server/README.md#een-rit-nalopen)).
 
 Een aanvraag aan de server kost ~1 kB: hooguit één per 3 s bij een nieuwe
 positie en elke 15 s als je stilstaat, zodat een uur rijden onder 1 MB blijft.

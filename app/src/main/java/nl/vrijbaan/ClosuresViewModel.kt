@@ -84,6 +84,14 @@ class ClosuresViewModel(application: Application) : AndroidViewModel(application
             settings.speech = value
         }
 
+    private var diagnosticsState by mutableStateOf(settings.diagnostics)
+    var diagnostics: Boolean
+        get() = diagnosticsState
+        set(value) {
+            diagnosticsState = value
+            settings.diagnostics = value
+        }
+
     private var serverState by mutableStateOf(settings.serverUrl)
     var serverUrl: String
         get() = serverState

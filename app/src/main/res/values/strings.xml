@@ -82,4 +82,11 @@
     <string name="about_title">Over de gegevens</string>
     <string name="about_body">Matrixborden, snelheden en meetlocaties komen live van het Nationaal Dataportaal Wegverkeer (NDW), via de Vrijbaan-server. Plaatsnamen langs de weg komen uit de VILD, de locatietabel van de Nederlandse verkeersinformatie. Trajectcontroles komen uit OpenStreetMap (© OpenStreetMap-bijdragers, ODbL); of een controle aan staat, is niet bekend.</string>
     <string name="stop_driving">Stoppen</string>
+    <string name="diagnostics">Diagnosemodus</string>
+    <string name="diagnostics_detail">Elke rit opnemen: GPS, aanvragen en antwoorden van de server, waarschuwingen. Met Markeer in de melding geef je aan waar iets misging. Ongeveer 2 MB per uur; de laatste 30 ritten blijven bewaard.</string>
+    <string name="diagnostics_none">Nog geen ritten opgenomen.</string>
+    <string name="diagnostics_latest">%1$d ritten; laatste %2$s (%3$s)</string>
+    <string name="diagnostics_share">Deel laatste rit</string>
+    <string name="diagnostics_mark">Markeer</string>
+    <string name="diagnostics_marked">Gemarkeerd</string>
 </resources>

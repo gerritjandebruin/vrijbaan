@@ -53,6 +53,10 @@ fun SettingsScreen(
     onCheckUpdate: () -> Unit,
     onInstallUpdate: () -> Unit,
     modifier: Modifier = Modifier,
+    diagnostics: Boolean = false,
+    onDiagnosticsChange: (Boolean) -> Unit = {},
+    recordings: Recordings = Recordings(),
+    onShareLatest: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -98,6 +102,32 @@ fun SettingsScreen(
         UpdateCard(update, onCheckUpdate, onInstallUpdate)
 
         SettingsCard {
+            SwitchRow(R.string.diagnostics, R.string.diagnostics_detail, diagnostics, onDiagnosticsChange)
+            if (diagnostics || recordings.count > 0) {
+                Text(
+                    if (recordings.latestName == null) {
+                        stringResource(R.string.diagnostics_none)
+                    } else {
+                        stringResource(
+                            R.string.diagnostics_latest,
+                            recordings.count,
+                            recordings.latestName,
+                            formatBytes(recordings.latestBytes),
+                        )
+                    },
+                    modifier = Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (recordings.latestName != null) {
+                OutlinedButton(onClick = onShareLatest, modifier = Modifier.padding(top = 10.dp)) {
+                    Text(stringResource(R.string.diagnostics_share))
+                }
+            }
+        }
+
+        SettingsCard {
             Text(stringResource(R.string.about_title), style = MaterialTheme.typography.titleMedium)
             Text(
                 stringResource(R.string.about_body),
@@ -108,6 +138,9 @@ fun SettingsScreen(
         }
     }
 }
+
+/** Opgenomen ritten (diagnosemodus): hoeveel, en naam en grootte van de laatste. */
+data class Recordings(val count: Int = 0, val latestName: String? = null, val latestBytes: Long = 0)
 
 /** Welke build je hebt, of er een nieuwere op GitHub staat, en de knop om bij te werken. */
 @Composable

@@ -41,7 +41,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -122,20 +125,23 @@ fun DrivingScreen(
 }
 
 /**
- * Tijdens het rijden lees je in een blik, op armlengte: geen tekst onder de 15 sp, lopende tekst 18 sp.
- * Geldt voor het hele rijscherm; overzicht en instellingen houden de gewone maten.
+ * Tijdens het rijden lees je in een blik, op armlengte in een houder: geen tekst onder de 17 sp,
+ * lopende tekst 20 sp. Geldt voor het hele rijscherm; overzicht en instellingen houden de gewone maten.
  */
 fun drivingTypography(base: Typography): Typography = base.copy(
-    labelSmall = base.labelSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
-    labelMedium = base.labelMedium.copy(fontSize = 15.sp, lineHeight = 20.sp),
-    labelLarge = base.labelLarge.copy(fontSize = 16.sp, lineHeight = 22.sp),
-    bodySmall = base.bodySmall.copy(fontSize = 16.sp, lineHeight = 22.sp),
-    bodyMedium = base.bodyMedium.copy(fontSize = 18.sp, lineHeight = 24.sp),
-    bodyLarge = base.bodyLarge.copy(fontSize = 18.sp, lineHeight = 24.sp),
-    titleMedium = base.titleMedium.copy(fontSize = 20.sp, lineHeight = 26.sp),
-    titleLarge = base.titleLarge.copy(fontSize = 24.sp, lineHeight = 30.sp),
-    headlineMedium = base.headlineMedium.copy(fontSize = 30.sp, lineHeight = 36.sp),
+    labelSmall = base.labelSmall.copy(fontSize = 17.sp, lineHeight = 22.sp),
+    labelMedium = base.labelMedium.copy(fontSize = 17.sp, lineHeight = 22.sp),
+    labelLarge = base.labelLarge.copy(fontSize = 18.sp, lineHeight = 24.sp),
+    bodySmall = base.bodySmall.copy(fontSize = 18.sp, lineHeight = 24.sp),
+    bodyMedium = base.bodyMedium.copy(fontSize = 20.sp, lineHeight = 26.sp),
+    bodyLarge = base.bodyLarge.copy(fontSize = 21.sp, lineHeight = 28.sp),
+    titleMedium = base.titleMedium.copy(fontSize = 23.sp, lineHeight = 30.sp),
+    titleLarge = base.titleLarge.copy(fontSize = 27.sp, lineHeight = 34.sp),
+    headlineMedium = base.headlineMedium.copy(fontSize = 34.sp, lineHeight = 40.sp),
 )
+
+/** Getallen in de tijdlijn: afstand en snelheid, het eerste waar je oog op valt. */
+private val TIMELINE_NUMBER_SP = 28.sp
 
 @Composable
 private fun RoadAheadContent(
@@ -242,7 +248,7 @@ private fun SectionControlCard(section: SectionControl) {
             }
             section.maxSpeedKmh?.let {
                 Spacer(Modifier.width(12.dp))
-                SpeedSign(it, 52.dp)
+                SpeedSign(it, 64.dp)
             }
         }
     }
@@ -308,7 +314,7 @@ fun SectionProgressCard(progress: SectionProgress, modifier: Modifier = Modifier
                     Modifier.weight(1f),
                     valueSize = 64,
                 )
-                limit?.let { SpeedSign(it, 64.dp) }
+                limit?.let { SpeedSign(it, 76.dp) }
             }
             Row(modifier = Modifier.padding(top = 10.dp)) {
                 SectionStat(
@@ -444,7 +450,7 @@ private fun TimelineRow(
     content: @Composable () -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        Distance(distanceKm, Modifier.width(68.dp).padding(top = 12.dp))
+        Distance(distanceKm, Modifier.width(DISTANCE_WIDTH).padding(top = 12.dp))
         Spacer(Modifier.width(6.dp))
         TimelineRail(dotColor, first, last)
         Spacer(Modifier.width(12.dp))
@@ -460,7 +466,7 @@ private fun Distance(distanceKm: Double, modifier: Modifier = Modifier) {
         else -> nl("%.1f", distanceKm) to "km"
     }
     Column(modifier = modifier, horizontalAlignment = Alignment.End) {
-        Text(number, style = NumberStyle.copy(fontSize = 22.sp), textAlign = TextAlign.End)
+        Text(number, style = NumberStyle.copy(fontSize = TIMELINE_NUMBER_SP), textAlign = TextAlign.End, maxLines = 1)
         if (unit.isNotEmpty()) {
             Text(unit, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -496,23 +502,25 @@ private fun StretchRow(stretch: SlowStretch, first: Boolean, last: Boolean) {
     val color = if (stretch.level == SpeedLevel.JAM) VrijbaanTheme.traffic.jam else VrijbaanTheme.traffic.slow
     TimelineRow(stretch.distanceKm, color, first, last) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            // "File 10 km/u · 2,5 km": wat, hoe hard en hoe lang, zonder zinnen.
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    stringResource(if (stretch.level == SpeedLevel.JAM) R.string.stretch_jam_title else R.string.stretch_slow_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = color,
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(nl("%.0f km/u", stretch.averageSpeedKmh), style = NumberStyle.copy(fontSize = 22.sp), color = color)
-                Text(
-                    " · ${formatDistance(stretch.lengthKm)}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
-            LaneSpeeds(stretch.lanes, height = 32.dp)
+            // "File 10 km/u · 2,5 km": wat, hoe hard en hoe lang, zonder zinnen. Eén tekst, zodat hij
+            // bij grote letters doorloopt naar een tweede regel in plaats van afgekapt te worden; harde
+            // spaties houden "68 km/u" en "· 2,5 km" bij elkaar.
+            val title = stringResource(if (stretch.level == SpeedLevel.JAM) R.string.stretch_jam_title else R.string.stretch_slow_title)
+            val muted = MaterialTheme.colorScheme.onSurfaceVariant
+            val number = NumberStyle.copy(fontSize = TIMELINE_NUMBER_SP).toSpanStyle().copy(color = color)
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = color)) { append(title) }
+                    append("  ")
+                    // Woordverbinder (U+2060) na de "/": anders breekt Android "km/" en "u" uit elkaar.
+                    withStyle(number) { append(nl("%.0f", stretch.averageSpeedKmh) + " km/⁠u") }
+                    withStyle(SpanStyle(color = muted)) {
+                        append(" · " + formatDistance(stretch.lengthKm).replace(' ', ' '))
+                    }
+                },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            LaneSpeeds(stretch.lanes, height = 40.dp)
         }
     }
 }
@@ -529,14 +537,17 @@ private fun LaneBoards(lanes: List<LaneSign>) {
     val gap = 5.dp
     val available = LocalConfiguration.current.screenWidthDp.dp - TIMELINE_FIXED_WIDTH
     val fit = (available - gap * (lanes.size - 1).coerceAtLeast(0)) / lanes.size.coerceAtLeast(1)
-    val size = minOf(42.dp, fit)
+    val size = minOf(58.dp, fit)
     Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
         lanes.forEach { LaneBoard(it, size) }
     }
 }
 
-/** Schermrand (2 x 16) + afstand (68) + tussenruimte (6) + rail (20) + tussenruimte (12). */
-private val TIMELINE_FIXED_WIDTH = 138.dp
+/** Breed genoeg voor "12,5" in [TIMELINE_NUMBER_SP]. */
+private val DISTANCE_WIDTH = 76.dp
+
+/** Schermrand (2 x 16) + afstand + tussenruimte (6) + rail (20) + tussenruimte (12). */
+private val TIMELINE_FIXED_WIDTH = 70.dp + DISTANCE_WIDTH
 
 @Composable
 fun PlaceLine(text: String) {
