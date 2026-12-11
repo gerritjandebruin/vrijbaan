@@ -78,6 +78,15 @@ class AheadAlertsTest {
     }
 
     @Test
+    fun jamSaysTheDelayFromTwoMinutes() {
+        val alerts = AheadAlerts()
+        val alert = alerts.check(ahead(53.5, jam(55.0, 53.5).copy(delayMinutes = 6.4)))!!
+        assertEquals("File over 1,5 kilometer, 23 kilometer per uur, 6 minuten vertraging.", alert.spoken)
+        assertEquals("+6 min", nl.vrijbaan.api.delayText(6.4))
+        assertNull(nl.vrijbaan.api.delayText(0.4))
+    }
+
+    @Test
     fun slowTrafficIsNoAlert() {
         val slow = SlowStretch(1.0, 2.0, 51.0, SpeedLevel.SLOW, false, 60.0, 55.0)
         assertNull(AheadAlerts().check(ahead(50.0, slow)))

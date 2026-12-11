@@ -179,3 +179,28 @@ def test_zonder_bekende_rijrichting_geen_lijst():
     ahead = builder.build(replace(RIGHT, carriageway=U), [sign(53.0, 1, SignalAspect.RED_CROSS)], [])
     assert not ahead.direction_known
     assert ahead.items == []
+
+
+def test_vertraging_rekent_per_stuk_met_het_gemiddelde_van_beide_lussen():
+    from vrijbaan.ahead import delay_minutes
+
+    # 2 km tegen 20 km/u is 6 min, tegen 100 km/u 1,2 min: 4,8 min vertraging.
+    assert delay_minutes([(1.0, 20.0), (3.0, 20.0)]) == approx(4.8)
+    # Wat achter je ligt telt niet; harder dan 100 levert niets op.
+    assert delay_minutes([(-1.0, 20.0), (1.0, 20.0)]) == approx(2.4)
+    assert delay_minutes([(0.0, 120.0), (5.0, 110.0)]) == 0.0
+    # Eén stilstaande lus: niet sneller dan 5 km/u rekenen.
+    assert delay_minutes([(0.0, 0.0), (1.0, 0.0)]) == approx(11.4)
+
+
+def test_file_en_totaal_krijgen_de_vertraging():
+    ahead = builder.build(
+        RIGHT,
+        [],
+        [speed(53.0, 20.0), speed(54.0, 20.0), speed(55.0, 20.0), speed(56.0, 70.0), speed(57.0, 70.0)],
+    )
+    jam, slow = ahead.items
+    assert isinstance(jam, SlowStretch) and jam.level == SpeedLevel.JAM
+    assert jam.delay_minutes == approx(4.8)
+    assert slow.delay_minutes == approx(60 / 70 - 0.6)
+    assert ahead.delay_minutes == approx(jam.delay_minutes + slow.delay_minutes)

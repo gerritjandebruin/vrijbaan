@@ -210,3 +210,12 @@ def test_ahead_geeft_bruggen_die_open_zijn():
     (bridge,) = body["bridges"]
     assert bridge["type"] == "bridge" and bridge["is_open"]
     assert bridge["km"] == 13.0
+
+
+def test_ahead_geeft_vertraging_per_file_en_in_totaal():
+    with make_client() as client:
+        body = client.get("/api/ahead", params={"lat": 52.0, "lon": 5.005, "bearing": 90}).json()
+    (jam,) = [i for i in body["items"] if i["type"] == "slow"]
+    # 700 m tegen gemiddeld 25 km/u in plaats van 100: 1,3 min.
+    assert jam["delay_minutes"] == 1.3
+    assert body["delay_minutes"] == 1.3

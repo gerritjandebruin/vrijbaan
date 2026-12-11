@@ -28,6 +28,8 @@ class ApiParsingTest {
         assertEquals(listOf(6.4), ahead.bridges.map { it.distanceKm })
         assertTrue(ahead.timeline.any { it is nl.vrijbaan.api.BridgeAhead })
         assertTrue(ahead.timeline.any { it is nl.vrijbaan.api.IncidentAhead })
+        assertEquals(15.2, ahead.delayMinutes, 0.001)
+        assertEquals(13.4, ahead.items.filterIsInstance<SlowStretch>().first { it.level == nl.vrijbaan.api.SpeedLevel.JAM }.delayMinutes, 0.001)
         assertEquals(listOf(1, 2, 3), ahead.laneSpeedsHere.map { it.lane })
         val jam = ahead.items.filterIsInstance<SlowStretch>().first { it.lanes.isNotEmpty() }
         assertEquals(4.0, jam.lanes.last().averageSpeedKmh, 0.0)
