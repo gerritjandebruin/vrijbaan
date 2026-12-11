@@ -14,6 +14,13 @@ on:
     paths: ["app/**", "gradle/**", "*.gradle.kts"]
   workflow_dispatch:
 
+# Builds op main na elkaar: elke run vervangt de pre-release "app-laatste", en twee tegelijk botsen
+# ("tag_name already exists"). Een wachtende run maakt plaats voor een nieuwere, dus na een reeks merges
+# bouwt de laatste. Bij een pull request mag een nieuwe push de lopende run afbreken.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
