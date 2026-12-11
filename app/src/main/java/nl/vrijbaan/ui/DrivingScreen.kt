@@ -512,7 +512,8 @@ private fun StretchRow(stretch: SlowStretch, first: Boolean, last: Boolean) {
                 buildAnnotatedString {
                     withStyle(SpanStyle(color = color)) { append(title) }
                     append("  ")
-                    withStyle(number) { append(nl("%.0f", stretch.averageSpeedKmh) + " km/u") }
+                    // Woordverbinder (U+2060) na de "/": anders breekt Android "km/" en "u" uit elkaar.
+                    withStyle(number) { append(nl("%.0f", stretch.averageSpeedKmh) + " km/⁠u") }
                     withStyle(SpanStyle(color = muted)) {
                         append(" · " + formatDistance(stretch.lengthKm).replace(' ', ' '))
                     }
