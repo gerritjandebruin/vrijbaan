@@ -35,7 +35,12 @@ class AheadAlerts(private val radiusKm: Double = 2.0, private val wrongWayRadius
         val side = ahead.position.carriageway.name
         val candidates = ahead.timeline.mapNotNull { item ->
             val id = when (item) {
-                is SlowStretch -> if (item.level == SpeedLevel.JAM) "jam" else null
+                // Langzaam maar niet als file: alleen als één kant vaststaat (afritfile), dan "lanes".
+                is SlowStretch -> when {
+                    item.level == SpeedLevel.JAM -> "jam"
+                    LaneAdvice.of(item.lanes) != null -> "lanes"
+                    else -> null
+                }
                 is GantryAhead -> if (item.hasClosure) "closure" else null
                 is IncidentAhead -> if (item.isWrongWay) "wrongway" else if (item.isHazard) "incident" else null
                 is BridgeAhead -> if (item.isOpen) "bridge" else null
@@ -100,12 +105,24 @@ class AheadAlerts(private val radiusKm: Double = 2.0, private val wrongWayRadius
     }
 
     private fun describe(key: String, item: Any): Alert = when (item) {
-        is SlowStretch -> Alert(
-            id = key,
-            title = "File over ${distanceText(item.distanceKm)}" + (item.causeLabel?.let { " · $it" } ?: ""),
-            spoken = "File over ${distanceSpoken(item.distanceKm)}, ${item.averageSpeedKmh.roundToInt()} kilometer per uur" +
-                (item.causeLabel?.let { ", $it" } ?: "") + delaySpoken(item.delayMinutes) + ".",
-        )
+        is SlowStretch -> {
+            val lanes = LaneAdvice.of(item.lanes)
+            if (item.level != SpeedLevel.JAM && lanes != null) {
+                Alert(
+                    id = key,
+                    title = "${lanes.title} over ${distanceText(item.distanceKm)}",
+                    spoken = "Over ${distanceSpoken(item.distanceKm)} ${lanes.spokenAfter}.",
+                )
+            } else {
+                Alert(
+                    id = key,
+                    title = "File over ${distanceText(item.distanceKm)}" + (item.causeLabel?.let { " · $it" } ?: ""),
+                    spoken = "File over ${distanceSpoken(item.distanceKm)}, ${item.averageSpeedKmh.roundToInt()} kilometer per uur" +
+                        (item.causeLabel?.let { ", $it" } ?: "") + delaySpoken(item.delayMinutes) + "." +
+                        (lanes?.let { " ${it.spoken}" } ?: ""),
+                )
+            }
+        }
         is BridgeAhead -> Alert(
             id = key,
             title = "Brug open over ${distanceText(item.distanceKm)}",
