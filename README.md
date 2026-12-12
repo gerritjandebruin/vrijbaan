@@ -67,7 +67,10 @@ lijst in Flitsmeister, alleen wat er op jouw weg in jouw rijrichting aankomt:
   erin zit, met de maximumsnelheid. Bron is OpenStreetMap (© OpenStreetMap-
   bijdragers); erin rijden herkent de server op elke weg, vooruit kijken alleen
   op wegen met meetlussen. Of een controle aan staat, weet Vrijbaan niet. De app
-  waarschuwt één keer, kort voor het begin of bij het inrijden.
+  waarschuwt één keer, kort voor het begin of bij het inrijden. In het traject
+  toont hij je gemiddelde in de sectie en hoe hard je de rest nog mag, en komt
+  het gemiddelde boven het maximum, dan zegt hij dat hardop ("gemiddeld 108,
+  maximaal 100. Dat is boven de boetegrens. Rijd de rest hooguit 96.").
 
 Overal staan naast de hectometrering ook plaatsnamen: bovenaan "A2 →
 Amsterdam, tussen afrit 6 Maarssen en afrit 5 Breukelen", bij een portaal

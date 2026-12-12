@@ -1,10 +1,12 @@
 package nl.vrijbaan
 
 import nl.vrijbaan.api.SectionControl
+import nl.vrijbaan.driving.SectionSpeedWarning
 import nl.vrijbaan.driving.SectionTracker
 import nl.vrijbaan.driving.fineThresholdKmh
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -135,5 +137,23 @@ class SectionTrackerTest {
         val p = checkNotNull(at(110, 5.95, id = 2))
         assertEquals(0.05, p.measuredKm, 0.001)
         assertEquals(2L, p.sectionId)
+    }
+
+    @Test
+    fun warnsAloudOnceWhenTheAverageGoesOverTheLimit() {
+        val warning = SectionSpeedWarning()
+        at(0, 5.9)
+        // 0,6 km gemeten: te kort, het gemiddelde schommelt nog.
+        assertNull(warning.check(at(14, 5.4)))
+        // 2,1 km in 70 s = 108 km/u: boven 100, en precies op de boetegrens.
+        val alert = checkNotNull(warning.check(at(70, 3.9)))
+        assertEquals("sectionspeed-1", alert.id)
+        assertTrue(alert.spoken, alert.spoken.startsWith("Trajectcontrole: gemiddeld 108, maximaal 100. Dat is boven de boetegrens."))
+        assertTrue(alert.spoken, alert.spoken.endsWith("Rijd de rest hooguit 96."))
+        // Nog steeds te hard: niet nog eens.
+        assertNull(warning.check(at(80, 3.5)))
+        // Afgeremd tot ruim onder 100 en daarna weer te hard: dan wel opnieuw.
+        assertNull(warning.check(at(140, 3.5)))
+        assertNotNull(warning.check(at(150, 0.5)))
     }
 }

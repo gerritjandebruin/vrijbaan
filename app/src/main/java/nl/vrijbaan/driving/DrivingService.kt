@@ -57,6 +57,7 @@ class DrivingService : Service() {
     private lateinit var announcer: Announcer
     private val alerts = AheadAlerts()
     private val sectionTracker = SectionTracker()
+    private val sectionWarning = SectionSpeedWarning()
 
     private var started = false
     private var fix: Fix? = null
@@ -209,6 +210,7 @@ class DrivingService : Service() {
             // "mag nog" stijgen. Houd dan de laatste waarden vast.
             val fresh = SystemClock.elapsedRealtime() - current.atMs <= STALE_FIX_MS
             val progress = if (fresh) sectionTracker.update(sections) else sectionTracker.hold()
+            if (settings.alerts) sectionWarning.check(progress)?.let { announce(it) }
             DrivingSession.update {
                 it.copy(
                     status = status,
