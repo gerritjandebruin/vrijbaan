@@ -190,6 +190,27 @@ Alle trajectcontroles als GeoJSON (`FeatureCollection`), één `LineString` per 
 `name`, `road`, `max_speed_kmh`, `max_speed_conditional`, `length_km` en een link naar de relatie in
 OpenStreetMap. Direct in te laden in Kepler.gl of QGIS. Gegevens © OpenStreetMap-bijdragers (ODbL).
 
+### `POST /api/feedback`
+
+Een melding uit de app of de webapp, als JSON: `client` (`android` of `web`), `text` (hooguit 1000
+tekens) en/of `category` (`sign`, `jam`, `position`, `alert`, `other`, of `mark` van de knop Markeer),
+en optioneel `version`, `lat`, `lon`, `accuracy_m`, `bearing`, `speed_kmh` en `ahead` (het laatste
+antwoord van `/api/ahead`). Antwoord `201` met het `id`. De server zet er `received_at` en
+`server_version` bij en schrijft één regel in `feedback.jsonl` in de datamap (`feedback.py`). Een
+regel boven 64 kB verliest `ahead`; boven 20 MB in totaal geeft de server `503`.
+
+`GET /api/feedback?since=<epoch>` geeft de meldingen terug, alleen met `Authorization: Bearer <token>`.
+Het token is de add-onoptie `feedback_token` (in `/data/options.json`) of `VRIJBAAN_FEEDBACK_TOKEN`;
+zonder token, of met een fout token, geeft de server `404`. Vanaf de laptop:
+
+```bash
+uv run tools/feedback.py --token-instellen   # eenmalig: nieuw token in de add-on, add-on herstart
+uv run tools/feedback.py --dagen 7           # meldingen van de laatste week
+uv run tools/feedback.py --json              # ruw, met het antwoord van de server erbij
+```
+
+Het script haalt het token zelf uit de add-on, met `HA_TOKEN` zoals `tools/release.py`.
+
 ### `GET /api/health`
 
 Of er gegevens zijn, hoe oud ze zijn (laatste ronde, en per feed sinds de publicatie door NDW), de

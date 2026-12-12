@@ -2,6 +2,7 @@ import React from 'react';
 import { WifiOff } from 'lucide-react';
 import { BottomNav, type ActiveTab } from './components/BottomNav';
 import { TopBar } from './components/TopBar';
+import { FeedbackDialog } from './components/FeedbackDialog';
 import { OnderwegView } from './views/OnderwegView';
 import { OverzichtView } from './views/OverzichtView';
 import { InstellingenView } from './views/InstellingenView';
@@ -12,6 +13,7 @@ import { loadSettings, saveSettings, type Settings } from './settings';
 
 export default function App() {
   const [tab, setTab] = React.useState<ActiveTab>('onderweg');
+  const [feedbackOpen, setFeedbackOpen] = React.useState(false);
   const [settings, setSettings] = React.useState<Settings>(loadSettings);
 
   const changeSettings = React.useCallback((patch: Partial<Settings>) => {
@@ -54,7 +56,15 @@ export default function App() {
         isRefreshing={busy}
         onRefresh={refresh}
         fetchFailed={error !== null}
+        onFeedback={() => setFeedbackOpen(true)}
       />
+      {feedbackOpen && (
+        <FeedbackDialog
+          fix={settings.useLocation ? fix : null}
+          ahead={settings.useLocation ? ahead : null}
+          onClose={() => setFeedbackOpen(false)}
+        />
+      )}
 
       <main className="flex-1 flex flex-col">
         {tab === 'onderweg' && (

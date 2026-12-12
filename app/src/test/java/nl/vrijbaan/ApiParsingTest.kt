@@ -2,6 +2,7 @@ package nl.vrijbaan
 
 import nl.vrijbaan.api.AheadResponse
 import nl.vrijbaan.api.Carriageway
+import nl.vrijbaan.api.FeedbackRequest
 import nl.vrijbaan.api.GantryAhead
 import nl.vrijbaan.api.SectionControl
 import nl.vrijbaan.api.SignalAspect
@@ -89,5 +90,14 @@ class ApiParsingTest {
         assertEquals("21:00", nl.vrijbaan.ui.dayTime(at(12, 21), now))
         assertEquals("zo 05:00", nl.vrijbaan.ui.dayTime(at(13, 5), now))
         assertEquals("18 jan 12:00", nl.vrijbaan.ui.dayTime(java.time.ZonedDateTime.of(2027, 1, 18, 12, 0, 0, 0, zone).toEpochSecond().toDouble(), now))
+    }
+
+    @Test
+    fun feedbackSendsOnlyWhatIsKnown() {
+        val text = VrijbaanApi.json.encodeToString(
+            FeedbackRequest.serializer(),
+            FeedbackRequest(client = "android", category = "mark", lat = 52.1, lon = 5.1, speedKmh = 88.0),
+        )
+        assertEquals("""{"client":"android","category":"mark","lat":52.1,"lon":5.1,"speed_kmh":88.0}""", text)
     }
 }

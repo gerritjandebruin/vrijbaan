@@ -254,6 +254,30 @@ async function get<T>(path: string, params: Record<string, string | number | nul
   return JSON.parse(text) as T;
 }
 
+export type FeedbackCategory = 'sign' | 'jam' | 'position' | 'alert' | 'other';
+
+export interface FeedbackRequest {
+  client: 'web';
+  text: string;
+  category: FeedbackCategory | null;
+  lat?: number;
+  lon?: number;
+  bearing?: number | null;
+  /** Het laatste antwoord van /api/ahead dat de app toonde. */
+  ahead?: Ahead | null;
+}
+
+/** Stuurt een melding; geeft het id dat de server eraan gaf. */
+export async function sendFeedback(request: FeedbackRequest): Promise<string> {
+  const response = await fetch('/api/feedback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  });
+  if (response.status !== 201) throw new Error(`Server gaf HTTP ${response.status}`);
+  return ((await response.json()) as { id: string }).id;
+}
+
 export interface Fix {
   lat: number;
   lon: number;

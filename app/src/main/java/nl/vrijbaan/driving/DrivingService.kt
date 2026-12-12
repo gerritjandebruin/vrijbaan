@@ -126,8 +126,14 @@ class DrivingService : Service() {
                 stopSelf()
                 return START_NOT_STICKY
             }
+            // "Hier ging iets mis": in de opname (diagnosemodus) én als melding naar de server, met de
+            // positie en wat de app toonde, zodat het na de rit na te lopen is.
             recorder()?.mark()
-            Toast.makeText(this, R.string.diagnostics_marked, Toast.LENGTH_SHORT).show()
+            scope.launch {
+                val sent = runCatching { api.feedback(FeedbackContext.request(this@DrivingService, "", "mark")) }
+                val message = if (sent.isSuccess) R.string.feedback_marked else R.string.feedback_mark_failed
+                Toast.makeText(this@DrivingService, message, Toast.LENGTH_SHORT).show()
+            }
             return START_STICKY
         }
         if (started) return START_STICKY
@@ -165,6 +171,13 @@ class DrivingService : Service() {
                     return@collect
                 }
                 recorder()?.fix(location, used = true)
+                FeedbackContext.lastFix = FeedbackContext.Fix(
+                    location.latitude,
+                    location.longitude,
+                    location.accuracy.toDouble().takeIf { location.hasAccuracy() },
+                    location.bearing.toDouble().takeIf { location.hasBearing() },
+                    (location.speed * 3.6).takeIf { location.hasSpeed() },
+                )
                 // Een kompasrichting bij (bijna) stilstand is ruis; houd dan de laatste bruikbare vast.
                 val bearing = if (location.hasBearing() && location.speed > 1f) location.bearing.toDouble() else null
                 if (bearing != null) lastBearing = bearing
@@ -194,6 +207,7 @@ class DrivingService : Service() {
                 return@launch
             }
             val result = response.getOrThrow()
+            FeedbackContext.lastAheadJson = api.lastAheadBody
             tracker = result.tracker
             val ahead = result.roadAhead()
             val status = when {
@@ -317,16 +331,14 @@ class DrivingService : Service() {
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .addAction(0, getString(R.string.stop_driving), stop)
-        if (settings.diagnostics) {
-            // "Hier ging iets mis": een markering in de opname, om de rit later op dat punt na te lopen.
-            val mark = PendingIntent.getService(
-                this,
-                2,
-                Intent(this, DrivingService::class.java).setAction(ACTION_MARK),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
-            builder.addAction(0, getString(R.string.diagnostics_mark), mark)
-        }
+        // "Hier ging iets mis": een melding naar de server, en in diagnosemodus een markering in de opname.
+        val mark = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, DrivingService::class.java).setAction(ACTION_MARK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        builder.addAction(0, getString(R.string.diagnostics_mark), mark)
         return builder.build()
     }
 

@@ -21,15 +21,17 @@ import time
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime
 from importlib import metadata
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, model_validator
 
 from .ahead import GantryAhead, IncidentAhead, RoadAhead, RoadAheadBuilder, SlowStretch
 from .bridges import BridgeAhead, bridges_ahead
+from .feedback import FEEDBACK_FILE, MAX_TEXT, FeedbackFull, FeedbackStore, read_token, token_matches
 from .incidents import IncidentKind
 from .jams import ClosureCorrelator
 from .model import Carriageway, ClosedLane
@@ -246,6 +248,29 @@ def _version() -> str:
         return "dev"
 
 
+class FeedbackIn(BaseModel):
+    """Een melding uit de app of de webapp. Positie en het laatste antwoord zijn optioneel."""
+
+    text: str = Field("", max_length=MAX_TEXT)
+    #: `mark` komt van de knop Markeer in de melding van de app: "hier ging iets mis", zonder tekst.
+    category: Literal["sign", "jam", "position", "alert", "other", "mark"] | None = None
+    client: Literal["android", "web"]
+    version: str | None = Field(None, max_length=40)
+    lat: float | None = Field(None, ge=-90, le=90)
+    lon: float | None = Field(None, ge=-180, le=180)
+    accuracy_m: float | None = Field(None, ge=0)
+    bearing: float | None = Field(None, ge=0, lt=360)
+    speed_kmh: float | None = Field(None, ge=0)
+    #: Het laatste antwoord van /api/ahead dat de app toonde.
+    ahead: dict[str, Any] | None = None
+
+    @model_validator(mode="after")
+    def _iets_te_melden(self) -> FeedbackIn:
+        if not self.text.strip() and self.category is None:
+            raise ValueError("geef een tekst of een categorie")
+        return self
+
+
 def create_app(state: FeedState | None = None, *, background: bool = True) -> FastAPI:
     settings = state.settings if state else Settings()
     state = state or FeedState(settings)
@@ -403,8 +428,14 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
                 await task
 
     app = FastAPI(title="Vrijbaan", lifespan=lifespan)
-    app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET"])
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type", "Authorization"],
+    )
     app.state.feed = state
+    feedback = FeedbackStore(settings.data_dir / FEEDBACK_FILE)
 
     @app.get("/api/health")
     def health() -> dict[str, Any]:
@@ -428,10 +459,33 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             "planned_closures": len(state.planned),
             "situations_age_seconds": _age(state.situations_published_at),
             "speed_limit_rules": len(state.speed_limits),
+            "feedback": feedback.count(),
             "last_error": state.last_error,
             "last_refresh_seconds": _r(state.last_refresh_seconds, 2),
             "bytes_downloaded": state.client.bytes_downloaded,
         }
+
+    @app.post("/api/feedback", status_code=201)
+    def send_feedback(body: FeedbackIn) -> dict[str, str]:
+        entry = body.model_dump()
+        entry["text"] = entry["text"].strip()
+        # De webapp heeft geen eigen versie: hij komt van deze server.
+        entry["server_version"] = _version()
+        try:
+            return {"id": feedback.add(entry)}
+        except FeedbackFull:
+            raise HTTPException(503, "feedback zit vol") from None
+        except ValueError as e:
+            raise HTTPException(413, str(e)) from None
+
+    @app.get("/api/feedback")
+    def read_feedback(
+        since: float | None = None, authorization: Annotated[str | None, Header()] = None
+    ) -> dict[str, Any]:
+        # Zonder ingesteld token bestaat lezen niet; met een fout token ook niet (geen hint).
+        if not token_matches(authorization, read_token(settings.data_dir)):
+            raise HTTPException(404)
+        return {"feedback": feedback.entries(since)}
 
     @app.get("/api/ahead")
     def ahead(

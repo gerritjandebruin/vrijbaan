@@ -120,6 +120,9 @@ class ClosuresViewModel(application: Application) : AndroidViewModel(application
      * @param silent Voor automatisch verversen: toont geen laadindicator en laat bij een fout de
      *   bestaande gegevens staan.
      */
+    suspend fun sendFeedback(text: String, category: nl.vrijbaan.driving.FeedbackCategory?): Result<String> =
+        runCatching { api.feedback(nl.vrijbaan.driving.FeedbackContext.request(getApplication(), text, category?.code)) }
+
     fun refresh(silent: Boolean = false) {
         if (isRefreshing) return
         if (!silent) uiState = ClosuresUiState.Loading

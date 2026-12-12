@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
@@ -41,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +71,7 @@ import nl.vrijbaan.driving.DrivingService
 import nl.vrijbaan.driving.DrivingSession
 import nl.vrijbaan.driving.RideRecorder
 import nl.vrijbaan.ui.DrivingScreen
+import nl.vrijbaan.ui.FeedbackDialog
 import nl.vrijbaan.ui.OverviewScreen
 import nl.vrijbaan.ui.Recordings
 import nl.vrijbaan.ui.SettingsScreen
@@ -182,6 +185,11 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
         }
     }
 
+    var feedbackOpen by rememberSaveable { mutableStateOf(false) }
+    if (feedbackOpen) {
+        FeedbackDialog(onDismiss = { feedbackOpen = false }, onSend = viewModel::sendFeedback)
+    }
+
     val onDrivingTab = destination == Destination.DRIVING
     AppScaffold(
         destination = destination,
@@ -192,6 +200,7 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
         refreshError = if (onDrivingTab) driving.error else viewModel.lastRefreshError,
         onRefresh = { viewModel.refresh(silent = viewModel.lastUpdatedAt != null) },
         updateAvailable = update.available != null,
+        onFeedback = { feedbackOpen = true },
     ) { modifier ->
         when (destination) {
             Destination.DRIVING -> DrivingScreen(
@@ -255,6 +264,7 @@ fun AppScaffold(
     refreshError: String?,
     onRefresh: () -> Unit,
     updateAvailable: Boolean = false,
+    onFeedback: (() -> Unit)? = null,
     content: @Composable (Modifier) -> Unit,
 ) {
     Scaffold(
@@ -273,6 +283,11 @@ fun AppScaffold(
                         modifier = Modifier.weight(1f),
                     )
                     FreshnessPill(updatedAt, now)
+                    if (onFeedback != null) {
+                        IconButton(onClick = onFeedback) {
+                            Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.feedback))
+                        }
+                    }
                     IconButton(onClick = onRefresh, enabled = !refreshing) {
                         if (refreshing) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)

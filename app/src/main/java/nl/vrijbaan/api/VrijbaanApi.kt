@@ -27,6 +27,11 @@ class VrijbaanApi(baseUrl: String = DEFAULT_BASE_URL) {
      * Voor de diagnosemodus: na elke aanvraag het pad met query, de duur en de ruwe tekst van het
      * antwoord, of de fout (dan is de tekst null).
      */
+    /** Het ruwe laatste antwoord van /api/ahead, om met feedback mee te sturen. */
+    @Volatile
+    var lastAheadBody: String? = null
+        private set
+
     @Volatile
     var trace: ((pathAndQuery: String, durationMs: Long, body: String?, error: String?) -> Unit)? = null
 
@@ -51,6 +56,26 @@ class VrijbaanApi(baseUrl: String = DEFAULT_BASE_URL) {
         get("/api/overview", "road" to road?.trim()?.ifEmpty { null })
 
     suspend fun health(): Health = get("/api/health")
+
+    /** Stuurt een melding; geeft het id dat de server eraan gaf. */
+    suspend fun feedback(request: FeedbackRequest): String = withContext(Dispatchers.IO) {
+        val connection = URL("$baseUrl/api/feedback").openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 15_000
+            connection.requestMethod = "POST"
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            connection.setRequestProperty("Accept", "application/json")
+            connection.outputStream.use { it.write(json.encodeToString(FeedbackRequest.serializer(), request).toByteArray()) }
+            val code = connection.responseCode
+            if (code != HttpURLConnection.HTTP_CREATED) throw IOException("Server gaf HTTP $code")
+            val body = connection.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8)
+            json.decodeFromString(FeedbackReply.serializer(), body).id
+        } finally {
+            connection.disconnect()
+        }
+    }
 
     private suspend inline fun <reified T> get(path: String, vararg params: Pair<String, String?>): T {
         val text = fetch(path, params.toList())
@@ -81,7 +106,10 @@ class VrijbaanApi(baseUrl: String = DEFAULT_BASE_URL) {
                 } else {
                     raw
                 }
-                body.toString(Charsets.UTF_8).also { trace?.invoke(pathAndQuery, elapsed(), it, null) }
+                body.toString(Charsets.UTF_8).also {
+                    if (path == "/api/ahead") lastAheadBody = it
+                    trace?.invoke(pathAndQuery, elapsed(), it, null)
+                }
             } catch (e: Exception) {
                 trace?.invoke(pathAndQuery, elapsed(), null, e.message ?: e.javaClass.simpleName)
                 throw e
