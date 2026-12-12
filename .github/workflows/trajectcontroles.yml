@@ -1,0 +1,42 @@
+name: Trajectcontroles
+
+# Haalt wekelijks de trajectcontroles bij Overpass (OpenStreetMap) op en zet ze als trajectcontroles.json in
+# de release "data-trajectcontroles". De server haalt die kopie op (sections.SNAPSHOT_URL) en vraagt
+# Overpass alleen als hij er niet is. Zo komt de zware vraag van GitHub en niet van het thuis-IP, dat
+# Overpass na te veel vragen blokkeert. Geeft Overpass een half antwoord, dan faalt de job en blijft de
+# vorige kopie staan.
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/trajectcontroles.yml", "server/src/vrijbaan/sections.py"]
+
+concurrency:
+  group: trajectcontroles
+
+jobs:
+  ophalen:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Overpass
+        working-directory: server
+        run: |
+          uv sync --frozen
+          uv run python -m vrijbaan.sections "$RUNNER_TEMP/trajectcontroles.json"
+      - name: Release bijwerken
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view data-trajectcontroles >/dev/null 2>&1; then
+            gh release create data-trajectcontroles --prerelease --target "$GITHUB_SHA" \
+              --title "Trajectcontroles (OpenStreetMap, wekelijks)" \
+              --notes "Kopie van de trajectcontroles uit OpenStreetMap (© OpenStreetMap-bijdragers, ODbL), wekelijks opgehaald door de workflow Trajectcontroles. De server van Vrijbaan leest dit bestand."
+          fi
+          gh release upload data-trajectcontroles "$RUNNER_TEMP/trajectcontroles.json" --clobber
