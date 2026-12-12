@@ -193,6 +193,17 @@ def test_vertraging_rekent_per_stuk_met_het_gemiddelde_van_beide_lussen():
     assert delay_minutes([(0.0, 0.0), (1.0, 0.0)]) == approx(11.4)
 
 
+def test_vertraging_rekent_tegen_de_maximumsnelheid_per_stuk():
+    from vrijbaan.ahead import delay_minutes
+
+    # 2 km tegen 20 km/u: tegen 130 is dat 6 - 0,92 = 5,08 min, tegen 80 6 - 1,5 = 4,5 min.
+    assert delay_minutes([(1.0, 20.0), (3.0, 20.0)], [130.0]) == approx(5.077, abs=0.01)
+    assert delay_minutes([(1.0, 20.0), (3.0, 20.0)], [80.0]) == approx(4.5)
+    # Onbekend: 100. En 70 km/u op een weg met 80 is bijna niets, niet de 0,26 min van 100.
+    assert delay_minutes([(1.0, 20.0), (3.0, 20.0)], [None]) == approx(4.8)
+    assert delay_minutes([(0.0, 70.0), (1.0, 70.0)], [80.0]) == approx(0.107, abs=0.01)
+
+
 def test_file_en_totaal_krijgen_de_vertraging():
     ahead = builder.build(
         RIGHT,
@@ -204,3 +215,11 @@ def test_file_en_totaal_krijgen_de_vertraging():
     assert jam.delay_minutes == approx(4.8)
     assert slow.delay_minutes == approx(60 / 70 - 0.6)
     assert ahead.delay_minutes == approx(jam.delay_minutes + slow.delay_minutes)
+
+
+def test_vertraging_gebruikt_het_verkeersbord_als_dat_bekend_is():
+    speeds = [speed(53.0, 20.0), speed(54.0, 20.0), speed(55.0, 20.0)]
+    ahead = builder.build(RIGHT, [], speeds, limit_at=lambda km: 130.0 if km < 54.0 else None)
+    (jam,) = ahead.items
+    # 1 km tegen 130, 1 km tegen 100 (onbekend).
+    assert jam.delay_minutes == approx((3 - 60 / 130) + (3 - 0.6))

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
@@ -129,26 +129,28 @@ CAUSE_BEYOND_STRETCH_KM = 1.0
 CAUSE_BEFORE_STRETCH_KM = 0.3
 #: Een rood kruis staat vóór de plek waar de strook dicht is, tot een paar km ervoor.
 CAUSE_BEYOND_CLOSURE_KM = 2.0
-#: Waarmee de vertraging vergeleken wordt: de maximumsnelheid overdag op de meeste snelwegen. Langzaam
-#: verkeer op een weg met 80 km/u telt zo iets te zwaar, maar dat blijft onder de minuut die de app toont.
+#: Waarmee de vertraging vergeleken wordt als de maximumsnelheid van het verkeersbord niet bekend is: de
+#: maximumsnelheid overdag op de meeste snelwegen.
 REFERENCE_SPEED_KMH = 100.0
 #: Onder deze snelheid rekent de reistijd met deze snelheid: één stilstaande lus is geen uur vertraging.
 MIN_SPEED_KMH = 5.0
 
 
-def delay_minutes(points: list[tuple[float, float]]) -> float:
+def delay_minutes(points: list[tuple[float, float]], references: list[float | None] | None = None) -> float:
     """Extra reistijd over een reeks (afstand km, km/u) vanaf je positie (afstand 0).
 
-    Tussen twee meetpunten geldt het gemiddelde van beide; een stuk achter je telt niet.
+    Tussen twee meetpunten geldt het gemiddelde van beide; een stuk achter je telt niet. `references`
+    geeft per stuk (tussen punt i en i+1) de maximumsnelheid; zonder, of bij None, [REFERENCE_SPEED_KMH].
     """
     total = 0.0
-    for (d1, v1), (d2, v2) in zip(points, points[1:], strict=False):
+    for n, ((d1, v1), (d2, v2)) in enumerate(zip(points, points[1:], strict=False)):
         start, end = max(d1, 0.0), d2
         if end <= start:
             continue
+        reference = (references[n] if references else None) or REFERENCE_SPEED_KMH
         speed = max((v1 + v2) / 2, MIN_SPEED_KMH)
-        if speed < REFERENCE_SPEED_KMH:
-            total += (end - start) * (60.0 / speed - 60.0 / REFERENCE_SPEED_KMH)
+        if speed < reference:
+            total += (end - start) * (60.0 / speed - 60.0 / reference)
     return total
 
 
@@ -234,7 +236,11 @@ class RoadAheadBuilder:
         signals: list[MatrixSignal],
         speeds: list[RoadSpeed],
         incidents: Iterable[RoadIncident] = (),
+        limit_at: Callable[[float], float | None] | None = None,
     ) -> RoadAhead:
+        """:param limit_at: de maximumsnelheid (verkeersbord) op een kilometer van jouw rijbaan, voor de
+        vertraging; None of een onbekende kilometer rekent met [REFERENCE_SPEED_KMH].
+        """
         if position.carriageway == Carriageway.UNKNOWN:
             return RoadAhead(position, self.lookahead_km, None, None, [], [])
         road = position.road.upper()
@@ -265,7 +271,7 @@ class RoadAheadBuilder:
         )
         items: list[AheadItem] = [
             *self._collapse([g for g in gantries if 0.0 <= g.distance_km <= self.lookahead_km]),
-            *self._stretches(speeds_ahead),
+            *self._stretches(speeds_ahead, limit_at),
         ]
         items.sort(key=lambda i: i.distance_km)
         own_incidents = [
@@ -396,7 +402,9 @@ class RoadAheadBuilder:
             return SpeedLevel.SLOW
         return SpeedLevel.FREE
 
-    def _stretches(self, ordered: list[tuple[RoadSpeed, float]]) -> list[SlowStretch]:
+    def _stretches(
+        self, ordered: list[tuple[RoadSpeed, float]], limit_at: Callable[[float], float | None] | None = None
+    ) -> list[SlowStretch]:
         """Aaneengesloten langzame wegvakken; een wegvak dat vlak achter je begint, krijgt afstand 0."""
         result: list[SlowStretch] = []
         group: list[tuple[RoadSpeed, float]] = []
@@ -414,7 +422,13 @@ class RoadAheadBuilder:
                         min_speed_kmh=min(speeds),
                         level=group_level,
                         lane_speeds=_lane_averages(p[0] for p in group),
-                        delay_minutes=delay_minutes([(p[1], p[0].speed_kmh) for p in group]),
+                        delay_minutes=delay_minutes(
+                            [(p[1], p[0].speed_kmh) for p in group],
+                            [
+                                limit_at((a[0].kilometer + b[0].kilometer) / 2) if limit_at else None
+                                for a, b in zip(group, group[1:], strict=False)
+                            ],
+                        ),
                     )
                 )
             group.clear()
