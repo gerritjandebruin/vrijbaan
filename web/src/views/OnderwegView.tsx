@@ -3,8 +3,8 @@
  */
 
 import React from 'react';
-import { CheckCircle2, MapPinOff, Navigation, Pause, Play, RotateCcw, Loader2 } from 'lucide-react';
-import type { Ahead, AheadItem, OnRoad } from '../api';
+import { AlertTriangle, CheckCircle2, Construction, MapPinOff, Navigation, Pause, Play, RotateCcw, Loader2, Ship } from 'lucide-react';
+import type { Ahead, OnRoad, TimelineItem } from '../api';
 import type { Settings } from '../settings';
 import type { PermissionState, usePosition } from '../hooks/usePosition';
 import { RoadShield } from '../components/RoadShield';
@@ -12,7 +12,18 @@ import { GantryRow, MatrixSign } from '../components/MatrixSign';
 import { LaneSpeeds } from '../components/LaneSpeeds';
 import { SectionControlBanner } from '../components/SectionControlBanner';
 import { alertAudioService } from '../alertAudio';
-import { SPEED_BG, formatDistance, formatKm, formatSpeed, speedColor, toSign } from '../format';
+import {
+  SPEED_BG,
+  formatClock,
+  formatDelay,
+  formatDistance,
+  formatKm,
+  formatSpeed,
+  laneAdvice,
+  plannedText,
+  speedColor,
+  toSign,
+} from '../format';
 
 type Simulation = NonNullable<ReturnType<typeof usePosition>['simulation']>;
 
@@ -27,8 +38,13 @@ interface Props {
 
 type Dot = 'red' | 'orange' | 'green' | 'gray';
 
-function dotFor(item: AheadItem): Dot {
+const HAZARDS = new Set(['wrong_way', 'accident', 'obstruction']);
+
+function dotFor(item: TimelineItem): Dot {
   if (item.type === 'slow') return item.level === 'jam' ? 'red' : 'orange';
+  if (item.type === 'incident') return HAZARDS.has(item.kind) ? 'red' : 'gray';
+  if (item.type === 'bridge') return item.is_open ? 'red' : 'orange';
+  if (item.type === 'planned') return item.active ? 'red' : 'orange';
   if (item.has_closure) return 'red';
   if (item.speed_limit_kmh !== null && item.speed_limit_kmh <= 70) return 'orange';
   return 'gray';
@@ -41,7 +57,66 @@ const DOT_CLASS: Record<Dot, string> = {
   gray: 'bg-slate-500 ring-slate-900',
 };
 
-const itemId = (item: AheadItem) => `${item.type}-${item.km.toFixed(1)}`;
+const itemId = (item: TimelineItem) =>
+  // Een spookrijder rijdt: zijn kilometer verschuift; één keer per rit is genoeg.
+  item.type === 'incident' && item.kind === 'wrong_way' ? 'wrong_way' : `${item.type}-${item.km.toFixed(1)}`;
+
+/** Portalen en files, plus losse incidenten, bruggen en geplande afsluitingen, op afstand. */
+function timelineOf(ahead: OnRoad): TimelineItem[] {
+  return [...ahead.items, ...(ahead.incidents ?? []), ...(ahead.bridges ?? []), ...(ahead.planned ?? [])].sort(
+    (a, b) => a.distance_km - b.distance_km,
+  );
+}
+
+/** Verkeersbord langs de weg: witte cirkel met rode rand. */
+function LegalSign({ kmh }: { kmh: number }) {
+  return (
+    <div className="w-[58px] h-[58px] rounded-full bg-white border-[6px] border-rose-600 flex items-center justify-center text-black font-black text-xl">
+      {kmh}
+    </div>
+  );
+}
+
+function IncidentCard({ item }: { item: Extract<TimelineItem, { type: 'incident' }> }) {
+  const hazard = HAZARDS.has(item.kind);
+  const wrongWay = item.kind === 'wrong_way';
+  return (
+    <div className={`flex items-center gap-2 ${hazard ? 'text-rose-300' : 'text-slate-300'}`}>
+      <AlertTriangle className={`w-5 h-5 shrink-0 ${hazard ? 'text-rose-400' : 'text-slate-400'}`} />
+      <span className={`text-sm ${hazard ? 'font-bold' : ''} ${wrongWay ? 'uppercase tracking-wide' : ''}`}>
+        {item.label.charAt(0).toUpperCase() + item.label.slice(1)}
+      </span>
+    </div>
+  );
+}
+
+function BridgeCard({ item }: { item: Extract<TimelineItem, { type: 'bridge' }> }) {
+  return (
+    <div className={item.is_open ? 'text-rose-300' : 'text-amber-300'}>
+      <div className="flex items-center gap-2 text-sm font-bold">
+        <Ship className="w-5 h-5 shrink-0" />
+        {item.is_open
+          ? `Brug open tot ${formatClock(item.closes_at)}`
+          : `Brug open ${formatClock(item.opens_at)}–${formatClock(item.closes_at)}`}
+      </div>
+      {item.near && <p className="text-xs text-slate-400 mt-0.5">{item.near.label}</p>}
+    </div>
+  );
+}
+
+function PlannedCard({ item }: { item: Extract<TimelineItem, { type: 'planned' }> }) {
+  return (
+    <div className={item.active ? 'text-rose-300' : 'text-amber-300'}>
+      <div className="flex items-center gap-2 text-sm font-bold">
+        <Construction className="w-5 h-5 shrink-0" />
+        {plannedText(item.label, item.active, item.start, item.end)}
+      </div>
+      <p className="text-xs text-slate-400 mt-0.5">
+        {formatDistance(item.until_distance_km - item.distance_km).replace('Hier', '50 m')}, volgens de planning van Rijkswaterstaat
+      </p>
+    </div>
+  );
+}
 
 function Centered({ icon, title, children }: { icon: React.ReactNode; title: string; children?: React.ReactNode }) {
   return (
@@ -128,7 +203,20 @@ export const OnderwegView: React.FC<Props> = ({
   React.useEffect(() => {
     if (!onRoad) return;
     alertAudioService.checkAndTriggerApproachingAlert(
-      onRoad.items.map(item => ({ id: itemId(item), distanceMeters: item.distance_km * 1000, dotColor: dotFor(item) })),
+      timelineOf(onRoad)
+        // Een geplande afsluiting die al geldt, staat ook als rood kruis op de portalen.
+        .filter(item => item.type !== 'planned')
+        .map(item => {
+          const wrongWay = item.type === 'incident' && item.kind === 'wrong_way';
+          const exitJam = item.type === 'slow' && laneAdvice(item.lanes) !== null;
+          return {
+            id: itemId(item),
+            distanceMeters: item.distance_km * 1000,
+            dotColor: dotFor(item),
+            urgent: wrongWay || exitJam,
+            radiusMeters: wrongWay ? 10_000 : 1000,
+          };
+        }),
       settings.audioAlerts,
     );
   }, [onRoad, settings.audioAlerts]);
@@ -196,7 +284,7 @@ export const OnderwegView: React.FC<Props> = ({
         <>
           {header}
           <div className="w-full max-w-lg mx-auto px-3.5 pt-2">
-            <SectionControlBanner sections={ahead.section_controls} />
+            <SectionControlBanner sections={ahead.section_controls} audioAlerts={settings.audioAlerts} />
           </div>
         </>
       );
@@ -219,6 +307,8 @@ export const OnderwegView: React.FC<Props> = ({
   }
 
   const { position, place } = onRoad;
+  const timeline = timelineOf(onRoad);
+  const delay = formatDelay(onRoad.delay_minutes);
   return (
     <>
       {header}
@@ -248,9 +338,18 @@ export const OnderwegView: React.FC<Props> = ({
             )}
           </div>
           <div className="shrink-0 flex flex-col items-center">
-            <span className="text-[10px] uppercase font-bold text-slate-400 mb-1 tracking-wider">Bord</span>
+            <span className="text-[10px] uppercase font-bold text-slate-400 mb-1 tracking-wider">
+              {onRoad.sign_here_kmh || !onRoad.legal_speed_kmh ? 'Bord' : 'Max'}
+            </span>
             {onRoad.sign_here_kmh ? (
               <MatrixSign sign={{ lane: null, symbol: 'speed', speed: onRoad.sign_here_kmh }} size="md" />
+            ) : onRoad.legal_speed_kmh ? (
+              <>
+                <LegalSign kmh={onRoad.legal_speed_kmh} />
+                {onRoad.legal_speed_note && (
+                  <span className="text-[10px] text-slate-400 mt-1 max-w-[90px] text-center leading-tight">{onRoad.legal_speed_note}</span>
+                )}
+              </>
             ) : (
               <div className="w-[58px] h-[58px] rounded-lg bg-black border border-slate-800 flex items-center justify-center text-slate-600 font-mono text-xl font-bold">
                 –
@@ -259,7 +358,7 @@ export const OnderwegView: React.FC<Props> = ({
           </div>
         </div>
 
-        {onRoad.direction_known && <SectionControlBanner sections={onRoad.section_controls} />}
+        {onRoad.direction_known && <SectionControlBanner sections={onRoad.section_controls} audioAlerts={settings.audioAlerts} />}
 
         {/* Tijdlijn */}
         <div className="w-full bg-slate-900 border border-slate-800/80 rounded-2xl p-4 shadow-md flex-1">
@@ -272,8 +371,14 @@ export const OnderwegView: React.FC<Props> = ({
             </div>
           ) : (
             <div className="space-y-5">
+              {delay && (
+                <p className="text-sm font-bold text-slate-200">
+                  Vooruit <span className="text-rose-400">{delay}</span>
+                  <span className="text-xs font-normal text-slate-400"> vertraging binnen {onRoad.lookahead_km} km</span>
+                </p>
+              )}
               <SpeedProfile ahead={onRoad} />
-              {onRoad.items.length === 0 ? (
+              {timeline.length === 0 ? (
                 <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-950/40 border border-emerald-800/40 text-emerald-300">
                   <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                   <div>
@@ -285,7 +390,7 @@ export const OnderwegView: React.FC<Props> = ({
                 </div>
               ) : (
                 <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-slate-800/80">
-                  {onRoad.items.map(item => (
+                  {timeline.map(item => (
                     <div key={itemId(item)} className="relative flex items-start gap-3.5">
                       <div className={`absolute -left-6 top-1.5 w-3 h-3 rounded-full ring-4 ${DOT_CLASS[dotFor(item)]} z-10`} />
                       <div className="w-16 shrink-0 pt-0.5">
@@ -297,7 +402,13 @@ export const OnderwegView: React.FC<Props> = ({
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        {item.type === 'gantry' ? (
+                        {item.type === 'incident' ? (
+                          <IncidentCard item={item} />
+                        ) : item.type === 'bridge' ? (
+                          <BridgeCard item={item} />
+                        ) : item.type === 'planned' ? (
+                          <PlannedCard item={item} />
+                        ) : item.type === 'gantry' ? (
                           <div>
                             <GantryRow signs={item.lanes.map(toSign)} />
                             {item.gantry_count > 1 && (
@@ -305,18 +416,28 @@ export const OnderwegView: React.FC<Props> = ({
                                 {item.gantry_count} portalen, t/m {formatDistance(item.until_distance_km)}
                               </div>
                             )}
+                            {item.cause_label && <div className="text-xs font-bold text-slate-200 mt-1">{item.cause_label}</div>}
                           </div>
                         ) : (
                           <div
                             className={`p-3 rounded-xl bg-slate-950 border ${item.level === 'jam' ? 'border-rose-900/50' : 'border-amber-900/50'}`}
                           >
                             <p className={`text-sm font-bold tracking-tight mb-0.5 ${item.level === 'jam' ? 'text-rose-300' : 'text-amber-300'}`}>
-                              {item.level === 'jam' ? 'File' : 'Langzaam verkeer'} over{' '}
-                              {formatDistance(item.until_distance_km - item.distance_km).replace('Hier', '50 m')}
+                              {item.level === 'jam' ? 'File' : 'Langzaam verkeer'}
+                              {item.is_here
+                                ? `, nog ${formatDistance(item.until_distance_km).replace('Hier', '50 m')}`
+                                : ` over ${formatDistance(item.until_distance_km - item.distance_km).replace('Hier', '50 m')}`}
                             </p>
                             <p className="text-xs text-slate-400">
                               gemiddeld {formatSpeed(item.average_speed_kmh)}, laagste {formatSpeed(item.min_speed_kmh)}
+                              {formatDelay(item.delay_minutes) && (
+                                <span className="font-bold text-rose-400"> · {formatDelay(item.delay_minutes)}</span>
+                              )}
+                              {item.cause_label && <span className="font-bold text-slate-200"> · {item.cause_label}</span>}
                             </p>
+                            {laneAdvice(item.lanes) && (
+                              <p className="text-xs font-semibold text-amber-300 mt-1">{laneAdvice(item.lanes)}</p>
+                            )}
                             {item.lanes && item.lanes.length > 1 && (
                               <div className="mt-2">
                                 <LaneSpeeds lanes={item.lanes} />
