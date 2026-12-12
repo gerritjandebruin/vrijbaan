@@ -116,6 +116,24 @@ class AheadAlertsTest {
     }
 
     @Test
+    fun inAJamSaysOnceHowLongItLasts() {
+        val alerts = AheadAlerts()
+        val inJam = SlowStretch(
+            distanceKm = 0.0, untilDistanceKm = 2.3, km = 52.3, level = SpeedLevel.JAM, isHere = true,
+            averageSpeedKmh = 15.0, minSpeedKmh = 8.0,
+        )
+        val alert = alerts.check(ahead(50.0, inJam))!!
+        assertEquals("Nog 2,3 km file · ±9 min", alert.title)
+        assertEquals("Nog 2,3 kilometer file, ongeveer 9 minuten. Daarna rijdt het door.", alert.spoken)
+        // Een stuk verder in dezelfde file: niet nog eens.
+        assertNull(alerts.check(ahead(50.5, inJam.copy(untilDistanceKm = 1.8))))
+        // Er net uit, en later in een nieuwe file: dan wel.
+        assertNull(alerts.check(ahead(52.5)))
+        val slowAfter = SlowStretch(2.5, 4.0, 54.5, SpeedLevel.SLOW, averageSpeedKmh = 65.0, minSpeedKmh = 50.0)
+        assertTrue(alerts.check(ahead(60.0, inJam, slowAfter))!!.spoken.endsWith("Daarna langzaam verkeer."))
+    }
+
+    @Test
     fun openBridgeWarnsClosedOneDoesNot() {
         val closed = nl.vrijbaan.api.BridgeAhead(1.5, 1.5, 51.5, isOpen = false)
         assertNull(AheadAlerts().check(ahead(50.0, bridges = listOf(closed))))
