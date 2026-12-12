@@ -38,6 +38,8 @@ export interface GantryItem {
   has_closure: boolean;
   speed_limit_kmh: number | null;
   lanes: Lane[];
+  /** Waarom een strook dicht is, bijv. "werkzaamheden"; null als NDW niets meldt. */
+  cause_label?: string | null;
 }
 
 /** Gemiddelde snelheid op één rijstrook; strook 1 is de linkerstrook. */
@@ -57,9 +59,50 @@ export interface SlowItem {
   min_speed_kmh: number;
   /** Per rijstrook over het wegvak; leeg als minder dan twee stroken bekend zijn. */
   lanes?: LaneSpeed[];
+  /** Waarom het vaststaat, bijv. "ongeval"; null als NDW niets meldt. */
+  cause_label?: string | null;
+  /** Extra reistijd vanaf je positie ten opzichte van de maximumsnelheid. */
+  delay_minutes?: number;
+}
+
+/** Spookrijder, ongeval, pechgeval, stilstaand voertuig of voorwerp vóór je dat geen file verklaart. */
+export interface IncidentItem {
+  type: 'incident';
+  distance_km: number;
+  until_distance_km: number;
+  km: number;
+  kind: 'wrong_way' | 'accident' | 'breakdown' | 'vehicle' | 'obstruction' | 'roadworks';
+  label: string;
+}
+
+/** Een beweegbare brug op jouw weg die nu open is of binnen een half uur opengaat. */
+export interface BridgeItem {
+  type: 'bridge';
+  distance_km: number;
+  until_distance_km: number;
+  km: number;
+  is_open: boolean;
+  /** Epoch-seconden. */
+  opens_at: number;
+  closes_at: number;
+  near: Place | null;
+}
+
+/** Een afsluiting uit de planning van Rijkswaterstaat die nu geldt of binnen drie uur begint. */
+export interface PlannedItem {
+  type: 'planned';
+  distance_km: number;
+  until_distance_km: number;
+  km: number;
+  start: number | null;
+  end: number | null;
+  active: boolean;
+  /** "rijbaan dicht" of "weg dicht". */
+  label: string;
 }
 
 export type AheadItem = GantryItem | SlowItem;
+export type TimelineItem = AheadItem | IncidentItem | BridgeItem | PlannedItem;
 
 /** Een trajectcontrole op jouw weg en rijbaan. */
 export interface SectionControl {
@@ -108,6 +151,16 @@ export interface OnRoad {
   profile: { from_km: number; to_km: number; average_speed_kmh: number | null }[];
   items: AheadItem[];
   section_controls?: SectionControl[];
+  /** Los van items, zodat een client die ze niet kent het antwoord gewoon leest. */
+  incidents?: IncidentItem[];
+  bridges?: BridgeItem[];
+  planned?: PlannedItem[];
+  /** Extra reistijd over alle files en langzame stukken binnen lookahead. */
+  delay_minutes?: number;
+  /** De maximumsnelheid op het verkeersbord hier (wegkenmerken RWS), met het tijdvak al toegepast. */
+  legal_speed_kmh?: number | null;
+  /** Bijv. "6-19 u 100, anders 130". */
+  legal_speed_note?: string | null;
 }
 
 export type Ahead =
@@ -146,10 +199,26 @@ export interface Jam {
   closures: Closure[];
 }
 
+/** Een rijksweg die nu dicht is of binnen een etmaal dichtgaat (planning Rijkswaterstaat). */
+export interface PlannedClosure {
+  road: string;
+  carriageway: Carriageway;
+  km_from: number;
+  km_to: number;
+  start: number | null;
+  end: number | null;
+  active: boolean;
+  kind: string;
+  label: string;
+  towards: string | null;
+  between: string | null;
+}
+
 export interface Overview {
   updated_at: number | null;
   jams: Jam[];
   closures: Closure[];
+  planned?: PlannedClosure[];
 }
 
 export interface Health {

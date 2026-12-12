@@ -79,14 +79,16 @@ class AlertAudioService {
    * en geeft hooguit één waarschuwing per locatie binnen 1 km.
    */
   public checkAndTriggerApproachingAlert(
-    items: Array<{ id: string; distanceMeters: number; dotColor: string }>,
+    items: Array<{ id: string; distanceMeters: number; dotColor: string; urgent?: boolean; radiusMeters?: number }>,
     enabled: boolean
   ) {
     if (!enabled) return;
 
     for (const item of items) {
       // Waarschuwing als item binnen 1000m (1 km) en rood (rood kruis, AID 50 of file)
-      if (item.dotColor === 'red' && item.distanceMeters <= 1000 && item.distanceMeters >= 50) {
+      // Rood, of urgent (spookrijder, afritfile) met een eigen straal: een spookrijder al op 10 km.
+      const radius = item.radiusMeters ?? 1000;
+      if ((item.dotColor === 'red' || item.urgent) && item.distanceMeters <= radius && item.distanceMeters >= 50) {
         if (!this.alertedItems.has(item.id)) {
           this.alertedItems.add(item.id);
           this.playWarningChime();
@@ -94,6 +96,17 @@ class AlertAudioService {
         }
       }
     }
+  }
+
+  /** Eén toon voor iets zonder plek in de lijst (een te hoog trajectgemiddelde); weer toegestaan na `forget`. */
+  public chimeOnce(id: string, enabled: boolean) {
+    if (!enabled || this.alertedItems.has(id)) return;
+    this.alertedItems.add(id);
+    this.playWarningChime();
+  }
+
+  public forget(id: string) {
+    this.alertedItems.delete(id);
   }
 
   public resetAlertHistory() {

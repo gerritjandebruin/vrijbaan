@@ -7,7 +7,7 @@ import { AlertTriangle, Search, ShieldAlert, X } from 'lucide-react';
 import { fetchOverview, type Closure, type Overview } from '../api';
 import { RoadShield } from '../components/RoadShield';
 import { MatrixSign } from '../components/MatrixSign';
-import { SPEED_TEXT, formatKm, formatSpeed, speedColor } from '../format';
+import { SPEED_TEXT, formatKm, formatSpeed, plannedText, speedColor } from '../format';
 
 const REFRESH_MS = 60_000;
 
@@ -183,6 +183,32 @@ export const OverzichtView: React.FC = () => {
                 />
               ))}
             </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="space-y-3 mt-2">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">Gepland</h2>
+        {data && !data.planned?.length && (
+          <div className="p-6 rounded-xl bg-slate-900/60 border border-slate-800 text-center text-slate-400 text-sm">
+            Geen rijkswegen die binnen een etmaal dichtgaan.
+          </div>
+        )}
+        {data?.planned?.map(c => (
+          <div key={`${c.road}-${c.carriageway}-${c.km_from}-${c.start}`} className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div className="flex items-center gap-2.5 mb-1.5 min-w-0">
+              <RoadShield road={c.road} size="md" />
+              <span className="text-sm font-bold text-white truncate">
+                {c.towards ? `Richting ${c.towards}` : c.carriageway === 'R' ? 'Rechterrijbaan' : 'Linkerrijbaan'}
+              </span>
+            </div>
+            {c.between && <p className="text-xs text-slate-300 font-medium mb-1.5">{c.between}</p>}
+            <p className={`text-sm font-bold ${c.active ? 'text-rose-400' : 'text-amber-400'}`}>
+              {plannedText(c.label, c.active, c.start, c.end)}
+            </p>
+            <p className="text-xs text-slate-400 font-mono mt-1">
+              {formatKm(c.km_from)} → {formatKm(c.km_to)}
+            </p>
           </div>
         ))}
       </section>

@@ -1,4 +1,6 @@
+import React from 'react';
 import { Gauge } from 'lucide-react';
+import { alertAudioService } from '../alertAudio';
 import type { SectionControl } from '../api';
 import { formatDistance } from '../format';
 import { fineThresholdKmh, formatDuration, useSectionProgress } from '../hooks/useSectionProgress';
@@ -57,9 +59,22 @@ function Stat({ label, value, unit, className }: { label: string; value: string;
  * Trajectcontrole. Vóór je: hoe ver tot het begin. Erin: voortgang door de sectie, je gemiddelde, hoe
  * hard je gemiddeld nog mag en hoe lang je minstens nog onderweg moet zijn (telt per seconde door).
  */
-export function SectionControlBanner({ sections }: { sections?: SectionControl[] }) {
+export function SectionControlBanner({ sections, audioAlerts = false }: { sections?: SectionControl[]; audioAlerts?: boolean }) {
   const progress = useSectionProgress(sections);
   const section = sections?.[0];
+
+  // Eén toon als het gemiddelde boven het maximum komt (na minstens 1 km gemeten); zakt het weer
+  // 2 km/u onder het maximum, dan mag hij opnieuw. Zelfde regel als SectionSpeedWarning in de app.
+  const tooFastId = progress ? `section-too-fast-${progress.section.section_osm_id ?? progress.section.osm_id}` : null;
+  const average = progress?.averageKmh ?? null;
+  const limitNow = progress?.limitKmh ?? null;
+  const measured = progress?.measuredKm ?? 0;
+  const matrixOff = Boolean(progress?.section.matrix_speeds_kmh?.length);
+  React.useEffect(() => {
+    if (!tooFastId || average === null || limitNow === null || matrixOff || measured < 1) return;
+    if (average < limitNow - 2) alertAudioService.forget(tooFastId);
+    else if (Math.round(average) > limitNow) alertAudioService.chimeOnce(tooFastId, audioAlerts);
+  }, [tooFastId, average, limitNow, measured, matrixOff, audioAlerts]);
   if (!section) return null;
 
   if (!progress) {

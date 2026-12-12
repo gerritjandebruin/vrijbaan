@@ -23,6 +23,52 @@ export function formatClock(epochSeconds: number): string {
   return new Date(epochSeconds * 1000).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
 }
 
+/** "+6 min", of null onder de minuut. */
+export function formatDelay(minutes: number | undefined): string | null {
+  const rounded = Math.round(minutes ?? 0);
+  return rounded >= 1 ? `+${rounded} min` : null;
+}
+
+/** "21:00" vandaag, "za 21:00" binnen een week, anders "18 jan 12:00". */
+export function formatDayTime(epochSeconds: number, now: Date = new Date()): string {
+  const moment = new Date(epochSeconds * 1000);
+  const time = formatClock(epochSeconds);
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOfDay(moment) - startOfDay(now)) / 86_400_000);
+  if (days === 0) return time;
+  if (Math.abs(days) <= 6) return `${['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'][moment.getDay()]} ${time}`;
+  const months = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+  return `${moment.getDate()} ${months[moment.getMonth()]} ${time}`;
+}
+
+/** "Rijbaan dicht tot 05:00", "Weg dicht za 21:00–zo 05:00", of alleen "Rijbaan dicht". */
+export function plannedText(label: string, active: boolean, start: number | null, end: number | null): string {
+  const what = label.charAt(0).toUpperCase() + label.slice(1);
+  if (active && end !== null) return `${what} tot ${formatDayTime(end)}`;
+  if (!active && start !== null && end !== null) return `${what} ${formatDayTime(start)}–${formatDayTime(end)}`;
+  if (!active && start !== null) return `${what} vanaf ${formatDayTime(start)}`;
+  return what;
+}
+
+/** Welke kant vaststaat als de andere doorrijdt; zelfde regel als LaneAdvice in de Android-app. */
+export function laneAdvice(lanes: { lane: number; average_speed_kmh: number }[] | undefined): string | null {
+  if (!lanes || lanes.length < 2) return null;
+  const sorted = [...lanes].sort((a, b) => a.lane - b.lane);
+  const jammed = sorted.map(l => l.average_speed_kmh < 50);
+  const count = jammed.filter(Boolean).length;
+  if (count === 0 || count === jammed.length) return null;
+  const run = (xs: boolean[]) => {
+    let n = 0;
+    while (n < xs.length && xs[n]) n++;
+    return n;
+  };
+  const side = (right: boolean) =>
+    `${right ? 'Rechter' : 'Linker'}${count === 1 ? 'strook' : 'stroken'} vast, ${right ? 'links' : 'rechts'} rijdt door`;
+  if (run([...jammed].reverse()) === count && sorted[0].average_speed_kmh >= 60) return side(true);
+  if (run(jammed) === count && sorted[sorted.length - 1].average_speed_kmh >= 60) return side(false);
+  return null;
+}
+
 export type SpeedColor = 'red' | 'orange' | 'green' | 'gray';
 
 /** Rood onder 50 km/u, oranje tot 80, groen daarboven, grijs zonder meting. */

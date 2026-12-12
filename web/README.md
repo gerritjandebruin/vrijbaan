@@ -5,6 +5,12 @@ en rijbaan. Alle verkeerslogica zit in de server (`../server`); de app stuurt zi
 antwoord van `/api/ahead` (~1 kB per positie). De vormgeving komt uit het prototype in
 `vrijbaan-ai-studio`.
 
+Wat de Android-app onderweg toont, toont de webapp ook: borden en files met reden, vertraging en
+strookadvies, losse incidenten (ook spookrijders), open bruggen, geplande afsluitingen en de
+maximumsnelheid op het bord; het Overzicht heeft daarnaast de geplande afsluitingen van rijkswegen. In
+plaats van een gesproken waarschuwing geeft de webapp een toon en een trilling: bij rood binnen 1 km, bij
+een afritfile en bij een te hoog trajectgemiddelde, en bij een spookrijder al binnen 10 km.
+
 ## Ontwikkelen
 
 Start eerst de server (zie `../server/README.md`), daarna:
