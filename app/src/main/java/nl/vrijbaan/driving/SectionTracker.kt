@@ -1,6 +1,7 @@
 package nl.vrijbaan.driving
 
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 import nl.vrijbaan.api.SectionControl
 
 /**
@@ -178,5 +179,52 @@ class SectionTracker(private val clock: () -> Long = System::currentTimeMillis) 
         const val GRACE_MS = 120_000L
         /** Minder dan dit te gaan: verdwijnt de sectie, dan ben je er gewoon uit. */
         const val END_KM = 0.3
+    }
+}
+
+/**
+ * Zegt het hardop als je gemiddelde in de sectie boven het maximum komt: op het scherm kijk je onderweg
+ * niet. Eén keer per keer dat het gebeurt; zakt het gemiddelde weer [REARM_BELOW_KMH] onder het maximum,
+ * dan mag hij opnieuw. Niet zolang het gemeten stuk korter is dan [MIN_KM] (het gemiddelde schommelt dan
+ * nog), zonder positie, of als matrixborden een andere snelheid tonen (dan staat de trajectcontrole uit).
+ */
+class SectionSpeedWarning {
+    private var sectionId: Long? = null
+    private var armed = true
+
+    fun reset() {
+        sectionId = null
+        armed = true
+    }
+
+    fun check(progress: SectionProgress?): Alert? {
+        if (progress == null) {
+            reset()
+            return null
+        }
+        if (progress.sectionId != sectionId) {
+            sectionId = progress.sectionId
+            armed = true
+        }
+        val limit = progress.limitKmh ?: return null
+        val average = progress.averageKmh ?: return null
+        if (progress.positionLost || progress.matrixSpeedsKmh.isNotEmpty() || progress.measuredKm < MIN_KM) return null
+        if (average < limit - REARM_BELOW_KMH) armed = true
+        if (!armed || average.roundToInt() <= limit) return null
+        armed = false
+        val rounded = average.roundToInt()
+        val allowed = progress.allowedKmh?.roundToInt()
+        val fine = if (rounded >= fineThresholdKmh(limit)) " Dat is boven de boetegrens." else ""
+        val rest = allowed?.let { " Rijd de rest hooguit $it." } ?: ""
+        return Alert(
+            id = "sectionspeed-${progress.sectionId}",
+            title = "Gemiddeld $rounded km/u, maximaal $limit" + (allowed?.let { " · mag nog $it" } ?: ""),
+            spoken = "Trajectcontrole: gemiddeld $rounded, maximaal $limit.$fine$rest",
+        )
+    }
+
+    private companion object {
+        const val MIN_KM = 1.0
+        const val REARM_BELOW_KMH = 2
     }
 }
