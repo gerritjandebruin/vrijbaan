@@ -19,6 +19,7 @@ import logging
 import os
 import time
 from contextlib import asynccontextmanager, suppress
+from datetime import datetime
 from importlib import metadata
 from typing import Annotated, Any
 
@@ -37,7 +38,7 @@ from .places import PlaceIndex, RoadPlace, places_label
 from .position import DirectionTracker
 from .sections import ATTRIBUTION, SectionAhead
 from .settings import Settings
-from .speedrules import SpeedNow, effective_speed
+from .speedrules import AMSTERDAM, SpeedNow, effective_speed
 from .state import FeedState, seconds_until_next
 
 log = logging.getLogger(__name__)
@@ -421,8 +422,14 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
         )
         tracked = tracker.update(matched)
         position = matched.with_carriageway(tracked) if tracked != Carriageway.UNKNOWN else matched
+        # De vertraging telt tegen het verkeersbord, nu: 's nachts 130 waar overdag 100 geldt.
+        moment = datetime.now(AMSTERDAM)
         result = RoadAheadBuilder(lookahead_km=lookahead).build(
-            position, snap.signals, snap.speeds, snap.incidents
+            position,
+            snap.signals,
+            snap.speeds,
+            snap.incidents,
+            limit_at=lambda km: state.speed_limits.at(position.road, position.carriageway, km, moment).kmh,
         )
         here = state.places.describe(position.road, position.kilometer, position.carriageway)
         legal = state.speed_limits.at(position.road, position.carriageway, position.kilometer)

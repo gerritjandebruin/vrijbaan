@@ -58,7 +58,7 @@ lijst in Flitsmeister, alleen wat er op jouw weg in jouw rijrichting aankomt:
 - een spookrijder vóór je, met een waarschuwing al vanaf 10 km;
 - beweegbare bruggen op je weg die open staan of binnen een half uur opengaan, met de
   tijden uit de planning van NDW (bijvoorbeeld op de N9 bij Koedijk en Burgervlotbrug);
-- bij elke file hoeveel tijd hij kost ("+6 min", ten opzichte van 100 km/u), en naast
+- bij elke file hoeveel tijd hij kost ("+6 min", ten opzichte van de maximumsnelheid op het bord, anders 100 km/u), en naast
   "Vooruit" het totaal over alle files binnen 10, 20 of 30 km;
 - bovenaan de maximumsnelheid hier: het matrixbord van het laatste portaal, of anders het
   verkeersbord langs de weg uit de wegkenmerken van Rijkswaterstaat, met het tijdvak

@@ -95,7 +95,7 @@ data class SlowStretch(
     val lanes: List<LaneSpeed> = emptyList(),
     /** Waarom het hier vaststaat, bijv. "ongeval"; null als NDW het niet meldt. */
     @SerialName("cause_label") val causeLabel: String? = null,
-    /** Extra reistijd vanaf je positie ten opzichte van 100 km/u; 0 bij een server die dit nog niet stuurt. */
+    /** Extra reistijd vanaf je positie ten opzichte van de maximumsnelheid; 0 bij een server die dit nog niet stuurt. */
     @SerialName("delay_minutes") val delayMinutes: Double = 0.0,
 ) : AheadItem {
     val lengthKm: Double get() = untilDistanceKm - distanceKm
