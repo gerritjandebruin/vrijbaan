@@ -199,6 +199,27 @@ def test_ahead_geeft_reden_bij_de_file_en_losse_incidenten():
     assert [(i["kind"], i["label"]) for i in body["incidents"]] == [("breakdown", "pechgeval")]
 
 
+def test_ahead_en_overzicht_geven_geplande_afsluitingen():
+    from vrijbaan.planned import PlannedClosure
+
+    with make_client() as client:
+        state = client.app.state.feed
+        now = time.time()
+        state.planned = [
+            PlannedClosure("A2", R, 13.0, 15.0, now + 3600, now + 7200, "carriagewayClosures"),
+            PlannedClosure("A2", R, 30.0, 31.0, now + 20 * 3600, now + 22 * 3600, "roadClosed"),
+        ]
+        body = client.get("/api/ahead", params={"lat": 52.0, "lon": 5.005, "bearing": 90}).json()
+        overview = client.get("/api/overview").json()
+    (planned,) = body["planned"]
+    assert planned["type"] == "planned" and not planned["active"]
+    assert (planned["km"], planned["label"]) == (13.0, "rijbaan dicht")
+    assert [(p["km_from"], p["label"]) for p in overview["planned"]] == [
+        (13.0, "rijbaan dicht"),
+        (30.0, "weg dicht"),
+    ]
+
+
 def test_ahead_geeft_bruggen_die_open_zijn():
     from vrijbaan.bridges import Bridge, Opening
 

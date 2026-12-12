@@ -120,6 +120,15 @@ opgehaald; `bridges.py`). Een brug telt alleen als zijn punt binnen 40 m van een
 dan voor beide rijrichtingen. Op wegen die Vrijbaan kent, zijn dat er een handvol, zoals de N9 bij
 Koedijk en Burgervlotbrug; de rest ligt in provinciale en gemeentelijke wegen.
 
+`planned` (in `/api/ahead`) zijn afsluitingen op jouw weg en rijbaan binnen `lookahead` die nu gelden of
+binnen drie uur beginnen (`start`, `end` in epoch-seconden, `active`, `label` "rijbaan dicht" of "weg
+dicht"); `/api/overview` geeft onder `planned` alle rijkswegen die nu dicht zijn of binnen een etmaal
+dichtgaan, met `towards` en `between`. Bron is de NDW-feed `planningsfeed_wegwerkzaamheden_en_evenementen`
+(~13 MB, elk uur; `planned.py`). Alleen records van Rijkswaterstaat tellen, alleen een rijbaan of weg die
+helemaal dicht is, en alleen als begin en eind binnen 30 m van dezelfde weg en rijbaan liggen: records
+van gemeenten over een straat vlak naast de snelweg koppelen anders aan die snelweg. Een terugkerend
+tijdvak (elke nacht) staat er niet in; begin en eind zijn die van het hele werk.
+
 `delay_minutes` bij een langzaam wegvak is de extra reistijd vanaf je positie ten opzichte van de
 maximumsnelheid op het verkeersbord van dat stuk, nu (dus 's nachts 130 waar overdag 100 geldt; zie
 `legal_speed_kmh`), en 100 km/u waar die niet bekend is. Tussen twee meetpunten geldt het gemiddelde van

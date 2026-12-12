@@ -35,6 +35,7 @@ from .jams import ClosureCorrelator
 from .model import Carriageway, ClosedLane
 from .ndw import NdwRateLimited
 from .places import PlaceIndex, RoadPlace, places_label
+from .planned import OVERVIEW_HORIZON_SECONDS, PlannedAhead, PlannedClosure, planned_ahead
 from .position import DirectionTracker
 from .sections import ATTRIBUTION, SectionAhead
 from .settings import Settings
@@ -86,6 +87,40 @@ def _bridge(bridge: BridgeAhead, places: PlaceIndex, road: str) -> dict[str, Any
         "opens_at": bridge.opens_at,
         "closes_at": bridge.closes_at,
         "near": _place(near),
+    }
+
+
+def _planned(closure: PlannedClosure, places: PlaceIndex, now: float) -> dict[str, Any]:
+    return {
+        "road": closure.road,
+        "carriageway": closure.carriageway.value,
+        "km_from": _r(closure.km_low),
+        "km_to": _r(closure.km_high),
+        "start": closure.start,
+        "end": closure.end,
+        "active": closure.active_at(now),
+        "kind": closure.kind,
+        "label": closure.label,
+        "towards": places.describe(
+            closure.road, (closure.km_low + closure.km_high) / 2, closure.carriageway
+        ).towards,
+        "between": places_label(
+            *places.between(closure.road, closure.km_low, closure.km_high, closure.carriageway)
+        ),
+    }
+
+
+def _planned_ahead(item: PlannedAhead, now: float) -> dict[str, Any]:
+    c = item.closure
+    return {
+        "type": "planned",
+        "distance_km": _r(item.distance_km),
+        "until_distance_km": _r(item.until_distance_km),
+        "km": _r(c.km_high if c.carriageway == Carriageway.LEFT else c.km_low),
+        "start": c.start,
+        "end": c.end,
+        "active": c.active_at(now),
+        "label": c.label,
     }
 
 
@@ -331,6 +366,17 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
                 log.warning("Brugopeningen ophalen mislukt: %s", e)
             await asyncio.sleep(300)
 
+    async def keep_planned() -> None:
+        """Geplande afsluitingen, elk uur (de feed is groot en verandert niet vaak)."""
+        while state.snapshot.matcher is None:
+            await asyncio.sleep(5)
+        while True:
+            try:
+                await asyncio.to_thread(state.refresh_planned)
+            except Exception as e:  # noqa: BLE001 - zonder planning werkt de rest gewoon
+                log.warning("Geplande afsluitingen ophalen mislukt: %s", e)
+            await asyncio.sleep(3600)
+
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         if not logging.getLogger("vrijbaan").handlers and not logging.getLogger().handlers:
@@ -345,6 +391,7 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
                 asyncio.create_task(keep_sections()),
                 asyncio.create_task(keep_situations()),
                 asyncio.create_task(keep_bridges()),
+                asyncio.create_task(keep_planned()),
             ]
             if background
             else []
@@ -378,6 +425,7 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             "road_lines": len(state.network),
             "incidents": len(snap.incidents),
             "bridges": len(state.bridges),
+            "planned_closures": len(state.planned),
             "situations_age_seconds": _age(state.situations_published_at),
             "speed_limit_rules": len(state.speed_limits),
             "last_error": state.last_error,
@@ -422,6 +470,7 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
         )
         tracked = tracker.update(matched)
         position = matched.with_carriageway(tracked) if tracked != Carriageway.UNKNOWN else matched
+        now = time.time()
         # De vertraging telt tegen het verkeersbord, nu: 's nachts 130 waar overdag 100 geldt.
         moment = datetime.now(AMSTERDAM)
         result = RoadAheadBuilder(lookahead_km=lookahead).build(
@@ -478,9 +527,13 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
             # Bruggen op jouw weg die nu open zijn of binnen een half uur opengaan (NDW-planning).
             "bridges": [
                 _bridge(b, state.places, position.road)
-                for b in bridges_ahead(state.bridges, position, lookahead, time.time())
+                for b in bridges_ahead(state.bridges, position, lookahead, now)
             ],
-            # Extra reistijd over alle files en langzame stukken binnen lookahead, ten opzichte van 100 km/u.
+            # Afsluitingen uit de planning van Rijkswaterstaat die nu gelden of binnen drie uur beginnen.
+            "planned": [
+                _planned_ahead(p, now) for p in planned_ahead(state.planned, position, lookahead, now)
+            ],
+            # Extra reistijd over alle files en langzame stukken binnen lookahead.
             "delay_minutes": _r(result.delay_minutes, 1),
             # Los van items, zodat een app die dit nog niet kent het antwoord gewoon kan lezen.
             "section_controls": _sections(
@@ -495,6 +548,7 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
         closures = [c for c in snap.closures if wanted is None or (c.location.road or "").upper() == wanted]
         jams = [j for j in snap.jams if wanted is None or j.road.upper() == wanted]
         places = state.places
+        now = time.time()
         return {
             "updated_at": snap.updated_at,
             "jams": [
@@ -517,6 +571,12 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
                 for j in _correlator.correlate(jams, closures)
             ],
             "closures": [_closure(c, places) for c in closures],
+            # Rijkswegen die nu dicht zijn of binnen een etmaal dichtgaan, volgens de planning.
+            "planned": [
+                _planned(c, places, now)
+                for c in sorted(state.planned, key=lambda c: (c.start or 0, c.road, c.km_low))
+                if (wanted is None or c.road.upper() == wanted) and c.within(now, OVERVIEW_HORIZON_SECONDS)
+            ],
         }
 
     @app.get("/api/section_controls")

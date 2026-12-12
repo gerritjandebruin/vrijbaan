@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +41,7 @@ import nl.vrijbaan.R
 import nl.vrijbaan.api.Closure
 import nl.vrijbaan.api.Jam
 import nl.vrijbaan.api.LaneSign
+import nl.vrijbaan.api.PlannedClosure
 
 /** Landelijk overzicht van files en afsluitingen, te filteren op weg. */
 @Composable
@@ -110,6 +112,12 @@ private fun ResultList(state: ClosuresUiState.Success) {
             item { QuietText(stringResource(R.string.no_closures)) }
         }
         items(gantries, key = { it.first.signId }) { ClosureCard(it) }
+
+        item { SectionHeader(stringResource(R.string.planned_header)) }
+        if (state.planned.isEmpty()) {
+            item { QuietText(stringResource(R.string.no_planned)) }
+        }
+        items(state.planned, key = { "planned-${it.road}-${it.carriageway}-${it.kmFrom}-${it.start}" }) { PlannedCard(it) }
 
         item {
             Text(
@@ -240,6 +248,28 @@ private fun ClosureCard(group: GantryClosures) {
                     LaneBoard(LaneSign(it.lane, it.aspect, null), 34.dp)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PlannedCard(closure: PlannedClosure) {
+    val color = if (closure.active) VrijbaanTheme.traffic.jam else VrijbaanTheme.traffic.slow
+    AccentCard(color) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            RoadTitle(closure.road, closure.towards)
+            closure.between?.let { PlaceLine(it) }
+            Text(
+                plannedText(closure.label, closure.active, closure.start, closure.end),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = color,
+            )
+            Text(
+                nl("km %.1f – %.1f", closure.kmFrom, closure.kmTo),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

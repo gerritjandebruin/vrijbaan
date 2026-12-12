@@ -250,6 +250,18 @@
    "label": "pechgeval"
   }
  ],
+ "planned": [
+  {
+   "type": "planned",
+   "distance_km": 8.0,
+   "until_distance_km": 9.2,
+   "km": 13.1,
+   "start": 1760004000.0,
+   "end": 1760032800.0,
+   "active": false,
+   "label": "rijbaan dicht"
+  }
+ ],
  "bridges": [
   {
    "type": "bridge",

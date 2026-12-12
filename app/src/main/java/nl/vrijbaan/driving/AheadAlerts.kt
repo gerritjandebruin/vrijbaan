@@ -39,6 +39,8 @@ class AheadAlerts(private val radiusKm: Double = 2.0, private val wrongWayRadius
                 is GantryAhead -> if (item.hasClosure) "closure" else null
                 is IncidentAhead -> if (item.isWrongWay) "wrongway" else if (item.isHazard) "incident" else null
                 is BridgeAhead -> if (item.isOpen) "bridge" else null
+                // Een afsluiting die nu geldt, staat al als rood kruis op de portalen.
+                is nl.vrijbaan.api.PlannedAhead -> null
             } ?: return@mapNotNull null
             // Een spookrijder rijdt: zijn kilometer verschuift elke melding. Eén keer per weg en rijbaan.
             val key = if (id == "wrongway") "$id-$road-$side" else "$id-$road-$side-${(item.km * 2).roundToInt()}"

@@ -23,6 +23,7 @@ from .ndw import NdwClient
 from .ndw.client import NOT_MODIFIED
 from .ndw.situations import Situation
 from .places import PlaceIndex
+from .planned import PlannedClosure, resolve_planned
 from .position import RoadMatcher
 from .roads import RoadLine, fetch_network
 from .sections import Section, SectionIndex, fetch_sections
@@ -85,6 +86,8 @@ class FeedState:
         self.situations: list[Situation] = []
         self.bridge_openings: list[Situation] = []
         self.bridges: list[Bridge] = []
+        self.planned_works: list[Situation] = []
+        self.planned: list[PlannedClosure] = []
         self.situations_published_at: float | None = None
         self._lock = threading.Lock()
 
@@ -104,6 +107,7 @@ class FeedState:
                 incidents=resolve_incidents(self.situations, matcher, time.time()),
             ).with_measurements(self.snapshot.measurements)
         self.bridges = resolve_bridges(self.bridge_openings, matcher)
+        self.planned = resolve_planned(self.planned_works, matcher)
         log.info("Configuratietabel: %d meetlocaties, %d met positie", len(table), len(table.positioned))
 
     def load_location_table(self) -> None:
@@ -127,6 +131,8 @@ class FeedState:
             with self._lock:
                 self.snapshot = replace(self.snapshot, matcher=matcher, incidents=incidents)
             self.bridges = resolve_bridges(self.bridge_openings, matcher)
+            self.planned = resolve_planned(self.planned_works, matcher)
+        self.planned = resolve_planned(self.planned_works, matcher)
 
     def load_speed_limits(self) -> None:
         """De maximumsnelheden van RWS (gecachet, hooguit een week oud), gekoppeld aan de NWB-weglijnen."""
@@ -173,6 +179,14 @@ class FeedState:
             self.bridge_openings = result.value
         if result.value is not None or not self.bridges:
             self.bridges = resolve_bridges(self.bridge_openings, self.snapshot.matcher)
+        return result.modified
+
+    def refresh_planned(self) -> bool:
+        """Haalt de geplande afsluitingen op als er een nieuwe versie is; True als hij nieuw was."""
+        result = self.client.fetch_planned_if_changed()
+        if result.value is not None:
+            self.planned_works = result.value
+            self.planned = resolve_planned(self.planned_works, self.snapshot.matcher)
         return result.modified
 
     def refresh_situations(self) -> bool:

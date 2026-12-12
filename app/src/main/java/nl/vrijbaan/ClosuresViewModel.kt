@@ -26,6 +26,8 @@ sealed interface ClosuresUiState {
     data class Success(
         val jams: List<Jam>,
         val closures: List<Closure>,
+        /** Rijkswegen die nu dicht zijn of binnen een etmaal dichtgaan (planning Rijkswaterstaat). */
+        val planned: List<nl.vrijbaan.api.PlannedClosure> = emptyList(),
         val totalSignals: Int,
         val totalMeasurements: Int,
     ) : ClosuresUiState
@@ -160,6 +162,7 @@ class ClosuresViewModel(application: Application) : AndroidViewModel(application
         return ClosuresUiState.Success(
             jams = overview.jams.filter { filter == null || it.road.equals(filter, ignoreCase = true) },
             closures = overview.closures.filter { filter == null || it.road.equals(filter, ignoreCase = true) },
+            planned = overview.planned.filter { filter == null || it.road.equals(filter, ignoreCase = true) },
             totalSignals = lastHealth?.signals ?: 0,
             totalMeasurements = lastHealth?.measurements ?: 0,
         )
