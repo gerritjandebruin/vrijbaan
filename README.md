@@ -53,6 +53,9 @@ lijst in Flitsmeister, alleen wat er op jouw weg in jouw rijrichting aankomt:
   verkeer (< 80 km/u) of file (< 50 km/u), met de gemiddelde snelheid per
   rijstrook (links de linkerstrook), zodat je bij een afritfile ziet welke
   strook vaststaat. Bovenaan staat hetzelfde voor het meetpunt waar je nu bent.
+  Staat één kant vast en rijdt de andere door, dan zegt de app dat ook ("Over 1,5
+  kilometer staat de rechterstrook vast, links rijdt door"), ook als het wegvak
+  gemiddeld nog geen file is.
 - bij een file of afgesloten strook de reden als NDW die meldt (ongeval, pechgeval,
   stilstaand voertuig, voorwerp op de weg, werkzaamheden), en een ongeval of pechgeval
   vóór je ook los, voordat de meetlussen het als file zien;

@@ -83,6 +83,38 @@ class AheadAlertsTest {
         assertNull(AheadAlerts().check(ahead(50.0, incidents = listOf(wrongWay.copy(distanceKm = 12.0)))))
     }
 
+    private fun lanes(vararg speeds: Double) = speeds.mapIndexed { i, v -> nl.vrijbaan.api.LaneSpeed(i + 1, v) }
+
+    @Test
+    fun laneAdviceOnlyWhenOneSideIsStuck() {
+        assertEquals(nl.vrijbaan.driving.LaneAdvice(right = true, 1), nl.vrijbaan.driving.LaneAdvice.of(lanes(100.0, 95.0, 20.0)))
+        assertEquals(nl.vrijbaan.driving.LaneAdvice(right = true, 2), nl.vrijbaan.driving.LaneAdvice.of(lanes(90.0, 30.0, 20.0)))
+        assertEquals(nl.vrijbaan.driving.LaneAdvice(right = false, 1), nl.vrijbaan.driving.LaneAdvice.of(lanes(25.0, 80.0)))
+        // Alles vast, alles vrij, of vast in het midden: geen advies.
+        assertNull(nl.vrijbaan.driving.LaneAdvice.of(lanes(20.0, 25.0, 30.0)))
+        assertNull(nl.vrijbaan.driving.LaneAdvice.of(lanes(100.0, 90.0, 80.0)))
+        assertNull(nl.vrijbaan.driving.LaneAdvice.of(lanes(100.0, 20.0, 100.0)))
+        // De andere kant rijdt ook niet echt door.
+        assertNull(nl.vrijbaan.driving.LaneAdvice.of(lanes(55.0, 20.0)))
+        assertEquals("Rechterstroken vast", nl.vrijbaan.driving.LaneAdvice(right = true, 2).title)
+    }
+
+    @Test
+    fun exitJamWarnsEvenWhenTheStretchIsOnlySlow() {
+        val slow = SlowStretch(
+            distanceKm = 1.5, untilDistanceKm = 2.5, km = 51.5, level = SpeedLevel.SLOW,
+            averageSpeedKmh = 72.0, minSpeedKmh = 20.0, lanes = lanes(105.0, 95.0, 18.0),
+        )
+        val alert = AheadAlerts().check(ahead(50.0, slow))!!
+        assertEquals("Rechterstrook vast over 1,5 km", alert.title)
+        assertEquals("Over 1,5 kilometer staat de rechterstrook vast, links rijdt door.", alert.spoken)
+        // Gewoon langzaam over alle stroken: geen melding.
+        assertNull(AheadAlerts().check(ahead(50.0, slow.copy(lanes = lanes(75.0, 70.0, 70.0)))))
+        // Een file met één kant vrij: de file, met het strookadvies erachter.
+        val jam = jam(51.5, 50.0).copy(lanes = lanes(70.0, 15.0, 10.0))
+        assertTrue(AheadAlerts().check(ahead(50.0, jam))!!.spoken.endsWith(" De rechterstroken staan vast, links rijdt door."))
+    }
+
     @Test
     fun openBridgeWarnsClosedOneDoesNot() {
         val closed = nl.vrijbaan.api.BridgeAhead(1.5, 1.5, 51.5, isOpen = false)
