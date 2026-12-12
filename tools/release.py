@@ -145,7 +145,7 @@ def ha_token() -> str:
     return ""
 
 
-async def supervisor(token: str, *calls: tuple[str, str]) -> list[dict]:
+async def supervisor(token: str, *calls: tuple[str, str] | tuple[str, str, dict]) -> list[dict]:
     import websockets
 
     url = HA_URL.replace("https://", "wss://").replace("http://", "ws://") + "/api/websocket"
@@ -155,10 +155,17 @@ async def supervisor(token: str, *calls: tuple[str, str]) -> list[dict]:
         if json.loads(await ws.recv()).get("type") != "auth_ok":
             fail("Home Assistant weigerde het token")
         results = []
-        for n, (endpoint, method) in enumerate(calls, 1):
-            await ws.send(
-                json.dumps({"id": n, "type": "supervisor/api", "endpoint": endpoint, "method": method, "timeout": 900})
-            )
+        for n, (endpoint, method, *data) in enumerate(calls, 1):
+            message = {
+                "id": n,
+                "type": "supervisor/api",
+                "endpoint": endpoint,
+                "method": method,
+                "timeout": 900,
+            }
+            if data:
+                message["data"] = data[0]
+            await ws.send(json.dumps(message))
             while True:
                 reply = json.loads(await ws.recv())
                 if reply.get("id") == n:
@@ -253,7 +260,16 @@ def install_apk() -> None:
     )
     if runs:
         try:
-            run("gh", "run", "watch", str(runs[0]["databaseId"]), "--exit-status", "--interval", "20", capture=True)
+            run(
+                "gh",
+                "run",
+                "watch",
+                str(runs[0]["databaseId"]),
+                "--exit-status",
+                "--interval",
+                "20",
+                capture=True,
+            )
         except subprocess.CalledProcessError:
             fail("de laatste Android-build is mislukt")
     run("gh", "release", "download", "app-laatste", "-p", "vrijbaan.apk", "-D", str(folder))
@@ -271,7 +287,9 @@ def main() -> None:
     token = ha_token()
     step("Controleren")
     check_clean()
-    version = args.version or bump(max(latest_tag(), current_version(), key=lambda v: tuple(map(int, v.split(".")))))
+    version = args.version or bump(
+        max(latest_tag(), current_version(), key=lambda v: tuple(map(int, v.split("."))))
+    )
     print(f"nieuwe versie: {version}")
 
     step(f"Taggen v{version}")

@@ -4,20 +4,22 @@
  */
 
 import React from 'react';
-import { RefreshCw } from 'lucide-react';
+import { MessageSquare, RefreshCw } from 'lucide-react';
 
 interface TopBarProps {
   lastUpdated: number | null;
   isRefreshing: boolean;
   onRefresh: () => void;
   fetchFailed: boolean;
+  onFeedback?: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
   lastUpdated,
   isRefreshing,
   onRefresh,
-  fetchFailed
+  fetchFailed,
+  onFeedback,
 }) => {
   // Bereken leeftijd van data in minuten [K-1, K-2]
   const now = Date.now();
@@ -67,6 +69,17 @@ export const TopBar: React.FC<TopBarProps> = ({
             <span className={`w-2 h-2 rounded-full ${dotColorClass}`} />
             <span>{ageLabel}</span>
           </div>
+
+          {onFeedback && (
+            <button
+              onClick={onFeedback}
+              aria-label="Feedback geven"
+              title="Feedback"
+              className="p-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition active:scale-95"
+            >
+              <MessageSquare className="w-4 h-4" />
+            </button>
+          )}
 
           {/* Verversknop die draait tijdens het laden [K-1] */}
           <button

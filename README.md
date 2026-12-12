@@ -131,10 +131,16 @@ waarschuwing waarbij muziek even zachter gaat; eens per plek
 (`driving/AheadAlerts.kt`). Na 20 minuten zonder snelweg stopt de dienst
 zichzelf; bij het openen van de app start hij weer.
 
+**Feedback** geef je met het potloodje in de kopbalk van de app (in de webapp het tekstballonnetje):
+een snelle keuze (bord, file, positie, waarschuwing, anders) en/of een tekst. De laatste positie en het
+laatste antwoord van de server gaan mee, als die niet ouder zijn dan een kwartier. Onderweg is
+**Markeer** in de vaste melding hetzelfde zonder typen: "hier ging iets mis". De meldingen staan op de
+server; lezen gaat met `uv run tools/feedback.py` (zie [server/README.md](server/README.md#post-apifeedback)).
+
 De **diagnosemodus** (Instellingen) neemt elke rit op als JSON Lines
 (`driving/RideRecorder.kt`): elke GPS-positie met nauwkeurigheid en provider,
 elke aanvraag met het volledige antwoord en de duur, fouten en waarschuwingen.
-Met **Markeer** in de vaste melding zet je een markering waar iets misging.
+Een **Markeer** uit de vaste melding komt ook in de opname.
 Delen gaat via **Deel laatste rit**, of met
 `adb pull /sdcard/Android/data/nl.vrijbaan.app/files/ritten`. Nalopen en
 naspelen tegen de huidige servercode kan met `uv run vrijbaan-rit` (zie

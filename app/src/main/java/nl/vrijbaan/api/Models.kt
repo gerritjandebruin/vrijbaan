@@ -351,3 +351,22 @@ data class Health(
     val measurements: Int = 0,
     @SerialName("last_error") val lastError: String? = null,
 )
+
+/** Een melding voor /api/feedback. Velden die null zijn, gaan niet mee. */
+@Serializable
+data class FeedbackRequest(
+    val client: String,
+    val text: String = "",
+    val category: String? = null,
+    val version: String? = null,
+    val lat: Double? = null,
+    val lon: Double? = null,
+    @SerialName("accuracy_m") val accuracyM: Double? = null,
+    val bearing: Double? = null,
+    @SerialName("speed_kmh") val speedKmh: Double? = null,
+    /** Het laatste antwoord van /api/ahead, zoals de server het stuurde. */
+    val ahead: kotlinx.serialization.json.JsonElement? = null,
+)
+
+@Serializable
+data class FeedbackReply(val id: String)
