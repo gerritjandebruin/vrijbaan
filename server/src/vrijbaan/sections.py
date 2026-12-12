@@ -35,6 +35,11 @@ from .position import RoadMatcher, RoadPosition
 
 log = logging.getLogger(__name__)
 
+#: De wekelijkse kopie die GitHub Actions bij Overpass ophaalt (workflow trajectcontroles.yml). Zo vraagt
+#: de server zelf niets aan Overpass, dat een thuis-IP na te veel zware vragen kan blokkeren.
+SNAPSHOT_URL = "https://github.com/gerritjandebruin/vrijbaan/releases/download/data-trajectcontroles/trajectcontroles.json"
+#: Minder dan dit is een half antwoord (een time-out van Overpass), geen echte lijst.
+MIN_SECTIONS = 20
 #: Openbare Overpass-servers; de eerste die antwoordt wint. De hoofdserver geeft bij drukte een 504.
 OVERPASS_URLS = (
     "https://overpass-api.de/api/interpreter",
@@ -246,30 +251,49 @@ def parse_sections(data: dict[str, Any]) -> list[Section]:
 # -- ophalen en bewaren ------------------------------------------------------------------------------
 
 
+def download_overpass(client: httpx.Client) -> dict[str, Any]:
+    """De ruwe Overpass-JSON van de eerste server die antwoordt."""
+    last: Exception = ValueError("geen Overpass-servers")
+    for url in OVERPASS_URLS:
+        try:
+            response = client.post(url, data={"data": OVERPASS_QUERY})
+            response.raise_for_status()
+            return response.json()
+        except (httpx.HTTPError, ValueError) as e:
+            log.info("Overpass %s: %s", url, e)
+            last = e
+    raise last
+
+
+def download_snapshot(client: httpx.Client) -> dict[str, Any]:
+    response = client.get(SNAPSHOT_URL, follow_redirects=True)
+    response.raise_for_status()
+    return response.json()
+
+
 def fetch_sections(cache: Path, max_age_seconds: float, client: httpx.Client | None = None) -> list[Section]:
-    """Uit de cache als die vers genoeg is, anders van Overpass; mislukt dat, dan de oude cache."""
+    """Uit de cache als die vers genoeg is, anders de kopie op GitHub, en zonder kopie van Overpass.
+
+    Mislukt alles, dan de oude cache.
+    """
     if cache.exists() and time.time() - cache.stat().st_mtime < max_age_seconds:
         return parse_sections(json.loads(cache.read_text("utf-8")))
     try:
         own = client is None
         client = client or httpx.Client(timeout=180, headers={"User-Agent": "vrijbaan-server"})
         try:
-            data = None
-            for url in OVERPASS_URLS:
-                try:
-                    response = client.post(url, data={"data": OVERPASS_QUERY})
-                    response.raise_for_status()
-                    data = response.json()
-                    break
-                except (httpx.HTTPError, ValueError) as e:
-                    log.info("Overpass %s: %s", url, e)
-                    last: Exception = e
-            if data is None:
-                raise last
+            data, sections = None, []
+            try:
+                data = download_snapshot(client)
+                sections = parse_sections(data)
+            except (httpx.HTTPError, ValueError) as e:
+                log.info("Kopie van de trajectcontroles op GitHub: %s", e)
+            if len(sections) < MIN_SECTIONS:
+                data = download_overpass(client)
+                sections = parse_sections(data)
         finally:
             if own:
                 client.close()
-        sections = parse_sections(data)
         if not sections:
             raise ValueError("Overpass gaf geen trajectcontroles terug")
         cache.parent.mkdir(parents=True, exist_ok=True)
@@ -282,6 +306,24 @@ def fetch_sections(cache: Path, max_age_seconds: float, client: httpx.Client | N
             log.warning("Trajectcontroles ophalen mislukt; de vorige kopie blijft in gebruik", exc_info=True)
             return parse_sections(json.loads(cache.read_text("utf-8")))
         raise
+
+
+def main(argv: list[str] | None = None) -> None:
+    """`python -m vrijbaan.sections UIT.json`: haalt de trajectcontroles bij Overpass op voor de kopie."""
+    import sys
+
+    out = Path((argv if argv is not None else sys.argv[1:])[0])
+    with httpx.Client(timeout=180, headers={"User-Agent": "vrijbaan-server"}) as client:
+        data = download_overpass(client)
+    count = len(parse_sections(data))
+    if count < MIN_SECTIONS:
+        raise SystemExit(f"Overpass gaf maar {count} trajectcontroles; de vorige kopie blijft staan")
+    out.write_text(json.dumps(data), "utf-8")
+    print(f"{count} trajectcontroles naar {out}")
+
+
+if __name__ == "__main__":
+    main()
 
 
 # -- zoeken ------------------------------------------------------------------------------------------

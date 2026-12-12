@@ -73,6 +73,36 @@ class _Failing(httpx.Client):
     def post(self, *args, **kwargs):
         raise httpx.ConnectError("geen netwerk")
 
+    def get(self, *args, **kwargs):
+        raise httpx.ConnectError("geen netwerk")
+
+
+def _client(snapshot=None, overpass_data=None):
+    """Een client die de kopie op GitHub (GET) en Overpass (POST) nadoet en bijhoudt wat er gevraagd is."""
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        calls.append(request.method)
+        data = snapshot if request.method == "GET" else overpass_data
+        return httpx.Response(200, json=data) if data is not None else httpx.Response(404)
+
+    calls: list[str] = []
+    client = httpx.Client(transport=httpx.MockTransport(handle))
+    client.calls = calls
+    return client
+
+
+def test_haalt_de_kopie_van_github_en_vraagt_overpass_niets(tmp_path, monkeypatch):
+    monkeypatch.setattr("vrijbaan.sections.MIN_SECTIONS", 1)
+    client = _client(snapshot=overpass(), overpass_data=None)
+    assert len(fetch_sections(tmp_path / "t.json", max_age_seconds=0, client=client)) == 1
+    assert client.calls == ["GET"]
+
+
+def test_zonder_kopie_op_github_alsnog_overpass(tmp_path):
+    client = _client(snapshot=None, overpass_data=overpass())
+    assert len(fetch_sections(tmp_path / "t.json", max_age_seconds=0, client=client)) == 1
+    assert client.calls == ["GET", "POST"]
+
 
 def test_valt_terug_op_de_vorige_kopie_als_overpass_faalt(tmp_path):
     cache = tmp_path / "trajectcontroles.json"

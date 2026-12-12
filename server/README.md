@@ -138,8 +138,10 @@ rijkswegkilometers gedekt; buiten de rijkswegen is het `null`.
 `section_controls` zijn de trajectcontroles waar je in rijdt (`is_here`, met `until_distance_km` tot
 het eind) of die op jouw weg en rijbaan binnen `lookahead` beginnen, ook bij `off_road`. Ze staan los
 van `items`, zodat een client die ze niet kent het antwoord gewoon leest. Bron is OpenStreetMap
-(relaties `type=enforcement` + `enforcement=average_speed`, via Overpass, wekelijks ververst en bewaard
-in `data/trajectcontroles.json`); vermeld bij gebruik "© OpenStreetMap-bijdragers" (ODbL). Uit de
+(relaties `type=enforcement` + `enforcement=average_speed`). De workflow `trajectcontroles.yml` haalt ze
+elke maandag bij Overpass op en zet ze in de release `data-trajectcontroles`; de server haalt die kopie
+wekelijks op en bewaart hem in `data/trajectcontroles.json`. Overpass zelf vraagt de server alleen als
+de kopie er niet is, want een thuis-IP wordt na te veel zware vragen geblokkeerd; vermeld bij gebruik "© OpenStreetMap-bijdragers" (ODbL). Uit de
 wegdelen van elke relatie bouwt de server de route van begin tot eind:
 
 - **erin**: binnen 40 m van de route en in de rijrichting ervan (de client moet dus `bearing` meesturen,
