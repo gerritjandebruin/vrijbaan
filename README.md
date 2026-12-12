@@ -27,6 +27,7 @@ gzip-gecomprimeerde DATEX II-XML-feeds. Deze app gebruikt:
 | `measurement.xml.gz` | Configuratietabel: locaties (weg, rijbaan, km, lat/lon) van alle meetlocaties | ✅ in gebruik |
 | `actueel_beeld.xml.gz` | Incidenten en werk in uitvoering (reden bij een file of afsluiting) | ✅ in gebruik |
 | `planningsfeed_brugopeningen.xml.gz` | Geplande brugopeningen, een etmaal vooruit | ✅ in gebruik |
+| `planningsfeed_wegwerkzaamheden_en_evenementen.xml.gz` | Geplande afsluitingen van rijkswegen | ✅ in gebruik |
 
 De app haalt beide feeds parallel op en parseert ze streamend (SAX, want de
 bestanden zijn groot). Uit de matrixborden komen de afsluitingen (rood kruis,
@@ -56,6 +57,9 @@ lijst in Flitsmeister, alleen wat er op jouw weg in jouw rijrichting aankomt:
   stilstaand voertuig, voorwerp op de weg, werkzaamheden), en een ongeval of pechgeval
   vóór je ook los, voordat de meetlussen het als file zien;
 - een spookrijder vóór je, met een waarschuwing al vanaf 10 km;
+- afsluitingen uit de planning van Rijkswaterstaat die nu gelden of binnen drie uur beginnen
+  ("Rijbaan dicht vanaf 21:00 tot zo 05:00"); in het Overzicht alle rijkswegen die binnen een
+  etmaal dichtgaan;
 - beweegbare bruggen op je weg die open staan of binnen een half uur opengaan, met de
   tijden uit de planning van NDW (bijvoorbeeld op de N9 bij Koedijk en Burgervlotbrug);
 - bij elke file hoeveel tijd hij kost ("+6 min", ten opzichte van de maximumsnelheid op het bord, anders 100 km/u), en naast

@@ -26,6 +26,8 @@ class ApiParsingTest {
         assertEquals("ongeval", ahead.items.filterIsInstance<SlowStretch>().first { it.level == nl.vrijbaan.api.SpeedLevel.JAM }.causeLabel)
         assertEquals(listOf("pechgeval"), ahead.incidents.map { it.label })
         assertEquals(listOf(6.4), ahead.bridges.map { it.distanceKm })
+        assertEquals(listOf("rijbaan dicht"), ahead.planned.map { it.label })
+        assertTrue(ahead.timeline.any { it is nl.vrijbaan.api.PlannedAhead })
         assertTrue(ahead.timeline.any { it is nl.vrijbaan.api.BridgeAhead })
         assertTrue(ahead.timeline.any { it is nl.vrijbaan.api.IncidentAhead })
         assertEquals(15.2, ahead.delayMinutes, 0.001)
@@ -75,5 +77,17 @@ class ApiParsingTest {
         assertTrue(Fixtures.overview.jams.isNotEmpty())
         assertTrue(Fixtures.overview.closures.isNotEmpty())
         assertTrue(Fixtures.health.ready)
+    }
+
+    @Test
+    fun dayTimeSaysTheDayOnlyWhenItIsNotToday() {
+        val zone = java.time.ZoneId.of("Europe/Amsterdam")
+        // Zaterdag 12 december 2026, 09:00.
+        val now = java.time.ZonedDateTime.of(2026, 12, 12, 9, 0, 0, 0, zone)
+        fun at(day: Int, hour: Int) =
+            java.time.ZonedDateTime.of(2026, 12, day, hour, 0, 0, 0, zone).toEpochSecond().toDouble()
+        assertEquals("21:00", nl.vrijbaan.ui.dayTime(at(12, 21), now))
+        assertEquals("zo 05:00", nl.vrijbaan.ui.dayTime(at(13, 5), now))
+        assertEquals("18 jan 12:00", nl.vrijbaan.ui.dayTime(java.time.ZonedDateTime.of(2027, 1, 18, 12, 0, 0, 0, zone).toEpochSecond().toDouble(), now))
     }
 }

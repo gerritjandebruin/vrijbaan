@@ -136,6 +136,36 @@ data class BridgeAhead(
     val near: Place? = null,
 ) : AheadItem
 
+/** Een afsluiting uit de planning van Rijkswaterstaat vóór je, die nu geldt of binnen drie uur begint. */
+@Serializable
+@SerialName("planned")
+data class PlannedAhead(
+    @SerialName("distance_km") override val distanceKm: Double,
+    @SerialName("until_distance_km") override val untilDistanceKm: Double,
+    override val km: Double,
+    /** Epoch-seconden; null = open. */
+    val start: Double? = null,
+    val end: Double? = null,
+    val active: Boolean = false,
+    /** "rijbaan dicht" of "weg dicht". */
+    val label: String = "dicht",
+) : AheadItem
+
+/** Een rijksweg die nu dicht is of binnen een etmaal dichtgaat (landelijk overzicht). */
+@Serializable
+data class PlannedClosure(
+    val road: String,
+    val carriageway: Carriageway = Carriageway.UNKNOWN,
+    @SerialName("km_from") val kmFrom: Double,
+    @SerialName("km_to") val kmTo: Double,
+    val start: Double? = null,
+    val end: Double? = null,
+    val active: Boolean = false,
+    val label: String = "dicht",
+    val towards: String? = null,
+    val between: String? = null,
+)
+
 /** Een trajectcontrole op jouw weg en rijbaan, waar je in zit of die vóór je begint. */
 @Serializable
 data class SectionControl(
@@ -221,6 +251,7 @@ data class AheadResponse(
     val items: List<AheadItem> = emptyList(),
     val incidents: List<IncidentAhead> = emptyList(),
     val bridges: List<BridgeAhead> = emptyList(),
+    val planned: List<PlannedAhead> = emptyList(),
     @SerialName("delay_minutes") val delayMinutes: Double = 0.0,
     @SerialName("section_controls") val sectionControls: List<SectionControl> = emptyList(),
 ) {
@@ -242,6 +273,7 @@ data class AheadResponse(
             sectionControls = sectionControls,
             incidents = incidents,
             bridges = bridges,
+            planned = planned,
             delayMinutes = delayMinutes,
         )
     }
@@ -262,13 +294,14 @@ data class RoadAhead(
     val speedPoints: List<SpeedPoint> = emptyList(),
     val incidents: List<IncidentAhead> = emptyList(),
     val bridges: List<BridgeAhead> = emptyList(),
+    val planned: List<PlannedAhead> = emptyList(),
     /** Extra reistijd over alle files en langzame stukken binnen [lookaheadKm]. */
     val delayMinutes: Double = 0.0,
     val legalSpeedKmh: Int? = null,
     val legalSpeedNote: String? = null,
 ) {
-    /** Alles voor de tijdlijn op afstand: portalen, files, losse incidenten en bruggen. */
-    val timeline: List<AheadItem> get() = (items + incidents + bridges).sortedBy { it.distanceKm }
+    /** Alles voor de tijdlijn op afstand: portalen, files, losse incidenten, bruggen en geplande afsluitingen. */
+    val timeline: List<AheadItem> get() = (items + incidents + bridges + planned).sortedBy { it.distanceKm }
 }
 
 /** "+6 min", of null onder de minuut: een halve minuut is ruis. */
@@ -306,6 +339,7 @@ data class Overview(
     @SerialName("updated_at") val updatedAt: Double? = null,
     val jams: List<Jam> = emptyList(),
     val closures: List<Closure> = emptyList(),
+    val planned: List<PlannedClosure> = emptyList(),
 )
 
 @Serializable

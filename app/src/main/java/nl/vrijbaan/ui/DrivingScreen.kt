@@ -56,6 +56,7 @@ import nl.vrijbaan.api.GantryAhead
 import nl.vrijbaan.api.IncidentAhead
 import nl.vrijbaan.api.LaneSign
 import nl.vrijbaan.api.RoadAhead
+import nl.vrijbaan.api.PlannedAhead
 import nl.vrijbaan.api.SectionControl
 import nl.vrijbaan.api.SignalAspect
 import nl.vrijbaan.api.SlowStretch
@@ -193,6 +194,7 @@ private fun RoadAheadContent(
                 is SlowStretch -> StretchRow(item, first, last)
                 is IncidentAhead -> IncidentRow(item, first, last)
                 is BridgeAhead -> BridgeRow(item, first, last)
+                is PlannedAhead -> PlannedRow(item, first, last)
             }
         }
     }
@@ -560,6 +562,51 @@ private fun BridgeRow(bridge: BridgeAhead, first: Boolean, last: Boolean) {
             )
             bridge.near?.let { PlaceLine(it.label) }
         }
+    }
+}
+
+/** Een afsluiting uit de planning: "Rijbaan dicht vanaf 21:00 tot zo 05:00", of "tot 05:00" als hij al geldt. */
+@Composable
+private fun PlannedRow(planned: PlannedAhead, first: Boolean, last: Boolean) {
+    val color = if (planned.active) VrijbaanTheme.traffic.jam else VrijbaanTheme.traffic.slow
+    TimelineRow(planned.distanceKm, color, first, last) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                plannedText(planned.label, planned.active, planned.start, planned.end),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = color,
+            )
+            Text(
+                stringResource(R.string.planned_length, formatDistance(planned.untilDistanceKm - planned.distanceKm)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** "Rijbaan dicht tot 05:00", "Weg dicht vanaf za 21:00 tot zo 05:00" of alleen "Rijbaan dicht". */
+@Composable
+fun plannedText(label: String, active: Boolean, start: Double?, end: Double?): String {
+    val what = label.replaceFirstChar(Char::uppercase)
+    return when {
+        active && end != null -> stringResource(R.string.planned_until, what, dayTime(end))
+        !active && start != null && end != null -> stringResource(R.string.planned_window, what, dayTime(start), dayTime(end))
+        !active && start != null -> stringResource(R.string.planned_from, what, dayTime(start))
+        else -> what
+    }
+}
+
+/** "21:00" vandaag, "za 21:00" binnen een week, anders "18 jan 12:00". */
+fun dayTime(epochSeconds: Double, now: java.time.ZonedDateTime = java.time.ZonedDateTime.now()): String {
+    val moment = java.time.Instant.ofEpochSecond(epochSeconds.toLong()).atZone(now.zone)
+    val days = java.time.temporal.ChronoUnit.DAYS.between(now.toLocalDate(), moment.toLocalDate())
+    val time = "%02d:%02d".format(moment.hour, moment.minute)
+    return when {
+        days == 0L -> time
+        days in -6..6 -> "${listOf("ma", "di", "wo", "do", "vr", "za", "zo")[moment.dayOfWeek.value - 1]} $time"
+        else -> "${moment.dayOfMonth} ${listOf("jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec")[moment.monthValue - 1]} $time"
     }
 }
 

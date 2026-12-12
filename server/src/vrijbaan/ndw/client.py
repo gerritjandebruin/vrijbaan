@@ -33,6 +33,7 @@ MEASUREMENT_SITES = f"{BASE_URL}/measurement.xml.gz"
 SITUATIONS = f"{BASE_URL}/actueel_beeld.xml.gz"
 #: Geplande brugopeningen, ongeveer een etmaal vooruit.
 BRIDGE_OPENINGS = f"{BASE_URL}/planningsfeed_brugopeningen.xml.gz"
+PLANNED_WORKS = f"{BASE_URL}/planningsfeed_wegwerkzaamheden_en_evenementen.xml.gz"
 
 T = TypeVar("T")
 
@@ -181,6 +182,11 @@ class NdwClient:
 
     def fetch_bridge_openings_if_changed(self, url: str = BRIDGE_OPENINGS) -> FeedResult[list[Situation]]:
         return self.fetch_if_changed(url, parse_situations)
+
+    def fetch_planned_if_changed(self, url: str = PLANNED_WORKS) -> FeedResult[list[Situation]]:
+        from ..planned import parse_planned
+
+        return self.fetch_if_changed(url, parse_planned)
 
     def download(self, url: str, target: Path) -> None:
         """Slaat `url` ongewijzigd (dus nog gecomprimeerd) op; vervangt `target` pas na succes."""
