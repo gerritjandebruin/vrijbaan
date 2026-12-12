@@ -293,7 +293,12 @@ class RoadAheadBuilder:
         used: set[int] = set()
 
         def cause(low: float, high: float) -> IncidentKind | None:
-            hits = [n for n, (_, a, b) in enumerate(incidents) if a <= high and b >= low]
+            # Een spookrijder is nooit alleen de reden van een file: hij moet los in beeld blijven.
+            hits = [
+                n
+                for n, (incident, a, b) in enumerate(incidents)
+                if a <= high and b >= low and incident.kind != IncidentKind.WRONG_WAY
+            ]
             if not hits:
                 return None
             used.update(hits)

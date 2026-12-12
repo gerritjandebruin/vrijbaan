@@ -23,7 +23,7 @@ data class Alert(val id: String, val title: String, val spoken: String)
  * een stukje opschuift niet opnieuw meldt. Verdwijnt een plek uit beeld (gepasseerd, of de file is
  * opgelost), dan mag hij later opnieuw.
  */
-class AheadAlerts(private val radiusKm: Double = 2.0) {
+class AheadAlerts(private val radiusKm: Double = 2.0, private val wrongWayRadiusKm: Double = 10.0) {
 
     private val alerted = mutableSetOf<String>()
 
@@ -37,15 +37,20 @@ class AheadAlerts(private val radiusKm: Double = 2.0) {
             val id = when (item) {
                 is SlowStretch -> if (item.level == SpeedLevel.JAM) "jam" else null
                 is GantryAhead -> if (item.hasClosure) "closure" else null
-                is IncidentAhead -> if (item.isHazard) "incident" else null
+                is IncidentAhead -> if (item.isWrongWay) "wrongway" else if (item.isHazard) "incident" else null
                 is BridgeAhead -> if (item.isOpen) "bridge" else null
             } ?: return@mapNotNull null
-            val key = "$id-$road-$side-${(item.km * 2).roundToInt()}"
+            // Een spookrijder rijdt: zijn kilometer verschuift elke melding. Eén keer per weg en rijbaan.
+            val key = if (id == "wrongway") "$id-$road-$side" else "$id-$road-$side-${(item.km * 2).roundToInt()}"
             key to item
-        }
+        }.sortedByDescending { (key, _) -> key.startsWith("wrongway") }
         alerted.retainAll(candidates.map { it.first }.toSet() + sectionKeys(ahead.sectionControls) + itemless)
 
-        candidates.firstOrNull { (key, item) -> key !in alerted && item.distanceKm in 0.05..radiusKm }
+        candidates.firstOrNull { (key, item) ->
+            // Een spookrijder komt op je af: 2 km is bij elkaar opgeteld een halve minuut, dus veel eerder.
+            val radius = if (key.startsWith("wrongway")) wrongWayRadiusKm else radiusKm
+            key !in alerted && item.distanceKm in 0.05..radius
+        }
             ?.let { (key, item) ->
                 alerted += key
                 return describe(key, item)
@@ -104,7 +109,11 @@ class AheadAlerts(private val radiusKm: Double = 2.0) {
             title = "Brug open over ${distanceText(item.distanceKm)}",
             spoken = "Over ${distanceSpoken(item.distanceKm)} staat een brug open.",
         )
-        is IncidentAhead -> Alert(
+        is IncidentAhead -> if (item.isWrongWay) Alert(
+            id = key,
+            title = "Spookrijder over ${distanceText(item.distanceKm)}",
+            spoken = "Let op, spookrijder gemeld over ${distanceSpoken(item.distanceKm)}. Rijd rechts en haal niet in.",
+        ) else Alert(
             id = key,
             title = "${item.label.replaceFirstChar(Char::uppercase)} over ${distanceText(item.distanceKm)}",
             spoken = "Over ${distanceSpoken(item.distanceKm)}: ${item.label}.",

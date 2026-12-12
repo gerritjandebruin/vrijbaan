@@ -115,8 +115,11 @@ data class IncidentAhead(
     val kind: String = "",
     val label: String = "",
 ) : AheadItem {
-    /** Een ongeval of voorwerp op de weg is reden om te waarschuwen; een pechgeval op de vluchtstrook niet. */
-    val isHazard: Boolean get() = kind == "accident" || kind == "obstruction"
+    /** Een spookrijder op jouw rijbaan (of op een van beide, als NDW de richting niet weet). */
+    val isWrongWay: Boolean get() = kind == "wrong_way"
+
+    /** Een spookrijder, ongeval of voorwerp op de weg is reden om te waarschuwen; een pechgeval niet. */
+    val isHazard: Boolean get() = isWrongWay || kind == "accident" || kind == "obstruction"
 }
 
 /** Een beweegbare brug vóór je die nu open is of binnen een half uur opengaat (NDW-planning). */
