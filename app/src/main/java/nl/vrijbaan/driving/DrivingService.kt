@@ -266,7 +266,7 @@ class DrivingService : Service() {
         val text = when (first) {
             is SlowStretch -> {
                 val what = if (first.level == SpeedLevel.JAM) "File" else "Langzaam"
-                val where = if (first.isHere || first.distanceKm < 0.05) "hier" else "over ${km(first.distanceKm)}"
+                val where = if (first.isHere || first.distanceKm < 0.05) "hier, nog ${km(first.untilDistanceKm)}" else "over ${km(first.distanceKm)}"
                 "$what $where · ${first.averageSpeedKmh.roundToInt()} km/u" +
                     (delayText(first.delayMinutes)?.let { " · $it" } ?: "") + (first.causeLabel?.let { " · $it" } ?: "")
             }

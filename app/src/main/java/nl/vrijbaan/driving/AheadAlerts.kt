@@ -51,7 +51,14 @@ class AheadAlerts(private val radiusKm: Double = 2.0, private val wrongWayRadius
             val key = if (id == "wrongway") "$id-$road-$side" else "$id-$road-$side-${(item.km * 2).roundToInt()}"
             key to item
         }.sortedByDescending { (key, _) -> key.startsWith("wrongway") }
-        alerted.retainAll(candidates.map { it.first }.toSet() + sectionKeys(ahead.sectionControls) + itemless)
+        // De file waar je nu in staat; één keer per file zeggen hoe lang hij nog duurt.
+        val inJam = ahead.items.filterIsInstance<SlowStretch>().firstOrNull {
+            it.level == SpeedLevel.JAM && (it.isHere || it.distanceKm < 0.05) && it.untilDistanceKm >= IN_JAM_MIN_KM
+        }
+        val inJamKey = inJam?.let { "injam-$road-$side" }
+        alerted.retainAll(
+            candidates.map { it.first }.toSet() + sectionKeys(ahead.sectionControls) + itemless + listOfNotNull(inJamKey),
+        )
 
         candidates.firstOrNull { (key, item) ->
             // Een spookrijder komt op je af: 2 km is bij elkaar opgeteld een halve minuut, dus veel eerder.
@@ -62,6 +69,10 @@ class AheadAlerts(private val radiusKm: Double = 2.0, private val wrongWayRadius
                 alerted += key
                 return describe(key, item)
             }
+        if (inJam != null && inJamKey != null && inJamKey !in alerted) {
+            alerted += inJamKey
+            return inJamAlert(inJamKey, inJam, ahead)
+        }
         return checkSections(ahead.sectionControls)
     }
 
@@ -102,6 +113,22 @@ class AheadAlerts(private val radiusKm: Double = 2.0, private val wrongWayRadius
                 "Over ${distanceSpoken(section.distanceKm)} begint een trajectcontrole van $total$limit.",
             )
         }
+    }
+
+    /** "Nog 2,3 kilometer file, ongeveer 9 minuten. Daarna rijdt het door." */
+    private fun inJamAlert(key: String, jam: SlowStretch, ahead: RoadAhead): Alert {
+        val remaining = jam.untilDistanceKm - jam.distanceKm.coerceAtLeast(0.0)
+        val minutes = (remaining / jam.averageSpeedKmh.coerceAtLeast(5.0) * 60).roundToInt()
+        val slowAfter = ahead.items.filterIsInstance<SlowStretch>().any {
+            it !== jam && it.distanceKm >= jam.untilDistanceKm && it.distanceKm - jam.untilDistanceKm < 0.5
+        }
+        val after = if (slowAfter) "Daarna langzaam verkeer." else "Daarna rijdt het door."
+        val time = if (minutes >= 1) ", ongeveer $minutes ${if (minutes == 1) "minuut" else "minuten"}" else ""
+        return Alert(
+            id = key,
+            title = "Nog ${distanceText(remaining)} file" + (if (minutes >= 1) " · ±$minutes min" else ""),
+            spoken = "Nog ${distanceSpoken(remaining)} file$time. $after",
+        )
     }
 
     private fun describe(key: String, item: Any): Alert = when (item) {
@@ -168,6 +195,8 @@ class AheadAlerts(private val radiusKm: Double = 2.0, private val wrongWayRadius
     }
 
     private companion object {
+        /** Korter dan dit nog te gaan: dan is het nieuws dat de file oplost er al. */
+        const val IN_JAM_MIN_KM = 0.5
         val DUTCH: Locale = Locale.forLanguageTag("nl-NL")
     }
 }

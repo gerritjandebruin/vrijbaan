@@ -56,6 +56,9 @@ lijst in Flitsmeister, alleen wat er op jouw weg in jouw rijrichting aankomt:
   Staat één kant vast en rijdt de andere door, dan zegt de app dat ook ("Over 1,5
   kilometer staat de rechterstrook vast, links rijdt door"), ook als het wegvak
   gemiddeld nog geen file is.
+- sta je in de file, dan zegt de app één keer hoe lang hij nog is en wat daarna komt ("Nog 2,3
+  kilometer file, ongeveer 9 minuten. Daarna rijdt het door."), en de vaste melding houdt de
+  resterende lengte bij;
 - bij een file of afgesloten strook de reden als NDW die meldt (ongeval, pechgeval,
   stilstaand voertuig, voorwerp op de weg, werkzaamheden), en een ongeval of pechgeval
   vóór je ook los, voordat de meetlussen het als file zien;
