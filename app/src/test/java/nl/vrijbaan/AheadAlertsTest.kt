@@ -14,6 +14,7 @@ import nl.vrijbaan.driving.AheadAlerts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AheadAlertsTest {
@@ -66,6 +67,20 @@ class AheadAlertsTest {
         assertEquals("Ongeval over 1,5 km", alert.title)
         assertEquals("Over 1,5 kilometer: ongeval.", alert.spoken)
         assertNull(alerts.check(ahead(50.1, incidents = listOf(breakdown, accident))))
+    }
+
+    @Test
+    fun wrongWayDriverWarnsEarlyFirstAndOnlyOnce() {
+        val jam = jam(51.0, 50.0)
+        val wrongWay = IncidentAhead(7.0, 7.0, 57.0, kind = "wrong_way", label = "spookrijder")
+        val alerts = AheadAlerts()
+        val alert = alerts.check(ahead(50.0, jam, incidents = listOf(wrongWay)))!!
+        assertEquals("Spookrijder over 7,0 km", alert.title)
+        assertTrue(alert.spoken.startsWith("Let op, spookrijder gemeld over 7,0 kilometer."))
+        // Hij komt dichterbij (andere kilometer): geen tweede melding; de file volgt nu wel.
+        val nearer = wrongWay.copy(distanceKm = 4.0, untilDistanceKm = 4.0, km = 54.0)
+        assertEquals("File over 1,0 km", alerts.check(ahead(50.0, jam, incidents = listOf(nearer)))!!.title)
+        assertNull(AheadAlerts().check(ahead(50.0, incidents = listOf(wrongWay.copy(distanceKm = 12.0)))))
     }
 
     @Test

@@ -109,7 +109,9 @@ werkvakken liggen er soms een jaar. Bron is de NDW-feed `actueel_beeld` (DATEX I
 `ndw/situations.py`). Elk record heeft coördinaten, en `incidents.py` koppelt die met dezelfde
 wegkoppeling als de GPS aan weg, rijbaan en kilometer. Een incident hoort bij een file als het tussen
 300 m vóór het begin en 1 km voorbij de kop ligt, bij een afsluiting tot 2 km voorbij het portaal; bij
-meer dan één wint ongeval boven pechgeval, stilstaand voertuig, voorwerp en werkzaamheden.
+meer dan één wint ongeval boven pechgeval, stilstaand voertuig, voorwerp en werkzaamheden. Een spookrijder
+(`wrong_way`) is nooit de reden van een file maar staat altijd los in `incidents`, ook op een afrit, en
+op beide rijbanen als NDW geen richting geeft.
 
 `bridges` zijn beweegbare bruggen op jouw weg binnen `lookahead` die nu open zijn (`is_open`) of binnen
 een half uur opengaan, met `opens_at` en `closes_at` (epoch-seconden) en `near` (plaatsnaam). Bron is de

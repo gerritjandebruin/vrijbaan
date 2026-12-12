@@ -4,6 +4,9 @@ Het doel is één woord bij een file of een rood kruis: waarom het daar vaststaa
 vóór je zonder file staat er ook los bij, want dat is nieuws voordat de lussen het zien. Werk in uitvoering
 alleen als reden: lange werkvakken (soms een jaar) staan anders altijd in beeld.
 
+Een spookrijder gaat altijd voor: hij staat los in de lijst, ook midden in een file, en als de rijbaan
+niet vast te stellen is op beide rijbanen.
+
 Een spitsstrook die open is, een file zelf (`AbnormalTraffic`) en een omleiding zonder werk zijn geen
 reden. Brugopeningen komen uit de eigen planningsfeed.
 """
@@ -20,6 +23,7 @@ from .position import RoadMatcher
 
 
 class IncidentKind(StrEnum):
+    WRONG_WAY = "wrong_way"
     ACCIDENT = "accident"
     BREAKDOWN = "breakdown"
     VEHICLE = "vehicle"
@@ -32,6 +36,7 @@ class IncidentKind(StrEnum):
 
 
 _LABELS = {
+    IncidentKind.WRONG_WAY: "spookrijder",
     IncidentKind.ACCIDENT: "ongeval",
     IncidentKind.BREAKDOWN: "pechgeval",
     IncidentKind.VEHICLE: "stilstaand voertuig",
@@ -42,7 +47,13 @@ _LABELS = {
 PRIORITY = list(IncidentKind)
 #: Deze staan ook los in de lijst, zonder file of afsluiting.
 STANDALONE = frozenset(
-    {IncidentKind.ACCIDENT, IncidentKind.BREAKDOWN, IncidentKind.VEHICLE, IncidentKind.OBSTRUCTION}
+    {
+        IncidentKind.WRONG_WAY,
+        IncidentKind.ACCIDENT,
+        IncidentKind.BREAKDOWN,
+        IncidentKind.VEHICLE,
+        IncidentKind.OBSTRUCTION,
+    }
 )
 
 
@@ -51,6 +62,8 @@ def kind_of(situation: Situation) -> IncidentKind | None:
     if t == "Accident":
         return IncidentKind.ACCIDENT
     if t == "VehicleObstruction":
+        if detail == "vehicleOnWrongCarriageway":
+            return IncidentKind.WRONG_WAY
         return IncidentKind.BREAKDOWN if detail == "brokenDownVehicle" else IncidentKind.VEHICLE
     if t == "GeneralObstruction":
         return IncidentKind.OBSTRUCTION
@@ -93,7 +106,20 @@ def resolve_incidents(
     result = []
     for s in situations:
         kind = kind_of(s)
-        if kind is None or not s.main_carriageway or not s.valid_at(now):
+        if kind is None or not s.valid_at(now):
+            continue
+        # Een spookrijder op een afrit is over een paar seconden op de hoofdrijbaan.
+        if not s.main_carriageway and kind != IncidentKind.WRONG_WAY:
+            continue
+        if kind == IncidentKind.WRONG_WAY and len(s.points) == 1 and s.bearing is None:
+            # Zonder richting kiest de koppeling de dichtstbijzijnde rijbaan, en dat kan de verkeerde zijn:
+            # liever op beide rijbanen dan geen waarschuwing.
+            matched = matcher.match(*s.points[0])
+            if matched is not None:
+                for side in (Carriageway.RIGHT, Carriageway.LEFT):
+                    result.append(
+                        RoadIncident(matched.road, side, matched.kilometer, matched.kilometer, kind)
+                    )
             continue
         ends = [_match_end(matcher, s.points, 0, s.bearing if len(s.points) == 1 else None)]
         if len(s.points) >= 2:

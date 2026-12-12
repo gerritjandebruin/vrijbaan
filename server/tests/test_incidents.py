@@ -1,5 +1,6 @@
 """Incidenten uit actueel_beeld: parsen, koppelen aan de weg en als reden bij files en afsluitingen."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -52,6 +53,7 @@ def test_soort_incident():
     assert kind_of(situation("Accident")) == IncidentKind.ACCIDENT
     assert kind_of(situation("VehicleObstruction", "brokenDownVehicle")) == IncidentKind.BREAKDOWN
     assert kind_of(situation("VehicleObstruction", "other")) == IncidentKind.VEHICLE
+    assert kind_of(situation("VehicleObstruction", "vehicleOnWrongCarriageway")) == IncidentKind.WRONG_WAY
     assert kind_of(situation("RoadOrCarriagewayOrLaneManagement", "laneClosures", "roadMaintenance")) == (
         IncidentKind.ROADWORKS
     )
@@ -138,3 +140,29 @@ def test_los_ongeval_staat_erbij_werkzaamheden_niet():
     )
     (only,) = ahead.incidents
     assert (only.distance_km, only.kind) == (5.0, IncidentKind.ACCIDENT)
+
+
+def test_spookrijder_staat_los_ook_in_een_file():
+    ahead = builder.build(
+        HERE,
+        [],
+        jam(53.0, 53.5, 54.0),
+        [incident(53.5, IncidentKind.WRONG_WAY), incident(54.2, IncidentKind.ACCIDENT)],
+    )
+    (stretch,) = ahead.items
+    assert stretch.cause == IncidentKind.ACCIDENT
+    (loose,) = ahead.incidents
+    assert (loose.kind, loose.kind.label) == (IncidentKind.WRONG_WAY, "spookrijder")
+
+
+def test_spookrijder_zonder_rijbaan_geldt_voor_beide():
+    # Beide rijbanen op dezelfde plek: zonder richting is niet te zeggen welke.
+    both = {**SITES, **{k.replace("hrr", "hrl"): replace(v, carriageway=L) for k, v in SITES.items()}}
+    matcher = RoadMatcher(LocationTable(both))
+    found = resolve_incidents(
+        [situation("VehicleObstruction", "vehicleOnWrongCarriageway", points=((52.0, 5.025),), bearing=None)],
+        matcher,
+        now=1e9,
+    )
+    assert sorted(i.carriageway for i in found) == sorted([R, L])
+    assert {i.kind for i in found} == {IncidentKind.WRONG_WAY}

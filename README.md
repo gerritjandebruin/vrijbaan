@@ -55,6 +55,7 @@ lijst in Flitsmeister, alleen wat er op jouw weg in jouw rijrichting aankomt:
 - bij een file of afgesloten strook de reden als NDW die meldt (ongeval, pechgeval,
   stilstaand voertuig, voorwerp op de weg, werkzaamheden), en een ongeval of pechgeval
   vóór je ook los, voordat de meetlussen het als file zien;
+- een spookrijder vóór je, met een waarschuwing al vanaf 10 km;
 - beweegbare bruggen op je weg die open staan of binnen een half uur opengaan, met de
   tijden uit de planning van NDW (bijvoorbeeld op de N9 bij Koedijk en Burgervlotbrug);
 - bij elke file hoeveel tijd hij kost ("+6 min", ten opzichte van 100 km/u), en naast
