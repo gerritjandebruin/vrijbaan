@@ -1,0 +1,9 @@
+# Configuratie voor GitGuardian (ggshield en de GitHub-controle).
+version: 2
+
+secret:
+  ignored_matches:
+    # Vaste testwaarde in server/tests/test_feedback.py, geen echt token.
+    # Het echte feedbacktoken maakt tools/feedback.py willekeurig aan en staat alleen in Home Assistant.
+    - name: Testtoken feedbacktests
+      match: 8c2f2bcfca2f1a5bf98c57b401840569637a42505924e922a2ec501c1edd055b
