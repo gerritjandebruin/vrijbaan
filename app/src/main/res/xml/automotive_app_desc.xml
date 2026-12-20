@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zegt Android Auto dat Vrijbaan een sjabloon-app is (zie VrijbaanCarAppService). -->
+<automotiveApp>
+    <uses name="template" />
+</automotiveApp>
