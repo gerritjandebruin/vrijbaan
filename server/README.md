@@ -211,6 +211,17 @@ uv run tools/feedback.py --json              # ruw, met het antwoord van de serv
 
 Het script haalt het token zelf uit de add-on, met `HA_TOKEN` zoals `tools/release.py`.
 
+**Pushbericht.** Met de add-onoptie `feedback_notify` (of `VRIJBAAN_FEEDBACK_NOTIFY`) stuurt de server
+bij elke nieuwe melding een bericht via die notify-actie van Home Assistant (`notify.py`), bijvoorbeeld
+`mobile_app_fairphone_6_gj`. De add-on mag daarvoor Home Assistant aanroepen (`homeassistant_api`),
+met het `SUPERVISOR_TOKEN` dat de Supervisor zet. Hooguit één bericht per minuut: wat daartussen
+binnenkomt, gaat samen in één bericht. Leeg zet het uit.
+
+```bash
+uv run tools/feedback.py --melding mobile_app_fairphone_6_gj   # aan, add-on herstart
+uv run tools/feedback.py --melding ""                          # uit
+```
+
 ### `GET /api/health`
 
 Of er gegevens zijn, hoe oud ze zijn (laatste ronde, en per feed sinds de publicatie door NDW), de

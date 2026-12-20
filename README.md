@@ -135,7 +135,8 @@ zichzelf; bij het openen van de app start hij weer.
 een snelle keuze (bord, file, positie, waarschuwing, anders) en/of een tekst. De laatste positie en het
 laatste antwoord van de server gaan mee, als die niet ouder zijn dan een kwartier. Onderweg is
 **Markeer** in de vaste melding hetzelfde zonder typen: "hier ging iets mis". De meldingen staan op de
-server; lezen gaat met `uv run tools/feedback.py` (zie [server/README.md](server/README.md#post-apifeedback)).
+server en geven een pushbericht via Home Assistant als de add-onoptie `feedback_notify` gezet is; lezen
+gaat met `uv run tools/feedback.py` (zie [server/README.md](server/README.md#post-apifeedback)).
 
 De **diagnosemodus** (Instellingen) neemt elke rit op als JSON Lines
 (`driving/RideRecorder.kt`): elke GPS-positie met nauwkeurigheid en provider,
