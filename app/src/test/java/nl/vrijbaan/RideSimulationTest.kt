@@ -28,7 +28,8 @@ class RideSimulationTest {
     fun positieWordtTussenMeetpuntenGeinterpoleerd() {
         val fix = checkNotNull(pointAt(points, 1.5))
         assertEquals(58.5, fix.km, 1e-9)
-        assertEquals((5.1053 + 5.0760) / 2, fix.longitude, 1e-9)
+        // Een kwart van het tweede stuk (2 km lang): 0,5 km voorbij het tweede meetpunt.
+        assertEquals(5.1053 + 0.25 * (5.0760 - 5.1053), fix.longitude, 1e-9)
         // Naar het westen: ongeveer 270 graden.
         assertEquals(270.0, fix.bearing, 0.5)
     }
