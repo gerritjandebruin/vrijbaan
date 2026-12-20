@@ -445,5 +445,10 @@ class DrivingService : Service() {
         fun stop(context: Context) {
             context.stopService(Intent(context, DrivingService::class.java))
         }
+
+        /** "Hier ging iets mis" markeren, zoals de knop in de melding; doet niets als de dienst niet meerijdt. */
+        fun mark(context: Context) {
+            context.startService(Intent(context, DrivingService::class.java).setAction(ACTION_MARK))
+        }
     }
 }
