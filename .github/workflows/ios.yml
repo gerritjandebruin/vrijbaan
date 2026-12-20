@@ -1,0 +1,73 @@
+name: iPhone-app
+
+# Bouwt en test de iPhone-app (ios/) op een Mac van GitHub, zonder ondertekenen: dat gebeurt pas in
+# Xcode op de Mac waarmee je de app op een iPhone zet (zie ios/README.md). Het Xcode-project komt uit
+# ios/project.yml (XcodeGen); de workflow maakt het opnieuw en zet er de serverversie in.
+
+on:
+  push:
+    paths: ["ios/**", "app/src/test/resources/**", "server/pyproject.toml", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", "app/src/test/resources/**", "server/pyproject.toml", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v7
+      - name: XcodeGen
+        run: brew install xcodegen
+      - name: Project maken
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' ../server/pyproject.toml | head -1)
+          sed -i '' "s/MARKETING_VERSION: \".*\"/MARKETING_VERSION: \"$version\"/; s/CURRENT_PROJECT_VERSION: \".*\"/CURRENT_PROJECT_VERSION: \"$GITHUB_RUN_NUMBER\"/" project.yml
+          xcodegen generate
+          xcodebuild -version
+      - name: Testen (simulator)
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in devices if "iOS" in k), key=lambda k: [int(x) for x in k.rsplit("iOS-", 1)[1].split("-")])
+          print(next(d["udid"] for k in reversed(ios) for d in devices[k] if d["name"].startswith("iPhone")))')
+          mkdir -p build/schermen
+          export TEST_RUNNER_SNAPSHOT_DIR="$PWD/build/schermen"
+          status=0
+          xcodebuild test -project Vrijbaan.xcodeproj -scheme Vrijbaan -destination "id=$device" \
+            CODE_SIGNING_ALLOWED=NO -resultBundlePath build/tests.xcresult > build/test.log 2>&1 || status=$?
+          grep -E "error:|Test Case .* failed|XCTAssert|Executed|\*\* " build/test.log | sort -u | head -200
+          exit $status
+      - name: Bouwen voor een echte iPhone (zonder ondertekenen)
+        run: |
+          status=0
+          xcodebuild build -project Vrijbaan.xcodeproj -scheme Vrijbaan -destination generic/platform=iOS \
+            -configuration Release CODE_SIGNING_ALLOWED=NO > build/device.log 2>&1 || status=$?
+          grep -E "error:|\*\* " build/device.log | sort -u | head -200
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: schermafbeeldingen
+          path: ios/build/schermen/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: xcodeproj
+          path: ios/Vrijbaan.xcodeproj
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: bouwlogboek
+          path: |
+            ios/build/*.log
+            ios/build/tests.xcresult
+          if-no-files-found: ignore

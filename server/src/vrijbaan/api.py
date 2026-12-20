@@ -255,7 +255,7 @@ class FeedbackIn(BaseModel):
     text: str = Field("", max_length=MAX_TEXT)
     #: `mark` komt van de knop Markeer in de melding van de app: "hier ging iets mis", zonder tekst.
     category: Literal["sign", "jam", "position", "alert", "other", "mark"] | None = None
-    client: Literal["android", "web"]
+    client: Literal["android", "ios", "web"]
     version: str | None = Field(None, max_length=40)
     lat: float | None = Field(None, ge=-90, le=90)
     lon: float | None = Field(None, ge=-180, le=180)

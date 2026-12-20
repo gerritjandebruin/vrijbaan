@@ -1,0 +1,4 @@
+// Ondertekenen voor je eigen iPhone. Pas alleen VRIJBAAN_BUNDLE_ID aan als Xcode zegt dat de id al
+// bezet is: een gratis Apple-account vraagt een id die nog niemand gebruikt, bijv. nl.<jouwnaam>.vrijbaan.
+// Je team kies je in Xcode onder Signing & Capabilities (Personal Team), voor beide targets.
+VRIJBAAN_BUNDLE_ID = nl.vrijbaan.ios

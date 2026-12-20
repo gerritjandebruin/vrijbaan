@@ -53,7 +53,8 @@ def test_lezen_zonder_of_met_een_fout_token_bestaat_niet(tmp_path):
 def test_een_lege_melding_of_een_onbekende_client_wordt_geweigerd(tmp_path):
     with client_for(tmp_path) as client:
         assert client.post("/api/feedback", json={"text": "   ", "client": "web"}).status_code == 422
-        assert client.post("/api/feedback", json={"text": "hoi", "client": "ios"}).status_code == 422
+        assert client.post("/api/feedback", json={"text": "hoi", "client": "tv"}).status_code == 422
+        assert client.post("/api/feedback", json={"text": "hoi", "client": "ios"}).status_code == 201
         assert client.post("/api/feedback", json={"category": "jam", "client": "web"}).status_code == 201
 
 

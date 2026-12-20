@@ -2,7 +2,7 @@
 
 Laat met open data van het [NDW](https://www.ndw.nu/) (Nationaal Dataportaal
 Wegverkeer) zien wat er op de snelweg vóór je ligt: matrixborden per strook,
-files en afgesloten rijstroken. Drie delen:
+files en afgesloten rijstroken. Vier delen:
 
 - `server/`: Python-server die de feeds ophaalt en per GPS-positie uitrekent
   wat er vóór je ligt (zie [server/README.md](server/README.md)); draait thuis
@@ -10,6 +10,8 @@ files en afgesloten rijstroken. Drie delen:
 - `web/`: webapp, door de server geserveerd;
 - `app/`: Android-app, client van dezelfde server, die ook op de achtergrond
   meerijdt en waarschuwt.
+- `ios/`: iPhone-app (SwiftUI), dezelfde client voor iOS, met Live Activity op het
+  vergrendelscherm (zie [ios/README.md](ios/README.md)).
 
 `core/` is de oorspronkelijke Kotlin-kern, waar de server één-op-één uit is
 overgezet; de app gebruikt hem niet meer. De rest van deze README beschrijft
