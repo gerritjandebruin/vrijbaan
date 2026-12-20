@@ -1,0 +1,91 @@
+# Xcode-project voor de iPhone-app. Vrijbaan.xcodeproj wordt hieruit gemaakt met XcodeGen
+# (`brew install xcodegen && xcodegen` in deze map); de workflow ios.yml doet dat ook.
+name: Vrijbaan
+options:
+  bundleIdPrefix: nl.vrijbaan
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: nl
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # Zelfde nummer als de server (server/pyproject.toml); de workflow zet het bij elke build.
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  Vrijbaan:
+    type: application
+    platform: iOS
+    sources:
+      - Vrijbaan
+      - Shared
+    info:
+      path: Vrijbaan/Info.plist
+      properties:
+        CFBundleDisplayName: Vrijbaan
+        CFBundleDevelopmentRegion: nl
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIBackgroundModes:
+          - location
+          - audio
+        NSLocationWhenInUseUsageDescription: Vrijbaan kijkt waar je rijdt om te laten zien wat er op jouw weg vóór je ligt, ook als het scherm uit staat of een navigatie-app in beeld is.
+        NSSupportsLiveActivities: true
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(VRIJBAAN_BUNDLE_ID)
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: VrijbaanWidget
+  VrijbaanWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - VrijbaanWidget
+      - Shared
+    info:
+      path: VrijbaanWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Vrijbaan
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(VRIJBAAN_BUNDLE_ID).widget
+        TARGETED_DEVICE_FAMILY: "1"
+  VrijbaanTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - VrijbaanTests
+      # Dezelfde echte serverantwoorden als de Android-tests.
+      - path: ../app/src/test/resources
+        buildPhase: resources
+    dependencies:
+      - target: Vrijbaan
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(VRIJBAAN_BUNDLE_ID).tests
+schemes:
+  Vrijbaan:
+    build:
+      targets:
+        Vrijbaan: all
+    test:
+      targets:
+        - VrijbaanTests
