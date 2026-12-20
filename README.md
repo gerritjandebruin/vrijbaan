@@ -236,7 +236,9 @@ uv run tools/release.py "What changes (English, for the add-on CHANGELOG)" --apk
 
 Het hoogt de versie op (patch, of `--version 0.2.0`), zet de tag en pusht, wacht op de workflow, laat
 Home Assistant de update meteen installeren en wacht tot `/api/health` de nieuwe versie meldt; met
-`--apk` zet het daarna de nieuwste app op de telefoon die via adb verbonden is. Het Home
+`--apk` wacht het daarna op de Android-build van die releasecommit en zet die app op de telefoon die
+via adb verbonden is. De app draagt hetzelfde versienummer als de server: `app/build.gradle.kts` leest
+het uit `server/pyproject.toml`, het buildnummer (versionCode) blijft gewoon doortellen. Het Home
 Assistant-token komt uit `HA_TOKEN` of het bestand in `HA_TOKEN_FILE`. Twee eigenaardigheden van Home
 Assistant vangt het af: de add-onwinkel ziet een nieuwe versie soms pas na een herstart van de
 Supervisor, en na een update blijft Home Assistant een update aanbieden tot de Supervisor-integratie
