@@ -70,6 +70,7 @@ import kotlinx.coroutines.launch
 import nl.vrijbaan.driving.DrivingService
 import nl.vrijbaan.driving.DrivingSession
 import nl.vrijbaan.driving.RideRecorder
+import nl.vrijbaan.driving.RideSimulator
 import nl.vrijbaan.ui.DrivingScreen
 import nl.vrijbaan.ui.FeedbackDialog
 import nl.vrijbaan.ui.OverviewScreen
@@ -106,6 +107,7 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
     val destination = Destination.entries[tab]
     val driving by DrivingSession.state.collectAsStateWithLifecycle()
     val update by AppUpdates.state.collectAsStateWithLifecycle()
+    val simulation by RideSimulator.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -211,6 +213,9 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
                 onEnableLocation = { setTracking(true) },
                 modifier = modifier,
                 sectionProgress = driving.section,
+                simulation = simulation,
+                onSimulationToggle = RideSimulator::togglePlaying,
+                onSimulationSeek = RideSimulator::seek,
             )
             Destination.OVERVIEW -> OverviewScreen(
                 state = viewModel.uiState,
@@ -243,6 +248,8 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
                         Recordings(files.size, files.firstOrNull()?.name?.removeSuffix(".jsonl"), files.firstOrNull()?.length() ?: 0)
                     }
                 },
+                simulationRoute = viewModel.simulationRoute,
+                onSimulationRouteChange = { viewModel.simulationRoute = it },
                 onShareLatest = { RideRecorder.recordings(context).firstOrNull()?.let { RideRecorder.share(context, it) } },
             )
         }

@@ -57,6 +57,15 @@ class VrijbaanApi(baseUrl: String = DEFAULT_BASE_URL) {
 
     suspend fun health(): Health = get("/api/health")
 
+    /** Meetpunten langs een weg in rijrichting, voor de demo-modus ([nl.vrijbaan.driving.RideSimulator]). */
+    suspend fun route(road: String, carriageway: String, fromKm: Double, toKm: Double): nl.vrijbaan.driving.RouteResponse = get(
+        "/api/route",
+        "road" to road,
+        "carriageway" to carriageway,
+        "from_km" to fromKm.toString(),
+        "to_km" to toKm.toString(),
+    )
+
     /** Stuurt een melding; geeft het id dat de server eraan gaf. */
     suspend fun feedback(request: FeedbackRequest): String = withContext(Dispatchers.IO) {
         val connection = URL("$baseUrl/api/feedback").openConnection() as HttpURLConnection

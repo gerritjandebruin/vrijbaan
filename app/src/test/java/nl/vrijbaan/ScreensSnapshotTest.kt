@@ -72,6 +72,20 @@ class ScreensSnapshotTest {
     }
 
     @Test
+    fun drivingSimulation() = shell(Destination.DRIVING) {
+        val points = listOf(
+            nl.vrijbaan.driving.RoutePoint(30.0, 52.30, 4.94),
+            nl.vrijbaan.driving.RoutePoint(75.0, 52.05, 5.10),
+        )
+        val simulation = nl.vrijbaan.driving.SimulationState(
+            route = nl.vrijbaan.driving.SimulationRoute.ALL.first(),
+            points = points,
+            travelledKm = 12.4,
+        )
+        DrivingScreen(true, onRoad(), 20, {}, {}, it, simulation = simulation)
+    }
+
+    @Test
     fun drivingClearRoad() = shell(Destination.DRIVING) {
         val clear = RoadAhead(
             position = RoadPosition("A28", Carriageway.RIGHT, 14.1),

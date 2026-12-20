@@ -6,6 +6,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.location.Location
 import android.location.LocationManager
 import android.os.Build
 import android.os.IBinder
@@ -22,6 +23,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
@@ -155,34 +161,19 @@ class DrivingService : Service() {
         announcer.start()
         DrivingSession.update { it.copy(status = LocationStatus.Searching, error = null) }
 
+        RideSimulator.select(SimulationRoute.byId(settings.simulationRoute))
         scope.launch {
-            locations.locationUpdates().collect { location ->
-                val atMs = location.elapsedRealtimeNanos / 1_000_000
-                // Een netwerkpositie zit soms honderden meters naast de weg; dan plaatst de server je
-                // buiten de trajectcontrole. Alleen gebruiken als er even geen GPS is.
-                if (location.hasAccuracy() && location.accuracy > MAX_ACCURACY_M) {
-                    recorder()?.fix(location, used = false, skip = "accuracy")
-                    return@collect
-                }
-                if (location.provider == LocationManager.GPS_PROVIDER) {
-                    lastGpsAt = atMs
-                } else if (lastGpsAt?.let { atMs - it < GPS_PREFERRED_MS } == true) {
-                    recorder()?.fix(location, used = false, skip = "gps_preferred")
-                    return@collect
-                }
-                recorder()?.fix(location, used = true)
-                FeedbackContext.lastFix = FeedbackContext.Fix(
-                    location.latitude,
-                    location.longitude,
-                    location.accuracy.toDouble().takeIf { location.hasAccuracy() },
-                    location.bearing.toDouble().takeIf { location.hasBearing() },
-                    (location.speed * 3.6).takeIf { location.hasSpeed() },
-                )
-                // Een kompasrichting bij (bijna) stilstand is ruis; houd dan de laatste bruikbare vast.
-                val bearing = if (location.hasBearing() && location.speed > 1f) location.bearing.toDouble() else null
-                if (bearing != null) lastBearing = bearing
-                fix = Fix(location.latitude, location.longitude, bearing ?: lastBearing, atMs)
-                if (SystemClock.elapsedRealtime() - lastRequestAt >= MIN_INTERVAL_MS) requestAhead()
+            // Demo-modus aan of uit, of een andere route: de oude bron stopt en de rit begint opnieuw.
+            RideSimulator.state.map { it.route }.distinctUntilChanged().collectLatest { route ->
+                request?.cancel()
+                fix = null
+                lastBearing = null
+                tracker = null
+                lastGpsAt = null
+                sectionTracker.reset()
+                DrivingSession.update { it.copy(status = LocationStatus.Searching, section = null, error = null) }
+                val source = if (route == null) locations.locationUpdates() else simulatedLocations(route)
+                source.collect { location -> onLocation(location) }
             }
         }
         scope.launch {
@@ -192,6 +183,77 @@ class DrivingService : Service() {
             }
         }
         return START_STICKY
+    }
+
+    private fun onLocation(location: Location) {
+        val atMs = location.elapsedRealtimeNanos / 1_000_000
+        // Een netwerkpositie zit soms honderden meters naast de weg; dan plaatst de server je
+        // buiten de trajectcontrole. Alleen gebruiken als er even geen GPS is.
+        if (location.hasAccuracy() && location.accuracy > MAX_ACCURACY_M) {
+            recorder()?.fix(location, used = false, skip = "accuracy")
+            return
+        }
+        if (location.provider == LocationManager.GPS_PROVIDER) {
+            lastGpsAt = atMs
+        } else if (lastGpsAt?.let { atMs - it < GPS_PREFERRED_MS } == true) {
+            recorder()?.fix(location, used = false, skip = "gps_preferred")
+            return
+        }
+        recorder()?.fix(location, used = true)
+        FeedbackContext.lastFix = FeedbackContext.Fix(
+            location.latitude,
+            location.longitude,
+            location.accuracy.toDouble().takeIf { location.hasAccuracy() },
+            location.bearing.toDouble().takeIf { location.hasBearing() },
+            (location.speed * 3.6).takeIf { location.hasSpeed() },
+        )
+        // Een kompasrichting bij (bijna) stilstand is ruis; houd dan de laatste bruikbare vast.
+        val bearing = if (location.hasBearing() && location.speed > 1f) location.bearing.toDouble() else null
+        if (bearing != null) lastBearing = bearing
+        fix = Fix(location.latitude, location.longitude, bearing ?: lastBearing, atMs)
+        if (SystemClock.elapsedRealtime() - lastRequestAt >= MIN_INTERVAL_MS) requestAhead()
+    }
+
+    /**
+     * Demo-modus: laadt de route bij de server (opnieuw na [ROUTE_RETRY_MS] zolang dat niet lukt; vlak na
+     * een herstart laadt de server de meetpunten nog) en geeft dan elke seconde een positie langs de route,
+     * alsof de GPS die meet. Bij pauze of terugspoelen alleen als de positie verandert.
+     */
+    private fun simulatedLocations(route: SimulationRoute): Flow<Location> = flow {
+        while (true) {
+            val points = runCatching { api.route(route.road, route.carriageway, route.fromKm, route.toKm).points }
+            val loaded = points.getOrNull()
+            if (loaded != null && loaded.size >= 2) {
+                RideSimulator.loaded(route, loaded)
+                break
+            }
+            RideSimulator.failed(
+                route,
+                points.exceptionOrNull()?.let { it.message ?: "Server niet bereikbaar" } ?: getString(R.string.simulation_loading),
+            )
+            delay(ROUTE_RETRY_MS)
+        }
+        var lastKm: Double? = null
+        while (true) {
+            val state = RideSimulator.state.value
+            val here = state.fix
+            if (here != null && here.km != lastKm) {
+                lastKm = here.km
+                emit(
+                    Location(SIMULATION_PROVIDER).apply {
+                        latitude = here.latitude
+                        longitude = here.longitude
+                        bearing = here.bearing.toFloat()
+                        speed = if (state.playing) state.speedKmh / 3.6f else 0f
+                        accuracy = 5f
+                        time = System.currentTimeMillis()
+                        elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+                    },
+                )
+            }
+            delay(1_000)
+            RideSimulator.tick(1.0)
+        }
     }
 
     private fun requestAhead() {
@@ -371,6 +433,9 @@ class DrivingService : Service() {
         private const val GPS_PREFERRED_MS = 15_000L
         /** Een positie ouder dan dit telt niet meer voor de trajectcontrole. */
         private const val STALE_FIX_MS = 10_000L
+        private const val ROUTE_RETRY_MS = 5_000L
+        /** Provider van de posities in de demo-modus; zo staan ze ook herkenbaar in een ritopname. */
+        private const val SIMULATION_PROVIDER = "simulatie"
 
         /** Start meerijden. Alleen aanroepen terwijl de app in beeld is en er locatietoestemming is. */
         fun start(context: Context) {

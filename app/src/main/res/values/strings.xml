@@ -112,4 +112,14 @@
     <string name="no_planned">Geen rijkswegen die binnen een etmaal dichtgaan.</string>
     <string name="speed_here_legal">Maximumsnelheid</string>
     <string name="speed_here_matrix">Matrixbord</string>
+    <!-- Demo-modus (ritsimulatie) -->
+    <string name="simulation_title">Demo-modus</string>
+    <string name="simulation_detail">Rijdt een echte route af met live borden, snelheden en waarschuwingen, zonder dat je rijdt. Locatie moet aan staan.</string>
+    <string name="simulation_off">Uit: echte GPS</string>
+    <string name="simulation_bar">%1$s · demo</string>
+    <string name="simulation_loading">Route nog niet beschikbaar; de server laadt de meetpunten.</string>
+    <string name="simulation_loading_short">Route laden…</string>
+    <string name="simulation_pause">Pauze</string>
+    <string name="simulation_play">Rijden</string>
+    <string name="simulation_restart">Opnieuw</string>
 </resources>
