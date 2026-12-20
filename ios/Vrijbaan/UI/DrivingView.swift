@@ -205,7 +205,7 @@ private struct ProfileSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("Vooruit").font(.driving(23, .semibold))
+                Text("Vooruit").font(.driving(23, .semibold)).lineLimit(1).fixedSize()
                 // Wat alle files samen kosten: het getal waarmee je kiest tussen doorrijden en afslaan.
                 if let delay = delayText(ahead.delayMinutes) {
                     Text(delay).font(.number(timelineNumberSize)).foregroundStyle(Traffic.jam).lineLimit(1).fixedSize()
@@ -215,7 +215,7 @@ private struct ProfileSection: View {
                     ForEach([10, 20, 30], id: \.self) { Text("\($0)").tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 132)
+                .frame(width: 120)
                 Text("km").font(.driving(17)).foregroundStyle(Palette.muted)
             }
             SpeedProfileBar(profile: ahead.profile, lookaheadKm: ahead.lookaheadKm, points: ahead.speedPoints)

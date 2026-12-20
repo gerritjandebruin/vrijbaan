@@ -29,7 +29,7 @@ struct SpeedSign: View {
             Circle().fill(.white)
             Circle().strokeBorder(Palette.signRed, lineWidth: size * 0.11)
             Text("\(speed)")
-                .font(.number(size * 0.36))
+                .font(.number(size * (speed >= 100 ? 0.3 : 0.36)))
                 .foregroundStyle(Palette.ink)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
@@ -217,7 +217,7 @@ struct PlaceLine: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Image(systemName: "mappin.and.ellipse").font(.system(size: 14))
+            Image(systemName: "mappin").font(.system(size: 14))
             Text(text).lineLimit(2)
         }
         .font(.driving(17))

@@ -53,14 +53,6 @@ jobs:
             -configuration Release CODE_SIGNING_ALLOWED=NO > build/device.log 2>&1 || status=$?
           grep -E "error:|\*\* " build/device.log | sort -u | head -200
           exit $status
-      - name: TIJDELIJK uitvoer in het logboek
-        if: always()
-        run: |
-          mkdir -p out
-          for f in build/schermen/*.png; do [ -f "$f" ] && sips -s format jpeg -s formatOptions 70 --resampleWidth 700 "$f" --out "out/$(basename "${f%.png}").jpg" >/dev/null; done
-          cp -R Vrijbaan.xcodeproj out/ || true
-          tar czf out.tgz out
-          echo "=====BEGIN====="; base64 -i out.tgz | fold -w 76; echo "=====END====="
       - uses: actions/upload-artifact@v7
         if: always()
         with:
