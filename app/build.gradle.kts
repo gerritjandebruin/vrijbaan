@@ -11,6 +11,13 @@ kotlin {
     }
 }
 
+/** Versie van de server uit server/pyproject.toml; de app draagt hetzelfde nummer. */
+fun serverVersion(): String {
+    val pyproject = rootProject.file("server/pyproject.toml").readText()
+    return Regex("""(?m)^version = "([^"]+)"""").find(pyproject)?.groupValues?.get(1)
+        ?: error("geen versie in server/pyproject.toml")
+}
+
 android {
     namespace = "nl.vrijbaan"
     // Compose 1.13 vraagt API 37.1 of hoger; een minor-API-level kan alleen via deze DSL.
@@ -24,7 +31,9 @@ android {
         targetSdk = 35
         // In CI loopt het buildnummer op, zodat elke nieuwe APK als update over de vorige installeert.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "0.2.0"
+        // Zelfde versie als de server (server/pyproject.toml, door tools/release.py opgehoogd), zodat je in
+        // de app-info meteen ziet of telefoon en server bij elkaar passen.
+        versionName = serverVersion()
     }
 
     signingConfigs {

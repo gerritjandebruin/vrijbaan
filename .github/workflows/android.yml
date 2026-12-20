@@ -9,9 +9,10 @@ name: Android-app
 on:
   push:
     branches: [main]
-    paths: ["app/**", "gradle/**", "*.gradle.kts", "gradle.properties", ".github/workflows/android.yml"]
+    # server/pyproject.toml: de app neemt de serverversie over, dus elke release bouwt een nieuwe APK.
+    paths: ["app/**", "gradle/**", "*.gradle.kts", "gradle.properties", ".github/workflows/android.yml", "server/pyproject.toml"]
   pull_request:
-    paths: ["app/**", "gradle/**", "*.gradle.kts"]
+    paths: ["app/**", "gradle/**", "*.gradle.kts", "server/pyproject.toml"]
   workflow_dispatch:
 
 # Builds op main na elkaar: elke run vervangt de pre-release "app-laatste", en twee tegelijk botsen

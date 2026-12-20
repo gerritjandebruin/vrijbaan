@@ -17,7 +17,8 @@ Stappen, elk alleen als de vorige lukte:
    versie anders soms niet op), de add-on bijwerken en de Supervisor-integratie herladen, zodat Home
    Assistant geen update meer aanbiedt die er niet is;
 5. wachten tot `/api/health` de nieuwe versie meldt;
-6. met `--apk`: de nieuwste APK uit de pre-release `app-laatste` op de telefoon zetten (adb).
+6. met `--apk`: wachten op de Android-build van de releasecommit (de app krijgt hetzelfde versienummer
+   als de server) en die APK uit de pre-release `app-laatste` op de telefoon zetten (adb).
 
 Het Home Assistant-token (long-lived, beheerder) komt uit `HA_TOKEN`, of uit het bestand in
 `HA_TOKEN_FILE`; het wordt nergens getoond. Nodig: git, gh (ingelogd), uv, en voor `--apk` adb.
@@ -241,37 +242,36 @@ def install_apk() -> None:
     folder.mkdir(parents=True, exist_ok=True)
     apk = folder / "vrijbaan.apk"
     apk.unlink(missing_ok=True)
-    # De APK van main is gebouwd door android.yml; wacht tot die run klaar is.
-    runs = json.loads(
-        run(
-            "gh",
-            "run",
-            "list",
-            "--workflow",
-            "android.yml",
-            "--branch",
-            "main",
-            "--limit",
-            "1",
-            "--json",
-            "databaseId",
-            capture=True,
-        )
-    )
-    if runs:
-        try:
+    # De releasecommit (nieuwe versie in server/pyproject.toml) start android.yml; die APK draagt hetzelfde
+    # versienummer als de server. Wacht op precies die run, niet op een oudere.
+    sha = run("git", "rev-parse", "HEAD", capture=True)
+    for _ in range(60):
+        runs = json.loads(
             run(
                 "gh",
                 "run",
-                "watch",
-                str(runs[0]["databaseId"]),
-                "--exit-status",
-                "--interval",
-                "20",
+                "list",
+                "--workflow",
+                "android.yml",
+                "--commit",
+                sha,
+                "--limit",
+                "5",
+                "--json",
+                "databaseId,event",
                 capture=True,
             )
-        except subprocess.CalledProcessError:
-            fail("de laatste Android-build is mislukt")
+        )
+        ids = [r["databaseId"] for r in runs if r["event"] == "push"]
+        if ids:
+            break
+        time.sleep(5)
+    else:
+        fail(f"geen Android-build voor {sha[:7]} gevonden")
+    try:
+        run("gh", "run", "watch", str(ids[0]), "--exit-status", "--interval", "20", capture=True)
+    except subprocess.CalledProcessError:
+        fail(f"de Android-build is mislukt: gh run view {ids[0]} --log-failed")
     run("gh", "release", "download", "app-laatste", "-p", "vrijbaan.apk", "-D", str(folder))
     run("adb", "install", "-r", str(apk))
     print("APK geïnstalleerd", flush=True)
