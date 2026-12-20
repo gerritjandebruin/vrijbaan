@@ -24,6 +24,9 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -64,6 +67,7 @@ import nl.vrijbaan.api.SpeedLevel
 import nl.vrijbaan.api.delayText
 import nl.vrijbaan.driving.LocationStatus
 import nl.vrijbaan.driving.SectionProgress
+import nl.vrijbaan.driving.SimulationState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -88,43 +92,100 @@ fun DrivingScreen(
     onEnableLocation: () -> Unit,
     modifier: Modifier = Modifier,
     sectionProgress: SectionProgress? = null,
+    simulation: SimulationState? = null,
+    onSimulationToggle: () -> Unit = {},
+    onSimulationSeek: (Double) -> Unit = {},
 ) = MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = drivingTypography(MaterialTheme.typography)) {
-    Box(modifier = modifier.fillMaxSize()) {
-        if (!trackingRequested) {
-            EmptyState(
-                icon = Icons.Filled.LocationOn,
-                title = stringResource(R.string.location_off_title),
-                body = stringResource(R.string.location_off),
-                action = stringResource(R.string.enable_location) to onEnableLocation,
-            )
-            return@Box
+    Column(modifier = modifier.fillMaxSize()) {
+        if (trackingRequested && simulation?.route != null) {
+            SimulationBar(simulation, onSimulationToggle, onSimulationSeek)
         }
-        when (status) {
-            LocationStatus.Disabled, LocationStatus.Searching -> EmptyState(
-                title = stringResource(R.string.location_searching),
-                busy = true,
-            )
-            LocationStatus.AwaitingData -> EmptyState(
-                title = stringResource(R.string.location_awaiting_data),
-                busy = true,
-            )
-            is LocationStatus.OffRoad -> {
-                val section = status.sections.firstOrNull()
-                if (sectionProgress?.positionLost == true) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp)) { SectionProgressCard(sectionProgress) }
-                } else if (section != null) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        if (section.isHere && sectionProgress != null) SectionProgressCard(sectionProgress) else SectionControlCard(section)
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            if (!trackingRequested) {
+                EmptyState(
+                    icon = Icons.Filled.LocationOn,
+                    title = stringResource(R.string.location_off_title),
+                    body = stringResource(R.string.location_off),
+                    action = stringResource(R.string.enable_location) to onEnableLocation,
+                )
+                return@Box
+            }
+            when (status) {
+                LocationStatus.Disabled, LocationStatus.Searching -> EmptyState(
+                    title = stringResource(R.string.location_searching),
+                    busy = true,
+                )
+                LocationStatus.AwaitingData -> EmptyState(
+                    title = stringResource(R.string.location_awaiting_data),
+                    busy = true,
+                )
+                is LocationStatus.OffRoad -> {
+                    val section = status.sections.firstOrNull()
+                    if (sectionProgress?.positionLost == true) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp)) { SectionProgressCard(sectionProgress) }
+                    } else if (section != null) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                            if (section.isHere && sectionProgress != null) SectionProgressCard(sectionProgress) else SectionControlCard(section)
+                        }
+                    } else {
+                        EmptyState(
+                            icon = Icons.Filled.Place,
+                            title = stringResource(R.string.location_off_road_title),
+                            body = stringResource(R.string.location_off_road),
+                        )
                     }
-                } else {
-                    EmptyState(
-                        icon = Icons.Filled.Place,
-                        title = stringResource(R.string.location_off_road_title),
-                        body = stringResource(R.string.location_off_road),
+                }
+                is LocationStatus.OnRoad -> RoadAheadContent(status.ahead, lookaheadKm, onLookaheadChange, sectionProgress)
+            }
+        }
+    }
+}
+
+/**
+ * Demo-modus: welke route er gereden wordt, waar je bent, en knoppen om te pauzeren, terug te spoelen of
+ * te verspringen. Zo zie je meteen dat dit geen echte rit is.
+ */
+@Composable
+private fun SimulationBar(simulation: SimulationState, onToggle: () -> Unit, onSeek: (Double) -> Unit) {
+    val route = simulation.route ?: return
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.simulation_bar, route.road),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    val km = simulation.fix?.km
+                    Text(
+                        if (km != null) nl("km %.1f · %d km/u", km, if (simulation.playing) simulation.speedKmh else 0) else stringResource(R.string.simulation_loading_short),
+                        style = MaterialTheme.typography.labelMedium,
                     )
                 }
+                TextButton(onClick = { onSeek(0.0) }, enabled = simulation.points.size > 1) {
+                    Text(stringResource(R.string.simulation_restart))
+                }
+                FilledTonalButton(onClick = onToggle, enabled = simulation.points.size > 1) {
+                    Text(stringResource(if (simulation.playing) R.string.simulation_pause else R.string.simulation_play))
+                }
             }
-            is LocationStatus.OnRoad -> RoadAheadContent(status.ahead, lookaheadKm, onLookaheadChange, sectionProgress)
+            if (simulation.points.size > 1) {
+                Slider(
+                    value = simulation.travelledKm.toFloat(),
+                    onValueChange = { onSeek(it.toDouble()) },
+                    valueRange = 0f..simulation.lengthKm.toFloat().coerceAtLeast(0.1f),
+                    modifier = Modifier.fillMaxWidth().height(32.dp),
+                )
+            }
+            simulation.error?.let {
+                Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+            }
         }
     }
 }

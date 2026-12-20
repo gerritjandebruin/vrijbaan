@@ -94,6 +94,21 @@ class ClosuresViewModel(application: Application) : AndroidViewModel(application
             settings.diagnostics = value
         }
 
+    private var simulationState by mutableStateOf(settings.simulationRoute)
+
+    /** Demo-modus: id van de gesimuleerde route, of null voor echte GPS. De rijdienst pakt het meteen op. */
+    var simulationRoute: String?
+        get() = simulationState
+        set(value) {
+            simulationState = value
+            settings.simulationRoute = value
+            nl.vrijbaan.driving.RideSimulator.select(nl.vrijbaan.driving.SimulationRoute.byId(value))
+        }
+
+    init {
+        nl.vrijbaan.driving.RideSimulator.select(nl.vrijbaan.driving.SimulationRoute.byId(settings.simulationRoute))
+    }
+
     private var serverState by mutableStateOf(settings.serverUrl)
     var serverUrl: String
         get() = serverState

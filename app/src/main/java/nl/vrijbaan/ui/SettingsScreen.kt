@@ -14,7 +14,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.semantics.Role
+import nl.vrijbaan.driving.SimulationRoute
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -57,6 +62,8 @@ fun SettingsScreen(
     onDiagnosticsChange: (Boolean) -> Unit = {},
     recordings: Recordings = Recordings(),
     onShareLatest: () -> Unit = {},
+    simulationRoute: String? = null,
+    onSimulationRouteChange: (String?) -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -68,6 +75,8 @@ fun SettingsScreen(
         SettingsCard {
             SwitchRow(R.string.use_location, R.string.use_location_detail, trackingRequested, onTrackingChange)
         }
+
+        SimulationCard(simulationRoute, onSimulationRouteChange)
 
         SettingsCard {
             SwitchRow(R.string.alerts, R.string.alerts_detail, alerts, onAlertsChange)
@@ -135,6 +144,36 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** Demo-modus: een echte route laten afrijden in plaats van de GPS te volgen, met live gegevens. */
+@Composable
+private fun SimulationCard(selected: String?, onChange: (String?) -> Unit) {
+    SettingsCard {
+        Text(stringResource(R.string.simulation_title), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.simulation_detail),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Column(modifier = Modifier.selectableGroup().padding(top = 6.dp)) {
+            val options = listOf(null to stringResource(R.string.simulation_off)) +
+                SimulationRoute.ALL.map { it.id to it.label }
+            options.forEach { (id, label) ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectable(selected = selected == id, onClick = { onChange(id) }, role = Role.RadioButton)
+                        .padding(vertical = 2.dp),
+                ) {
+                    RadioButton(selected = selected == id, onClick = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(label, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
         }
     }
 }

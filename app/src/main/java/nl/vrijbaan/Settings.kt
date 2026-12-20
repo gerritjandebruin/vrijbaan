@@ -32,6 +32,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_DIAGNOSTICS, false)
         set(value) = prefs.edit().putBoolean(KEY_DIAGNOSTICS, value).apply()
 
+    /** Demo-modus: id van een [nl.vrijbaan.driving.SimulationRoute], of null voor echte GPS. */
+    var simulationRoute: String?
+        get() = prefs.getString(KEY_SIMULATION, null)
+        set(value) = prefs.edit().putString(KEY_SIMULATION, value).apply()
+
     var serverUrl: String
         get() = prefs.getString(KEY_SERVER, null)?.takeIf { it.isNotBlank() } ?: VrijbaanApi.DEFAULT_BASE_URL
         set(value) = prefs.edit().putString(KEY_SERVER, value.trim()).apply()
@@ -43,5 +48,6 @@ class Settings(context: Context) {
         const val KEY_SPEECH = "speech"
         const val KEY_SERVER = "server"
         const val KEY_DIAGNOSTICS = "diagnostics"
+        const val KEY_SIMULATION = "simulation"
     }
 }
