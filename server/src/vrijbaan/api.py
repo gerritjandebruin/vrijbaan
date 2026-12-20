@@ -36,6 +36,7 @@ from .incidents import IncidentKind
 from .jams import ClosureCorrelator
 from .model import Carriageway, ClosedLane
 from .ndw import NdwRateLimited
+from .notify import FeedbackNotifier
 from .places import PlaceIndex, RoadPlace, places_label
 from .planned import OVERVIEW_HORIZON_SECONDS, PlannedAhead, PlannedClosure, planned_ahead
 from .position import DirectionTracker
@@ -436,6 +437,8 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
     )
     app.state.feed = state
     feedback = FeedbackStore(settings.data_dir / FEEDBACK_FILE)
+    notifier = FeedbackNotifier(settings.data_dir)
+    app.state.notifier = notifier
 
     @app.get("/api/health")
     def health() -> dict[str, Any]:
@@ -472,11 +475,13 @@ def create_app(state: FeedState | None = None, *, background: bool = True) -> Fa
         # De webapp heeft geen eigen versie: hij komt van deze server.
         entry["server_version"] = _version()
         try:
-            return {"id": feedback.add(entry)}
+            entry_id = feedback.add(entry)
         except FeedbackFull:
             raise HTTPException(503, "feedback zit vol") from None
         except ValueError as e:
             raise HTTPException(413, str(e)) from None
+        notifier.notify(entry)
+        return {"id": entry_id}
 
     @app.get("/api/feedback")
     def read_feedback(
