@@ -39,7 +39,8 @@ jobs:
           devices = json.load(sys.stdin)["devices"]
           ios = sorted((k for k in devices if "iOS" in k), key=lambda k: [int(x) for x in k.rsplit("iOS-", 1)[1].split("-")])
           print(next(d["udid"] for k in reversed(ios) for d in devices[k] if d["name"].startswith("iPhone")))')
-          mkdir -p build
+          mkdir -p build/schermen
+          export TEST_RUNNER_SNAPSHOT_DIR="$PWD/build/schermen"
           status=0
           xcodebuild test -project Vrijbaan.xcodeproj -scheme Vrijbaan -destination "id=$device" \
             CODE_SIGNING_ALLOWED=NO -resultBundlePath build/tests.xcresult > build/test.log 2>&1 || status=$?
@@ -52,6 +53,12 @@ jobs:
             -configuration Release CODE_SIGNING_ALLOWED=NO > build/device.log 2>&1 || status=$?
           grep -E "error:|\*\* " build/device.log | sort -u | head -200
           exit $status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: schermafbeeldingen
+          path: ios/build/schermen/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         with:
           name: xcodeproj

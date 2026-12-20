@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Vrijbaan
 
@@ -150,5 +151,45 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(formatDistance(0.37), "350 m")
         XCTAssertEqual(formatDistance(2.46), "2,5 km")
         XCTAssertEqual(formatDuration(3750), "1:02:30")
+    }
+}
+
+/**
+ * Afbeeldingen van het rijscherm met het echte A10-antwoord, licht en donker, om de opmaak te bekijken
+ * zonder iPhone. Alleen als TEST_RUNNER_SNAPSHOT_DIR gezet is (de workflow doet dat en bewaart ze).
+ */
+@MainActor
+final class SnapshotTests: XCTestCase {
+    func testDrivingScreen() throws {
+        guard let dir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { throw XCTSkip("geen SNAPSHOT_DIR") }
+        let data = try Data(contentsOf: XCTUnwrap(Bundle(for: Self.self).url(forResource: "ahead_on_road", withExtension: "json")))
+        let ahead = try XCTUnwrap(try JSONDecoder().decode(AheadResponse.self, from: data).roadAhead())
+        let now = Date().timeIntervalSince1970
+        let progress = SectionProgress(
+            sectionId: 1, name: "A2", limitKmh: 100, sectionLengthKm: 6, sectionRemainingKm: 3.9, trajectRemainingKm: 7.9,
+            measuredKm: 2.1, measuredSeconds: 70, fromStart: true, averageKmh: 108, allowedKmh: 95,
+            minRemainingSeconds: 150, computedAt: now, minTotalSeconds: 216
+        )
+        var withSection = ahead
+        withSection.sectionControls = [SectionControl(name: "A2", distanceKm: 0, untilDistanceKm: 7.9, lengthKm: 10, isHere: true,
+                                                      maxSpeedKmh: 100, osmId: 1, sectionUntilKm: 3.9, sectionLengthKm: 6)]
+        let engine = DrivingEngine()
+        for (name, scheme) in [("licht", ColorScheme.light), ("donker", ColorScheme.dark)] {
+            try render(RoadAheadList(ahead: ahead), engine: engine, scheme: scheme, to: "\(dir)/onderweg-\(name).png")
+            try render(RoadAheadList(ahead: withSection, progress: progress), engine: engine, scheme: scheme,
+                       to: "\(dir)/trajectcontrole-\(name).png")
+        }
+    }
+
+    private func render(_ view: some View, engine: DrivingEngine, scheme: ColorScheme, to path: String) throws {
+        let content = view
+            .environmentObject(engine)
+            .frame(width: 393)
+            .background(Palette.background)
+            .environment(\.colorScheme, scheme)
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = 2
+        let image = try XCTUnwrap(renderer.uiImage)
+        try XCTUnwrap(image.pngData()).write(to: URL(fileURLWithPath: path))
     }
 }

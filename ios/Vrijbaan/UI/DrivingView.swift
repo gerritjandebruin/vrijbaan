@@ -105,47 +105,54 @@ private struct SimulationBar: View {
 }
 
 private struct RoadAheadContent: View {
-    @EnvironmentObject private var engine: DrivingEngine
     var ahead: RoadAhead
     var progress: SectionProgress?
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                PositionHeader(ahead: ahead)
-                if !ahead.directionKnown {
-                    Text("Rijrichting nog onbekend. Na een paar honderd meter rijden verschijnt hier wat er vóór je ligt.")
-                        .font(.driving(21))
-                        .foregroundStyle(Palette.muted)
-                        .padding(.top, 20)
-                        .padding(.horizontal, 4)
-                } else {
-                    if let progress, progress.positionLost {
+        ScrollView { RoadAheadList(ahead: ahead, progress: progress) }
+    }
+}
+
+/// De inhoud van Onderweg op de snelweg, los van de ScrollView zodat de tests er een afbeelding van kunnen maken.
+struct RoadAheadList: View {
+    var ahead: RoadAhead
+    var progress: SectionProgress?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PositionHeader(ahead: ahead)
+            if !ahead.directionKnown {
+                Text("Rijrichting nog onbekend. Na een paar honderd meter rijden verschijnt hier wat er vóór je ligt.")
+                    .font(.driving(21))
+                    .foregroundStyle(Palette.muted)
+                    .padding(.top, 20)
+                    .padding(.horizontal, 4)
+            } else {
+                if let progress, progress.positionLost {
+                    SectionProgressCard(progress: progress)
+                } else if let section = ahead.sectionControls.first {
+                    if section.isHere, let progress {
                         SectionProgressCard(progress: progress)
-                    } else if let section = ahead.sectionControls.first {
-                        if section.isHere, let progress {
-                            SectionProgressCard(progress: progress)
-                        } else {
-                            SectionControlCard(section: section)
-                        }
-                    }
-                    if ahead.signHereKmh != nil || ahead.legalSpeedKmh != nil {
-                        SpeedHere(ahead: ahead)
-                    }
-                    ProfileSection(ahead: ahead)
-                    let timeline = ahead.timeline
-                    if timeline.isEmpty {
-                        ClearRoad(lookaheadKm: ahead.lookaheadKm)
-                    }
-                    ForEach(Array(timeline.enumerated()), id: \.offset) { index, item in
-                        TimelineRow(item: item, first: index == 0, last: index == timeline.count - 1)
+                    } else {
+                        SectionControlCard(section: section)
                     }
                 }
+                if ahead.signHereKmh != nil || ahead.legalSpeedKmh != nil {
+                    SpeedHere(ahead: ahead)
+                }
+                ProfileSection(ahead: ahead)
+                let timeline = ahead.timeline
+                if timeline.isEmpty {
+                    ClearRoad(lookaheadKm: ahead.lookaheadKm)
+                }
+                ForEach(Array(timeline.enumerated()), id: \.offset) { index, item in
+                    TimelineRow(item: item, first: index == 0, last: index == timeline.count - 1)
+                }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 24)
     }
 }
 
