@@ -54,6 +54,9 @@ import nl.vrijbaan.api.VrijbaanApi
  * [IDLE_INTERVAL_MS] als je stilstaat (in de file komen er geen nieuwe posities, maar wel nieuwe
  * gegevens). Na [OFF_ROAD_STOP_MS] zonder snelweg stopt de dienst zichzelf; bij het openen van de app
  * start hij weer.
+ *
+ * Is de autorit voorbij (zie [RideEndDetector]), dan stopt de dienst en sluit de app zich, net als met de
+ * knop Afsluiten in de melding. Het volgen blijft aan staan, dus bij de volgende keer openen rijdt hij weer mee.
  */
 class DrivingService : Service() {
 
@@ -64,6 +67,7 @@ class DrivingService : Service() {
     private val alerts = AheadAlerts()
     private val sectionTracker = SectionTracker()
     private val sectionWarning = SectionSpeedWarning()
+    private val rideEnd = RideEndDetector()
 
     private var started = false
     private var fix: Fix? = null
@@ -72,6 +76,9 @@ class DrivingService : Service() {
     private var lastRequestAt = 0L
     private var offRoadSince: Long? = null
     private var request: Job? = null
+    private var lastStatus: LocationStatus? = null
+    private var simulating = false
+    private var ending = false
 
     private var lastGpsAt: Long? = null
     private var recorder: RideRecorder? = null
@@ -123,7 +130,9 @@ class DrivingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            settings.tracking = false
+            // Afsluiten: dienst en app dicht. Het volgen blijft aan, zodat de app bij het volgende openen
+            // weer meerijdt; helemaal uitzetten kan in Instellingen.
+            DrivingSession.requestClose()
             stopSelf()
             return START_NOT_STICKY
         }
@@ -170,7 +179,10 @@ class DrivingService : Service() {
                 lastBearing = null
                 tracker = null
                 lastGpsAt = null
+                lastStatus = null
                 sectionTracker.reset()
+                rideEnd.reset()
+                simulating = route != null
                 DrivingSession.update { it.copy(status = LocationStatus.Searching, section = null, error = null) }
                 val source = if (route == null) locations.locationUpdates() else simulatedLocations(route)
                 source.collect { location -> onLocation(location) }
@@ -180,6 +192,7 @@ class DrivingService : Service() {
             while (isActive) {
                 delay(5_000)
                 if (fix != null && SystemClock.elapsedRealtime() - lastRequestAt >= IDLE_INTERVAL_MS) requestAhead()
+                checkRideEnded()
             }
         }
         return START_STICKY
@@ -200,6 +213,7 @@ class DrivingService : Service() {
             return
         }
         recorder()?.fix(location, used = true)
+        rideEnd.onSpeed((location.speed * 3.6).takeIf { location.hasSpeed() }, atMs)
         FeedbackContext.lastFix = FeedbackContext.Fix(
             location.latitude,
             location.longitude,
@@ -300,7 +314,24 @@ class DrivingService : Service() {
         }
     }
 
+    /**
+     * Sluit de app als de autorit voorbij is. Niet in de demo-modus: daar staat de rit vaak op pauze, en je
+     * zit niet echt in de auto.
+     */
+    private fun checkRideEnded() {
+        if (ending || simulating || !settings.autoClose) return
+        val ahead = (lastStatus as? LocationStatus.OnRoad)?.ahead
+        val inJam = ahead?.items?.any { it is SlowStretch && (it.isHere || it.distanceKm < JAM_NEARBY_KM) } == true
+        if (!rideEnd.isOver(SystemClock.elapsedRealtime(), onHighway = ahead != null, inJam = inJam)) return
+        ending = true
+        recorder()?.alert(getString(R.string.ride_ended), spoken = false)
+        Toast.makeText(this, R.string.ride_ended, Toast.LENGTH_LONG).show()
+        DrivingSession.requestClose()
+        stopSelf()
+    }
+
     private fun onStatus(status: LocationStatus) {
+        lastStatus = status
         val now = SystemClock.elapsedRealtime()
         if (status is LocationStatus.OffRoad) {
             val since = offRoadSince ?: now.also { offRoadSince = it }
@@ -434,6 +465,8 @@ class DrivingService : Service() {
         /** Een positie ouder dan dit telt niet meer voor de trajectcontrole. */
         private const val STALE_FIX_MS = 10_000L
         private const val ROUTE_RETRY_MS = 5_000L
+        /** Een file die zo dichtbij begint, telt als "in de file": stilstaan is dan geen einde van de rit. */
+        private const val JAM_NEARBY_KM = 0.5
         /** Provider van de posities in de demo-modus; zo staan ze ook herkenbaar in een ritopname. */
         private const val SIMULATION_PROVIDER = "simulatie"
 

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Edit
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.Instant
@@ -84,6 +86,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Na de rit, of met Afsluiten in de melding of de kopbalk: weg uit beeld én uit de recente apps.
+        lifecycleScope.launch {
+            DrivingSession.closeRequested.collect { finishAndRemoveTask() }
+        }
         setContent {
             VrijbaanTheme {
                 VrijbaanApp()
@@ -136,8 +142,8 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
         if (viewModel.trackingRequested && !locationProvider.hasPermission()) requestPermissions()
     }
 
-    // Bij elk openen: de stopknop in de melding kan het volgen hebben uitgezet, en een dienst die
-    // zichzelf stopte (lang geen snelweg) start weer. Een locatiedienst mag alleen starten terwijl de
+    // Bij elk openen: het volgen kan in Instellingen zijn uitgezet, en een dienst die zichzelf stopte
+    // (lang geen snelweg, rit voorbij, Afsluiten) start weer. Een locatiedienst mag alleen starten terwijl de
     // app in beeld is, dus hier en niet vanuit de achtergrond.
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel.trackingRequested) {
@@ -203,6 +209,10 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
         onRefresh = { viewModel.refresh(silent = viewModel.lastUpdatedAt != null) },
         updateAvailable = update.available != null,
         onFeedback = { feedbackOpen = true },
+        onClose = {
+            DrivingService.stop(context)
+            DrivingSession.requestClose()
+        },
     ) { modifier ->
         when (destination) {
             Destination.DRIVING -> DrivingScreen(
@@ -251,6 +261,8 @@ fun VrijbaanApp(viewModel: ClosuresViewModel = viewModel()) {
                 simulationRoute = viewModel.simulationRoute,
                 onSimulationRouteChange = { viewModel.simulationRoute = it },
                 onShareLatest = { RideRecorder.recordings(context).firstOrNull()?.let { RideRecorder.share(context, it) } },
+                autoClose = viewModel.autoClose,
+                onAutoCloseChange = { viewModel.autoClose = it },
             )
         }
     }
@@ -272,6 +284,7 @@ fun AppScaffold(
     onRefresh: () -> Unit,
     updateAvailable: Boolean = false,
     onFeedback: (() -> Unit)? = null,
+    onClose: (() -> Unit)? = null,
     content: @Composable (Modifier) -> Unit,
 ) {
     Scaffold(
@@ -300,6 +313,11 @@ fun AppScaffold(
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         } else {
                             Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh))
+                        }
+                    }
+                    if (onClose != null) {
+                        IconButton(onClick = onClose) {
+                            Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = stringResource(R.string.close_app))
                         }
                     }
                 }
