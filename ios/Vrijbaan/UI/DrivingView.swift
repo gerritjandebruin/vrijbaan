@@ -165,7 +165,7 @@ private struct PositionHeader: View {
             HStack(spacing: 10) {
                 RoadShield(road: ahead.position.road, large: true)
                 if let towards = ahead.place.towards {
-                    Text("→ \(towards)").font(.driving(23, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text("→ \(towards)").font(.driving(21, .semibold)).lineLimit(2).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 0)
                 Text(nl("km %.1f", ahead.position.km)).font(.driving(17)).foregroundStyle(Palette.muted)
@@ -204,18 +204,19 @@ private struct ProfileSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text("Vooruit").font(.driving(23, .semibold))
                 // Wat alle files samen kosten: het getal waarmee je kiest tussen doorrijden en afslaan.
                 if let delay = delayText(ahead.delayMinutes) {
-                    Text(delay).font(.number(timelineNumberSize)).foregroundStyle(Traffic.jam).lineLimit(1)
+                    Text(delay).font(.number(timelineNumberSize)).foregroundStyle(Traffic.jam).lineLimit(1).fixedSize()
                 }
-                Spacer()
+                Spacer(minLength: 8)
                 Picker("Vooruit", selection: $engine.lookaheadKm) {
-                    ForEach([10, 20, 30], id: \.self) { Text("\($0) km").tag($0) }
+                    ForEach([10, 20, 30], id: \.self) { Text("\($0)").tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 190)
+                .frame(width: 132)
+                Text("km").font(.driving(17)).foregroundStyle(Palette.muted)
             }
             SpeedProfileBar(profile: ahead.profile, lookaheadKm: ahead.lookaheadKm, points: ahead.speedPoints)
         }

@@ -1,0 +1,701 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		030C49BE4B92B1FAE0158236 /* VrijbaanActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3172E5829078AEB9F91AF0AF /* VrijbaanActivityAttributes.swift */; };
+		0AEB0558997F5D976AA91312 /* Format.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37333DEF88225A6ACF5772D4 /* Format.swift */; };
+		2751A4C758A520CDB0AC61FE /* Announcer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48467F08462993BAA3178861 /* Announcer.swift */; };
+		3DC78E68B3E9B45A492F0E31 /* VrijbaanWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9BE449D59DF64D254322D1DC /* VrijbaanWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		4CF85C56F7DE08815A44BF61 /* VrijbaanAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40EFFCEB9F823630008A95B7 /* VrijbaanAPI.swift */; };
+		5B082D7B9420E9227B80474C /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E1877CC5EC1604A7CF1424B /* AppSettings.swift */; };
+		60721ED3849B3F5C49FBC6E9 /* LiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D6B69B10F2AACFC9D83D16A /* LiveActivityController.swift */; };
+		617C2FEDBBAEDF766433711B /* Simulation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24487A7D7D1286BA3F6BFF13 /* Simulation.swift */; };
+		665FB46A7B011FF8548E6CA1 /* AheadAlerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9E493534925AD6D3DED8AFD /* AheadAlerts.swift */; };
+		68D4328EE1F235E74022368E /* RoadLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0420135D871B889AA851E54E /* RoadLogic.swift */; };
+		6F25B9838677F29CF6AC28AB /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3877E96A4CCD38D5412D7246 /* Components.swift */; };
+		90646C3812CDC5CDBBB632FF /* DrivingSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83E11559227BC31787AAA5AF /* DrivingSummary.swift */; };
+		A9F8EEA1D4901953C33014F2 /* VrijbaanApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 284733BAF40C3D1C9C36EB4C /* VrijbaanApp.swift */; };
+		AD2B0C3D01624389BF148BEB /* VrijbaanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD028174774CE33BD707F5E9 /* VrijbaanTests.swift */; };
+		B89DEDDFE9F96D04BBD027A7 /* overview.json in Resources */ = {isa = PBXBuildFile; fileRef = 478CEFCE789487C1F283362A /* overview.json */; };
+		CB405326EF58DA32DBCFA79D /* VrijbaanActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3172E5829078AEB9F91AF0AF /* VrijbaanActivityAttributes.swift */; };
+		D832C935BBCB1FB4BC60A7B3 /* ahead_on_road.json in Resources */ = {isa = PBXBuildFile; fileRef = DD4AF3FE4D36E220FA71243B /* ahead_on_road.json */; };
+		DA6C919F62BBDDE2EF9920AB /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34E7CFC1785C5A4D3B31C6F7 /* Models.swift */; };
+		DF423D6FF21F082F8CDBAE52 /* DrivingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2CF40EF5A76FC6BA066D07 /* DrivingEngine.swift */; };
+		E161D1F778C43D9F50DCDDC2 /* VrijbaanLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A99C50A4329E150EBE71BE7 /* VrijbaanLiveActivity.swift */; };
+		E20D79A2AD97966E39E661ED /* health.json in Resources */ = {isa = PBXBuildFile; fileRef = 40969C14FCF191EEDCF20AAE /* health.json */; };
+		E2B06B43A366F1B852BC95FB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2C131CE413A6C97B7B38F077 /* Assets.xcassets */; };
+		E6CDA50D5B191A14D2DB522A /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25DFE682AECE2E5432C5B994 /* Theme.swift */; };
+		ED9F8846D51774CF4FD3BF28 /* OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94D8C1C32BF322B87A45E1CD /* OverviewView.swift */; };
+		EE128A57EC9AC00B1BD9F1DE /* SectionTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52DE7F3BAD8A2938F5DF57E2 /* SectionTracker.swift */; };
+		F46882F4B5EF40A1EF9B6339 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDD91DCE3EAEB272F9CA88C3 /* SettingsView.swift */; };
+		F8D6F85B7D7EF25BB26CB81B /* DrivingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33853E489B800104D76ACDD7 /* DrivingView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		011489D5BDA0D5D012F46DAC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EECC9278E57CA99D4F2505E3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 056E55B7A7B3D6A9622B40B7;
+			remoteInfo = VrijbaanWidget;
+		};
+		3863621B529BE1A250C2DE97 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EECC9278E57CA99D4F2505E3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0E6E6BAEB03ED35433A01F92;
+			remoteInfo = Vrijbaan;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		78500318AF2A11496BB2893A /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				3DC78E68B3E9B45A492F0E31 /* VrijbaanWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0420135D871B889AA851E54E /* RoadLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoadLogic.swift; sourceTree = "<group>"; };
+		1DB866A8BFBC45C0A25284A5 /* VrijbaanTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = VrijbaanTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1E1877CC5EC1604A7CF1424B /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		24487A7D7D1286BA3F6BFF13 /* Simulation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Simulation.swift; sourceTree = "<group>"; };
+		25DFE682AECE2E5432C5B994 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		284733BAF40C3D1C9C36EB4C /* VrijbaanApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VrijbaanApp.swift; sourceTree = "<group>"; };
+		2A99C50A4329E150EBE71BE7 /* VrijbaanLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VrijbaanLiveActivity.swift; sourceTree = "<group>"; };
+		2C131CE413A6C97B7B38F077 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		2D6B69B10F2AACFC9D83D16A /* LiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityController.swift; sourceTree = "<group>"; };
+		3172E5829078AEB9F91AF0AF /* VrijbaanActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VrijbaanActivityAttributes.swift; sourceTree = "<group>"; };
+		33853E489B800104D76ACDD7 /* DrivingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrivingView.swift; sourceTree = "<group>"; };
+		34E7CFC1785C5A4D3B31C6F7 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		37333DEF88225A6ACF5772D4 /* Format.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Format.swift; sourceTree = "<group>"; };
+		3877E96A4CCD38D5412D7246 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		40969C14FCF191EEDCF20AAE /* health.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = health.json; sourceTree = "<group>"; };
+		40EFFCEB9F823630008A95B7 /* VrijbaanAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VrijbaanAPI.swift; sourceTree = "<group>"; };
+		478CEFCE789487C1F283362A /* overview.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = overview.json; sourceTree = "<group>"; };
+		48467F08462993BAA3178861 /* Announcer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Announcer.swift; sourceTree = "<group>"; };
+		52DE7F3BAD8A2938F5DF57E2 /* SectionTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SectionTracker.swift; sourceTree = "<group>"; };
+		656C625FEFB87925B05E8483 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		6F6FD67A590B732CBA995729 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		786210A4497B1789D8E391FC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		83E11559227BC31787AAA5AF /* DrivingSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrivingSummary.swift; sourceTree = "<group>"; };
+		8E96121B95FB4A69E55500B9 /* Vrijbaan.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Vrijbaan.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		94D8C1C32BF322B87A45E1CD /* OverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewView.swift; sourceTree = "<group>"; };
+		9BE449D59DF64D254322D1DC /* VrijbaanWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = VrijbaanWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AC2CF40EF5A76FC6BA066D07 /* DrivingEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrivingEngine.swift; sourceTree = "<group>"; };
+		BDD91DCE3EAEB272F9CA88C3 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		DD4AF3FE4D36E220FA71243B /* ahead_on_road.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ahead_on_road.json; sourceTree = "<group>"; };
+		F9E493534925AD6D3DED8AFD /* AheadAlerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AheadAlerts.swift; sourceTree = "<group>"; };
+		FD028174774CE33BD707F5E9 /* VrijbaanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VrijbaanTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0146FD3710E46B720EC7CCEC /* app */ = {
+			isa = PBXGroup;
+			children = (
+				A79A10F4F9863C86F5E411E7 /* src */,
+			);
+			path = app;
+			sourceTree = "<group>";
+		};
+		04EF7FF41B1EE217323548AC = {
+			isa = PBXGroup;
+			children = (
+				7A09A517164ED3D7EC5E4A6A /* Config */,
+				8005C645F296B3079CCB41D4 /* Shared */,
+				7ADA30F878CF3934520FFDC4 /* Vrijbaan */,
+				F66CF7CE87CCC7AD8A2D4E05 /* vrijbaan */,
+				F49E2A4EB397A958204983B9 /* VrijbaanTests */,
+				326E2E4D048316B4E721EBB9 /* VrijbaanWidget */,
+				B133C918DA5F891865E1EB58 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		20146C9A31B154D28EC8D237 /* resources */ = {
+			isa = PBXGroup;
+			children = (
+				DD4AF3FE4D36E220FA71243B /* ahead_on_road.json */,
+				40969C14FCF191EEDCF20AAE /* health.json */,
+				478CEFCE789487C1F283362A /* overview.json */,
+			);
+			path = resources;
+			sourceTree = "<group>";
+		};
+		326E2E4D048316B4E721EBB9 /* VrijbaanWidget */ = {
+			isa = PBXGroup;
+			children = (
+				6F6FD67A590B732CBA995729 /* Info.plist */,
+				2A99C50A4329E150EBE71BE7 /* VrijbaanLiveActivity.swift */,
+			);
+			path = VrijbaanWidget;
+			sourceTree = "<group>";
+		};
+		3A2D047BE7D0C7B2CB635FFE /* Model */ = {
+			isa = PBXGroup;
+			children = (
+				F9E493534925AD6D3DED8AFD /* AheadAlerts.swift */,
+				37333DEF88225A6ACF5772D4 /* Format.swift */,
+				34E7CFC1785C5A4D3B31C6F7 /* Models.swift */,
+				0420135D871B889AA851E54E /* RoadLogic.swift */,
+				52DE7F3BAD8A2938F5DF57E2 /* SectionTracker.swift */,
+				24487A7D7D1286BA3F6BFF13 /* Simulation.swift */,
+				40EFFCEB9F823630008A95B7 /* VrijbaanAPI.swift */,
+			);
+			path = Model;
+			sourceTree = "<group>";
+		};
+		53B179D3C192B5DBE5426B47 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				3877E96A4CCD38D5412D7246 /* Components.swift */,
+				33853E489B800104D76ACDD7 /* DrivingView.swift */,
+				94D8C1C32BF322B87A45E1CD /* OverviewView.swift */,
+				BDD91DCE3EAEB272F9CA88C3 /* SettingsView.swift */,
+				25DFE682AECE2E5432C5B994 /* Theme.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		7A09A517164ED3D7EC5E4A6A /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				656C625FEFB87925B05E8483 /* Signing.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		7ADA30F878CF3934520FFDC4 /* Vrijbaan */ = {
+			isa = PBXGroup;
+			children = (
+				2C131CE413A6C97B7B38F077 /* Assets.xcassets */,
+				786210A4497B1789D8E391FC /* Info.plist */,
+				284733BAF40C3D1C9C36EB4C /* VrijbaanApp.swift */,
+				FA7FADFDF38528AB4FC57E81 /* Driving */,
+				3A2D047BE7D0C7B2CB635FFE /* Model */,
+				53B179D3C192B5DBE5426B47 /* UI */,
+			);
+			path = Vrijbaan;
+			sourceTree = "<group>";
+		};
+		8005C645F296B3079CCB41D4 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				3172E5829078AEB9F91AF0AF /* VrijbaanActivityAttributes.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		A79A10F4F9863C86F5E411E7 /* src */ = {
+			isa = PBXGroup;
+			children = (
+				F58E5F7CC66ED08B2C6DF5E5 /* test */,
+			);
+			path = src;
+			sourceTree = "<group>";
+		};
+		B133C918DA5F891865E1EB58 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				8E96121B95FB4A69E55500B9 /* Vrijbaan.app */,
+				1DB866A8BFBC45C0A25284A5 /* VrijbaanTests.xctest */,
+				9BE449D59DF64D254322D1DC /* VrijbaanWidget.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		F49E2A4EB397A958204983B9 /* VrijbaanTests */ = {
+			isa = PBXGroup;
+			children = (
+				FD028174774CE33BD707F5E9 /* VrijbaanTests.swift */,
+			);
+			path = VrijbaanTests;
+			sourceTree = "<group>";
+		};
+		F58E5F7CC66ED08B2C6DF5E5 /* test */ = {
+			isa = PBXGroup;
+			children = (
+				20146C9A31B154D28EC8D237 /* resources */,
+			);
+			path = test;
+			sourceTree = "<group>";
+		};
+		F66CF7CE87CCC7AD8A2D4E05 /* vrijbaan */ = {
+			isa = PBXGroup;
+			children = (
+				0146FD3710E46B720EC7CCEC /* app */,
+			);
+			name = vrijbaan;
+			path = ..;
+			sourceTree = "<group>";
+		};
+		FA7FADFDF38528AB4FC57E81 /* Driving */ = {
+			isa = PBXGroup;
+			children = (
+				48467F08462993BAA3178861 /* Announcer.swift */,
+				1E1877CC5EC1604A7CF1424B /* AppSettings.swift */,
+				AC2CF40EF5A76FC6BA066D07 /* DrivingEngine.swift */,
+				83E11559227BC31787AAA5AF /* DrivingSummary.swift */,
+				2D6B69B10F2AACFC9D83D16A /* LiveActivityController.swift */,
+			);
+			path = Driving;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		056E55B7A7B3D6A9622B40B7 /* VrijbaanWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E22049FBF09AEE02C5D8E70C /* Build configuration list for PBXNativeTarget "VrijbaanWidget" */;
+			buildPhases = (
+				01B5E5D273541D3D07BD8E1A /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = VrijbaanWidget;
+			packageProductDependencies = (
+			);
+			productName = VrijbaanWidget;
+			productReference = 9BE449D59DF64D254322D1DC /* VrijbaanWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		0E6E6BAEB03ED35433A01F92 /* Vrijbaan */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1398B754445540C50BD683E /* Build configuration list for PBXNativeTarget "Vrijbaan" */;
+			buildPhases = (
+				48286263420F98EACAB21A46 /* Sources */,
+				67183D1FF367FDA1608D5173 /* Resources */,
+				78500318AF2A11496BB2893A /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BA74AE6D498819AF5350CE46 /* PBXTargetDependency */,
+			);
+			name = Vrijbaan;
+			packageProductDependencies = (
+			);
+			productName = Vrijbaan;
+			productReference = 8E96121B95FB4A69E55500B9 /* Vrijbaan.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E8671CD5757C31D62A815EBA /* VrijbaanTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AFA6B8EE6DEE5B421D46CCA8 /* Build configuration list for PBXNativeTarget "VrijbaanTests" */;
+			buildPhases = (
+				23CB3D2AA19014DE7BC63077 /* Sources */,
+				8E0CD8257A6D8FCF6F51E505 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FAA2B59CDD62BCDE45303ED0 /* PBXTargetDependency */,
+			);
+			name = VrijbaanTests;
+			packageProductDependencies = (
+			);
+			productName = VrijbaanTests;
+			productReference = 1DB866A8BFBC45C0A25284A5 /* VrijbaanTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		EECC9278E57CA99D4F2505E3 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					056E55B7A7B3D6A9622B40B7 = {
+						ProvisioningStyle = Automatic;
+					};
+					0E6E6BAEB03ED35433A01F92 = {
+						ProvisioningStyle = Automatic;
+					};
+					E8671CD5757C31D62A815EBA = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 759B68E0E3160C5819EAF490 /* Build configuration list for PBXProject "Vrijbaan" */;
+			developmentRegion = nl;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				nl,
+			);
+			mainGroup = 04EF7FF41B1EE217323548AC;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B133C918DA5F891865E1EB58 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0E6E6BAEB03ED35433A01F92 /* Vrijbaan */,
+				056E55B7A7B3D6A9622B40B7 /* VrijbaanWidget */,
+				E8671CD5757C31D62A815EBA /* VrijbaanTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		67183D1FF367FDA1608D5173 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E2B06B43A366F1B852BC95FB /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8E0CD8257A6D8FCF6F51E505 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D832C935BBCB1FB4BC60A7B3 /* ahead_on_road.json in Resources */,
+				E20D79A2AD97966E39E661ED /* health.json in Resources */,
+				B89DEDDFE9F96D04BBD027A7 /* overview.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		01B5E5D273541D3D07BD8E1A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CB405326EF58DA32DBCFA79D /* VrijbaanActivityAttributes.swift in Sources */,
+				E161D1F778C43D9F50DCDDC2 /* VrijbaanLiveActivity.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		23CB3D2AA19014DE7BC63077 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD2B0C3D01624389BF148BEB /* VrijbaanTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		48286263420F98EACAB21A46 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				665FB46A7B011FF8548E6CA1 /* AheadAlerts.swift in Sources */,
+				2751A4C758A520CDB0AC61FE /* Announcer.swift in Sources */,
+				5B082D7B9420E9227B80474C /* AppSettings.swift in Sources */,
+				6F25B9838677F29CF6AC28AB /* Components.swift in Sources */,
+				DF423D6FF21F082F8CDBAE52 /* DrivingEngine.swift in Sources */,
+				90646C3812CDC5CDBBB632FF /* DrivingSummary.swift in Sources */,
+				F8D6F85B7D7EF25BB26CB81B /* DrivingView.swift in Sources */,
+				0AEB0558997F5D976AA91312 /* Format.swift in Sources */,
+				60721ED3849B3F5C49FBC6E9 /* LiveActivityController.swift in Sources */,
+				DA6C919F62BBDDE2EF9920AB /* Models.swift in Sources */,
+				ED9F8846D51774CF4FD3BF28 /* OverviewView.swift in Sources */,
+				68D4328EE1F235E74022368E /* RoadLogic.swift in Sources */,
+				EE128A57EC9AC00B1BD9F1DE /* SectionTracker.swift in Sources */,
+				F46882F4B5EF40A1EF9B6339 /* SettingsView.swift in Sources */,
+				617C2FEDBBAEDF766433711B /* Simulation.swift in Sources */,
+				E6CDA50D5B191A14D2DB522A /* Theme.swift in Sources */,
+				4CF85C56F7DE08815A44BF61 /* VrijbaanAPI.swift in Sources */,
+				030C49BE4B92B1FAE0158236 /* VrijbaanActivityAttributes.swift in Sources */,
+				A9F8EEA1D4901953C33014F2 /* VrijbaanApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BA74AE6D498819AF5350CE46 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 056E55B7A7B3D6A9622B40B7 /* VrijbaanWidget */;
+			targetProxy = 011489D5BDA0D5D012F46DAC /* PBXContainerItemProxy */;
+		};
+		FAA2B59CDD62BCDE45303ED0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0E6E6BAEB03ED35433A01F92 /* Vrijbaan */;
+			targetProxy = 3863621B529BE1A250C2DE97 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		032C3562C5441449F938F3A6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 656C625FEFB87925B05E8483 /* Signing.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 4;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.2.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		11CB0E27AE8EF8A890512021 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = VrijbaanWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VRIJBAAN_BUNDLE_ID).widget";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		1F206CFA41185E24403C9857 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 656C625FEFB87925B05E8483 /* Signing.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 4;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.2.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		2D9CDE288F80718962E1B768 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Vrijbaan/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VRIJBAAN_BUNDLE_ID)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		2FEE182A5D53BBFE1357DEB2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Vrijbaan/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VRIJBAAN_BUNDLE_ID)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		49F2922A865513B7DCFB2082 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = VrijbaanWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VRIJBAAN_BUNDLE_ID).widget";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		C37078F9A4FACD642E52C2DB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VRIJBAAN_BUNDLE_ID).tests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Vrijbaan.app/Vrijbaan";
+			};
+			name = Debug;
+		};
+		FBE3F574DD02DC5C87D25144 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VRIJBAAN_BUNDLE_ID).tests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Vrijbaan.app/Vrijbaan";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		759B68E0E3160C5819EAF490 /* Build configuration list for PBXProject "Vrijbaan" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1F206CFA41185E24403C9857 /* Debug */,
+				032C3562C5441449F938F3A6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A1398B754445540C50BD683E /* Build configuration list for PBXNativeTarget "Vrijbaan" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2FEE182A5D53BBFE1357DEB2 /* Debug */,
+				2D9CDE288F80718962E1B768 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AFA6B8EE6DEE5B421D46CCA8 /* Build configuration list for PBXNativeTarget "VrijbaanTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C37078F9A4FACD642E52C2DB /* Debug */,
+				FBE3F574DD02DC5C87D25144 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E22049FBF09AEE02C5D8E70C /* Build configuration list for PBXNativeTarget "VrijbaanWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				49F2922A865513B7DCFB2082 /* Debug */,
+				11CB0E27AE8EF8A890512021 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = EECC9278E57CA99D4F2505E3 /* Project object */;
+}

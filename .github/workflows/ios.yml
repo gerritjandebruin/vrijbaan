@@ -57,7 +57,7 @@ jobs:
         if: always()
         run: |
           mkdir -p out
-          for f in build/schermen/*.png; do [ -f "$f" ] && sips -s format jpeg -s formatOptions 60 -Z 1400 "$f" --out "out/$(basename "${f%.png}").jpg" >/dev/null; done
+          for f in build/schermen/*.png; do [ -f "$f" ] && sips -s format jpeg -s formatOptions 70 --resampleWidth 700 "$f" --out "out/$(basename "${f%.png}").jpg" >/dev/null; done
           cp -R Vrijbaan.xcodeproj out/ || true
           tar czf out.tgz out
           echo "=====BEGIN====="; base64 -i out.tgz | fold -w 76; echo "=====END====="
