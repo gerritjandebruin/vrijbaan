@@ -1,7 +1,10 @@
 package nl.vrijbaan.driving
 
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import nl.vrijbaan.api.RoadAhead
@@ -43,6 +46,15 @@ object DrivingSession {
     val state: StateFlow<DrivingState> = mutableState.asStateFlow()
 
     internal fun update(transform: (DrivingState) -> DrivingState) = mutableState.update(transform)
+
+    private val closeRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Vraagt de app zich te sluiten: na de rit, of met Afsluiten in de melding of de kopbalk. */
+    val closeRequested: SharedFlow<Unit> = closeRequests.asSharedFlow()
+
+    fun requestClose() {
+        closeRequests.tryEmit(Unit)
+    }
 
     internal fun stopped() = mutableState.update { it.copy(status = LocationStatus.Disabled, error = null, section = null) }
 }

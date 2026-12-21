@@ -70,6 +70,14 @@ class ClosuresViewModel(application: Application) : AndroidViewModel(application
             settings.lookaheadKm = value
         }
 
+    private var autoCloseState by mutableStateOf(settings.autoClose)
+    var autoClose: Boolean
+        get() = autoCloseState
+        set(value) {
+            autoCloseState = value
+            settings.autoClose = value
+        }
+
     private var alertsState by mutableStateOf(settings.alerts)
     var alerts: Boolean
         get() = alertsState

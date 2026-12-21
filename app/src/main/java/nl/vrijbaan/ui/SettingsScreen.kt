@@ -64,6 +64,8 @@ fun SettingsScreen(
     onShareLatest: () -> Unit = {},
     simulationRoute: String? = null,
     onSimulationRouteChange: (String?) -> Unit = {},
+    autoClose: Boolean = true,
+    onAutoCloseChange: (Boolean) -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -74,6 +76,8 @@ fun SettingsScreen(
     ) {
         SettingsCard {
             SwitchRow(R.string.use_location, R.string.use_location_detail, trackingRequested, onTrackingChange)
+            Spacer(Modifier.height(14.dp))
+            SwitchRow(R.string.auto_close, R.string.auto_close_detail, autoClose, onAutoCloseChange, enabled = trackingRequested)
         }
 
         SimulationCard(simulationRoute, onSimulationRouteChange)

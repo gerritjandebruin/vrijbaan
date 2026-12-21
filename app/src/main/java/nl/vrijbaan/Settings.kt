@@ -12,6 +12,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_TRACKING, true)
         set(value) = prefs.edit().putBoolean(KEY_TRACKING, value).apply()
 
+    /** Of de app zichzelf afsluit als de autorit voorbij is (zie [nl.vrijbaan.driving.RideEndDetector]). */
+    var autoClose: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_CLOSE, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_CLOSE, value).apply()
+
     /** Hoe ver vooruit de lijst kijkt, in km. */
     var lookaheadKm: Int
         get() = prefs.getInt(KEY_LOOKAHEAD, 20)
@@ -43,6 +48,7 @@ class Settings(context: Context) {
 
     private companion object {
         const val KEY_TRACKING = "tracking"
+        const val KEY_AUTO_CLOSE = "auto_close"
         const val KEY_LOOKAHEAD = "lookahead"
         const val KEY_ALERTS = "alerts"
         const val KEY_SPEECH = "speech"
